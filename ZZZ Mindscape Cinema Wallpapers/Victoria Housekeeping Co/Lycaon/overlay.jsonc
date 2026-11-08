@@ -1,0 +1,12 @@
+// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
+{
+  "name": "“ VON LYCAON ”",
+  "faction": "VICTORIA HOUSEKEEPING CO.",
+  "color": "#a7acc7",
+  "alt-color": "",
+  "bg-gradient-bottom": "",
+  "bg-gradient-top": "",
+  "backgroundVersion": 2,
+  "uppercase": true,
+  "enabled": true
+}

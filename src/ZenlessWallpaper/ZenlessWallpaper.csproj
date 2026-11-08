@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>ZenlessWallpaper</AssemblyName>
+    <RootNamespace>ZenlessWallpaper</RootNamespace>
+    <Platforms>AnyCPU</Platforms>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>portable</DebugType>
+    <!-- The WinForms analyzer wants DPI configured through WinForms, but this is a
+         WPF-first app that must declare PerMonitorV2 in the manifest. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>Zenless Wallpaper</AssemblyTitle>
+    <Product>Zenless Wallpaper</Product>
+    <Description>Animated character wallpaper with a cursor-driven reveal effect for Windows.</Description>
+    <Company>background-zenless</Company>
+    <Copyright>Copyright © 2026 background-zenless</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The WPF implicit-using set omits System.IO. -->
+    <Using Include="System.IO" />
+    <!-- Keep the WinForms implicit usings out of WPF files to avoid type collisions. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.DirectComposition" Version="3.8.3" />
+    <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
+  </ItemGroup>
+
+</Project>

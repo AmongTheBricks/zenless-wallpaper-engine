@@ -1,0 +1,12 @@
+// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
+{
+  "name": "“ BEN BIGGER ”",
+  "faction": "BELOBOG HEAVY INDUSTRIES",
+  "color": "#fa951c",
+  "alt-color": "",
+  "bg-gradient-bottom": "",
+  "bg-gradient-top": "",
+  "backgroundVersion": 3,
+  "uppercase": true,
+  "enabled": true
+}

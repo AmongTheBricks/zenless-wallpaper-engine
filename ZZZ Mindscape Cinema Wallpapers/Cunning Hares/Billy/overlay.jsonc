@@ -1,0 +1,12 @@
+// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
+{
+  "name": "“ BILLY KID ”",
+  "faction": "GENTLE HOUSE",
+  "color": "#c71c1c",
+  "alt-color": "",
+  "bg-gradient-bottom": "",
+  "bg-gradient-top": "",
+  "backgroundVersion": 3,
+  "uppercase": true,
+  "enabled": true
+}
