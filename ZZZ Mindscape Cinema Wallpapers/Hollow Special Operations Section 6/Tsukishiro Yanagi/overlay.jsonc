@@ -1,10 +1,10 @@
 {
   "name": "“ TSUKISHIRO YANAGI ”",
   "faction": "HOLLOW SPECIAL OPERATIONS SECTION 6",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ff6a68",
+  "alt": "#481701",
+  "gradient-top": "#ff6775",
+  "gradient-bottom": "#ff6a68",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

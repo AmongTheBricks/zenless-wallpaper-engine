@@ -1,0 +1,15 @@
+{
+  "name": "“ SUNNA ”",
+  "faction": "ANGELS OF DELUSION",
+  "color": "#d5ff63",
+  "alt": "#6d1e30",
+  "alt-2": "#1e4210",
+  "alt-gradient-direction": "horizontal",
+  "gradient-top-left": "#ebcd99",
+  "gradient-bottom-left": "#f9a4b2",
+  "gradient-top-right": "#d4fc66",
+  "gradient-bottom-right": "#e2e287",
+  "backgroundVersion": 1,
+  "uppercase": true,
+  "enabled": true
+}

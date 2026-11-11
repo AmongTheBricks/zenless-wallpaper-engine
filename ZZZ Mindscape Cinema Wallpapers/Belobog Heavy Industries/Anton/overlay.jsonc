@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ ANTON IVANOV ”",
   "faction": "BELOBOG HEAVY INDUSTRIES",
   "color": "#ff5a00",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "alt": "#661b00",
+  "gradient-top": "#da4506",
+  "gradient-bottom": "#dc610e",
   "backgroundVersion": 3,
   "uppercase": true,
   "enabled": true

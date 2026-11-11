@@ -1,10 +1,10 @@
 {
   "name": "“ CLARET FLINT ”",
   "faction": "FLINT WORKSHOP",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#bf0830",
+  "alt": "#220004",
+  "gradient-top": "#c5072c",
+  "gradient-bottom": "#c5072c",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

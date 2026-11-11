@@ -1,0 +1,618 @@
+{
+  "generated_at": "2026-11-10T06:44:06+00:00",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "pipeline": {
+    "target_height": 3456,
+    "width_rule": "round(src_w * 3456 / src_h)",
+    "rgb_upscale": "model native 4x",
+    "final_resize": "Pillow LANCZOS",
+    "alpha": "Pillow LANCZOS of the source alpha (all listed models are RGB-only)",
+    "png": {
+      "compress_level": 6,
+      "icc": "preserved when present"
+    },
+    "no_crop": true,
+    "no_alignment": true,
+    "no_feather": true
+  },
+  "sources": [
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "path": "source/Anby/image-c0.png",
+      "size": [
+        2552,
+        1080
+      ],
+      "bytes": 1025913
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "path": "source/Anby/image-c3.png",
+      "size": [
+        2552,
+        1080
+      ],
+      "bytes": 1900646
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "path": "source/Anby/image-c6.png",
+      "size": [
+        2552,
+        1080
+      ],
+      "bytes": 1532827
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "path": "source/Nicole/image-c0.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 962904
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "path": "source/Nicole/image-c3.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 1246229
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "path": "source/Nicole/image-c6.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 1461471
+    }
+  ],
+  "models": [
+    {
+      "model": "realesrgan-x4plus",
+      "status": "ok",
+      "installed": true,
+      "note": "NVIDIA GeForce RTX 5080; torch RealESRGANer tile=512 fp16",
+      "backend": {
+        "tile": 512,
+        "scale": 4
+      },
+      "total_seconds": 83.677,
+      "layers": [
+        {
+          "character": "Anby",
+          "layer": "c0",
+          "model": "realesrgan-x4plus",
+          "source": "originalArt/Cunning Hares/Anby/image-c0.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c0/realesrgan-x4plus.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 11.672,
+          "sha256": "e5ad626b7b39e06c3fa32c0d5983069fda7d730b41ecbb1d139cdf2a4b5dbeb4",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c3",
+          "model": "realesrgan-x4plus",
+          "source": "originalArt/Cunning Hares/Anby/image-c3.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c3/realesrgan-x4plus.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 10.97,
+          "sha256": "3722dd79cb014d96de795bffcb263cd9d9a1226d557865720fe14945a8cf7698",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c6",
+          "model": "realesrgan-x4plus",
+          "source": "originalArt/Cunning Hares/Anby/image-c6.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c6/realesrgan-x4plus.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 11.962,
+          "sha256": "21a379b67490f9d14b3b5045cf7b4ac4bba8055b660e8ba1f3b1672c43f8484d",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c0",
+          "model": "realesrgan-x4plus",
+          "source": "originalArt/Cunning Hares/Nicole/image-c0.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c0/realesrgan-x4plus.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 9.514,
+          "sha256": "39892a8b8a7b1bfd1e2c3cae2e093e85b25a66aba39ac9653c6b15b79a1e9ed9",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c3",
+          "model": "realesrgan-x4plus",
+          "source": "originalArt/Cunning Hares/Nicole/image-c3.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c3/realesrgan-x4plus.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 10.905,
+          "sha256": "ca9bdc602c63e9154ab1a92eb8c939d7fe5197d30dcb081f715ec6eaaf6b6e65",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c6",
+          "model": "realesrgan-x4plus",
+          "source": "originalArt/Cunning Hares/Nicole/image-c6.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c6/realesrgan-x4plus.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 24.246,
+          "sha256": "80ee17ca3bf3bfee92f3f6635d20124dad37803c22e5067c4a0f5967ad97d443",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "realesrgan-x4plus-anime",
+      "status": "ok",
+      "installed": true,
+      "note": "NVIDIA GeForce RTX 5080; torch RealESRGANer tile=512 fp16",
+      "backend": {
+        "tile": 512,
+        "scale": 4
+      },
+      "total_seconds": 38.206,
+      "layers": [
+        {
+          "character": "Anby",
+          "layer": "c0",
+          "model": "realesrgan-x4plus-anime",
+          "source": "originalArt/Cunning Hares/Anby/image-c0.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c0/realesrgan-x4plus-anime.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 7.286,
+          "sha256": "b0c7de9a7c747006886e77ed4e69720ad7a04ea45ae2a94f2478ac55a5a13824",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c3",
+          "model": "realesrgan-x4plus-anime",
+          "source": "originalArt/Cunning Hares/Anby/image-c3.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c3/realesrgan-x4plus-anime.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 7.334,
+          "sha256": "265e908fe2fc65316dc83690f5fe2283fd9d6172180f056b702e38a727f604b2",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c6",
+          "model": "realesrgan-x4plus-anime",
+          "source": "originalArt/Cunning Hares/Anby/image-c6.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c6/realesrgan-x4plus-anime.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 6.969,
+          "sha256": "301d43af493b9c33bc4d9268cad72ff483f6a32d66f7d10c2673076ba4ed51bc",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c0",
+          "model": "realesrgan-x4plus-anime",
+          "source": "originalArt/Cunning Hares/Nicole/image-c0.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c0/realesrgan-x4plus-anime.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 5.027,
+          "sha256": "e9e6d071ffadd928d46efdd0f860e14a2187fbc224db90c617efb2e8bf8d4515",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c3",
+          "model": "realesrgan-x4plus-anime",
+          "source": "originalArt/Cunning Hares/Nicole/image-c3.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c3/realesrgan-x4plus-anime.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 5.228,
+          "sha256": "c133114e02623f60205349c804ffb57bd27daa8b0eb7a39ca2883990e717b463",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c6",
+          "model": "realesrgan-x4plus-anime",
+          "source": "originalArt/Cunning Hares/Nicole/image-c6.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c6/realesrgan-x4plus-anime.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 5.272,
+          "sha256": "9232d97a7b1dec476f7e8f9182addbc1b821949a8f7ae7a171142edcfa759c07",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "4x-AnimeSharp",
+      "status": "ok",
+      "installed": true,
+      "note": "NVIDIA GeForce RTX 5080; spandrel ESRGAN scale=4 fp16=True tile=512 pad=16",
+      "backend": {
+        "tile": 512,
+        "scale": 4
+      },
+      "total_seconds": 103.931,
+      "layers": [
+        {
+          "character": "Anby",
+          "layer": "c0",
+          "model": "4x-AnimeSharp",
+          "source": "originalArt/Cunning Hares/Anby/image-c0.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c0/4x-AnimeSharp.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 17.828,
+          "sha256": "00de2f90217686b553b2a217ac8b0ddffae6c382d219db56cbd12c31ba2b13cc",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c3",
+          "model": "4x-AnimeSharp",
+          "source": "originalArt/Cunning Hares/Anby/image-c3.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c3/4x-AnimeSharp.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 17.513,
+          "sha256": "93d538309c9dc70cbcf534d69687e284ae232c88cd72596d1e29e5391f85ac40",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c6",
+          "model": "4x-AnimeSharp",
+          "source": "originalArt/Cunning Hares/Anby/image-c6.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c6/4x-AnimeSharp.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 23.951,
+          "sha256": "a5bb029cb152aed9ea9c4d9ba705c4f66bae2e510f2e0d82ee20b8ceeedfa2c2",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c0",
+          "model": "4x-AnimeSharp",
+          "source": "originalArt/Cunning Hares/Nicole/image-c0.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c0/4x-AnimeSharp.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 13.353,
+          "sha256": "e5a817fc2d8a097563f820580e359eff4bfb93e192a5ee79ea58b39a73cbcf50",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c3",
+          "model": "4x-AnimeSharp",
+          "source": "originalArt/Cunning Hares/Nicole/image-c3.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c3/4x-AnimeSharp.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 14.197,
+          "sha256": "6f7589af36789df08a3ad345f1db5cff2e99c77b3f2a0b7c63f0b8b954d73ca1",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c6",
+          "model": "4x-AnimeSharp",
+          "source": "originalArt/Cunning Hares/Nicole/image-c6.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c6/4x-AnimeSharp.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 13.369,
+          "sha256": "aae7e72a15d032dc8920cfbbe91b5ec9862e25ee0a2d99d3dbdab287de2e1597",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "4x-UltraSharp",
+      "status": "ok",
+      "installed": true,
+      "note": "NVIDIA GeForce RTX 5080; spandrel ESRGAN scale=4 fp16=True tile=512 pad=16",
+      "backend": {
+        "tile": 512,
+        "scale": 4
+      },
+      "total_seconds": 108.858,
+      "layers": [
+        {
+          "character": "Anby",
+          "layer": "c0",
+          "model": "4x-UltraSharp",
+          "source": "originalArt/Cunning Hares/Anby/image-c0.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c0/4x-UltraSharp.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 26.389,
+          "sha256": "60f23269825e360a9c5f01d4471253d071abc0aaa5076a995af3c89b9e05423d",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c3",
+          "model": "4x-UltraSharp",
+          "source": "originalArt/Cunning Hares/Anby/image-c3.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c3/4x-UltraSharp.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 19.25,
+          "sha256": "578fea5721d143dae6dde0165dbcde53a8af23dc1e375cb4caed13f78caad4cc",
+          "error": null
+        },
+        {
+          "character": "Anby",
+          "layer": "c6",
+          "model": "4x-UltraSharp",
+          "source": "originalArt/Cunning Hares/Anby/image-c6.png",
+          "source_size": [
+            2552,
+            1080
+          ],
+          "path": "Anby/c6/4x-UltraSharp.png",
+          "output_size": [
+            8166,
+            3456
+          ],
+          "seconds": 18.112,
+          "sha256": "0175642885f73e8f8c33cfb562c472decae8367da143a43b5a4b5ed77e3b6bc3",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c0",
+          "model": "4x-UltraSharp",
+          "source": "originalArt/Cunning Hares/Nicole/image-c0.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c0/4x-UltraSharp.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 13.85,
+          "sha256": "d708b7f37e4eb83bea132f24c9032bdbbc3ffead1fa00fa2cf181d52b8ca81c8",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c3",
+          "model": "4x-UltraSharp",
+          "source": "originalArt/Cunning Hares/Nicole/image-c3.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c3/4x-UltraSharp.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 14.063,
+          "sha256": "856b56d0e599dbe8168ec1f3e421c80ffdf04708d37f1003f0526d0524c850b9",
+          "error": null
+        },
+        {
+          "character": "Nicole",
+          "layer": "c6",
+          "model": "4x-UltraSharp",
+          "source": "originalArt/Cunning Hares/Nicole/image-c6.png",
+          "source_size": [
+            1920,
+            1080
+          ],
+          "path": "Nicole/c6/4x-UltraSharp.png",
+          "output_size": [
+            6144,
+            3456
+          ],
+          "seconds": 13.965,
+          "sha256": "78e99a3595245c7ad9091f2dc026800ed3dc6c864e0ca9d796923d5dffe39969",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "SeedVR2",
+      "status": "skipped",
+      "installed": false,
+      "note": "skipped: SeedVR2 needs a multi-GB diffusers/transformers stack plus several-GB 3B/7B weights (and often flash-attn); over the ~10 minute budget for a quick attempt, so it was not installed, per task rules",
+      "backend": {},
+      "total_seconds": 0.0,
+      "layers": []
+    }
+  ],
+  "wall_seconds": 590.6,
+  "verification": {
+    "ok": true,
+    "problems": [],
+    "widths": {
+      "Anby/c0": {
+        "realesrgan-x4plus": 8166,
+        "realesrgan-x4plus-anime": 8166,
+        "4x-AnimeSharp": 8166,
+        "4x-UltraSharp": 8166
+      },
+      "Anby/c3": {
+        "realesrgan-x4plus": 8166,
+        "realesrgan-x4plus-anime": 8166,
+        "4x-AnimeSharp": 8166,
+        "4x-UltraSharp": 8166
+      },
+      "Anby/c6": {
+        "realesrgan-x4plus": 8166,
+        "realesrgan-x4plus-anime": 8166,
+        "4x-AnimeSharp": 8166,
+        "4x-UltraSharp": 8166
+      },
+      "Nicole/c0": {
+        "realesrgan-x4plus": 6144,
+        "realesrgan-x4plus-anime": 6144,
+        "4x-AnimeSharp": 6144,
+        "4x-UltraSharp": 6144
+      },
+      "Nicole/c3": {
+        "realesrgan-x4plus": 6144,
+        "realesrgan-x4plus-anime": 6144,
+        "4x-AnimeSharp": 6144,
+        "4x-UltraSharp": 6144
+      },
+      "Nicole/c6": {
+        "realesrgan-x4plus": 6144,
+        "realesrgan-x4plus-anime": 6144,
+        "4x-AnimeSharp": 6144,
+        "4x-UltraSharp": 6144
+      }
+    }
+  }
+}

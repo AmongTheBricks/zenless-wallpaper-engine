@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-11-09T13:41:17-05:00",
+  "radius": 8.0,
+  "files": {
+    "image-c0.png": {
+      "sha256": "21d4285184a160e9c8000ed3bf309ce3b5bfc5a29eea1f07e6e2edb5aa47c8ec",
+      "size": 11724236
+    },
+    "image-c3.png": {
+      "sha256": "3fe0ea7782f4e5a7e5e37588ee7492416ecaacbdc4c8974612efe37a85cc15be",
+      "size": 11724940
+    },
+    "image-c6.png": {
+      "sha256": "adfa30ca83a24de1f1c94b7989b2951122339344958cff84e70e499775bdab1c",
+      "size": 12429127
+    }
+  }
+}

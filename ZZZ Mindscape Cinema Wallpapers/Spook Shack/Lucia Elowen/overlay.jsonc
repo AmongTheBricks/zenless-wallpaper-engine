@@ -1,10 +1,10 @@
 {
   "name": "“ LUCIA ELOWEN ”",
   "faction": "SPOOK SHACK",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#2eaac7",
+  "alt": "#210e2d",
+  "gradient-top": "#2eabc6",
+  "gradient-bottom": "#2cb3bb",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

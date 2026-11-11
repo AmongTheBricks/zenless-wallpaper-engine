@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ CORIN WICKES ”",
   "faction": "VICTORIA HOUSEKEEPING CO.",
-  "color": "#b642ff",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#b643ff",
+  "alt": "#680067",
+  "gradient-top": "#af0eff",
+  "gradient-bottom": "#d928ff",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

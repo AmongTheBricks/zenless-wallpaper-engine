@@ -158,7 +158,7 @@ internal static class DiagnosticsService
         report.AppendLine($"Source: {resolution.Source}");
         report.AppendLine($"Effective path: {resolution.Path ?? "(none)"}");
         report.AppendLine($"Exists: {(resolution.Path is not null && Directory.Exists(resolution.Path) ? "yes" : "no")}");
-        report.AppendLine($"Characters with complete pairs: {completePairs}");
+        report.AppendLine($"Characters with complete image-c0/image-c3 pairs: {completePairs}");
 
         if (statuses.Length == 0)
         {
@@ -166,13 +166,13 @@ internal static class DiagnosticsService
         }
         else
         {
-            report.AppendLine("Folders containing image003.png and/or image004.png:");
+            report.AppendLine("Folders containing image-c0.png and/or image-c3.png:");
             foreach (var status in statuses)
             {
                 report.AppendLine(
                     $"  {status.Name,-16} " +
-                    $"image003={(status.HasBase ? "OK" : "MISSING")} ({status.BaseBytes} B), " +
-                    $"image004={(status.HasReveal ? "OK" : "MISSING")} ({status.RevealBytes} B), " +
+                    $"image-c0={(status.HasBase ? "OK" : "MISSING")} ({status.BaseBytes} B), " +
+                    $"image-c3={(status.HasReveal ? "OK" : "MISSING")} ({status.RevealBytes} B), " +
                     $"pair={(status.HasPair ? "OK" : "INCOMPLETE")}");
             }
         }
@@ -208,7 +208,7 @@ internal static class DiagnosticsService
         report.AppendLine();
         report.AppendLine("[Summary]");
         report.AppendLine("Base layer: real Windows wallpaper via IDesktopWallpaper (no full-screen overlay).");
-        report.AppendLine($"Characters (complete pairs): {completePairs}");
+        report.AppendLine($"Characters (complete c0/c3 pairs): {completePairs}");
         report.AppendLine($"Monitors enumerated: {monitors.Count}");
         report.AppendLine($"Wallpaper COM available: {(wallpaperSnapshot.ComAvailable ? "yes" : "no")}");
         report.AppendLine(

@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ KOLEDA BELOBOG ”",
   "faction": "BELOBOG HEAVY INDUSTRIES",
   "color": "#ff5a00",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "alt": "#542c0c",
+  "gradient-top": "#ee4100",
+  "gradient-bottom": "#f96400",
   "backgroundVersion": 2,
   "uppercase": true,
   "enabled": true

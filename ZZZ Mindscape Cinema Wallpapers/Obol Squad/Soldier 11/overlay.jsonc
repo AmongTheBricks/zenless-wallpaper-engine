@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ SOLDIER 11 ”",
   "faction": "OBOL SQUAD",
-  "color": "#face20",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ffd016",
+  "alt": "#3f1a04",
+  "gradient-top": "#ffab10",
+  "gradient-bottom": "#ffcc1f",
   "backgroundVersion": 2,
   "uppercase": true,
   "enabled": true

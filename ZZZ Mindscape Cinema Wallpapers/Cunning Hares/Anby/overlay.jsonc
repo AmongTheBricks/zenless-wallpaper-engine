@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ ANBY DEMARA ”",
   "faction": "GENTLE HOUSE",
-  "color": "#dcfa22",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#dcfa23",
+  "alt": "#1a5001",
+  "gradient-top": "#cbe000",
+  "gradient-bottom": "#bef11b",
   "backgroundVersion": 3,
   "uppercase": true,
   "enabled": true

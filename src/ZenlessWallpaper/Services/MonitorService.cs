@@ -70,6 +70,7 @@ internal sealed class MonitorService
                     monitors.Add(new MonitorInfo
                     {
                         DeviceName = deviceName,
+                        FriendlyName = QueryFriendlyName(deviceName),
                         Bounds = ToPixelRect(info.rcMonitor),
                         WorkArea = ToPixelRect(info.rcWork),
                         DpiX = dpiX,
@@ -94,6 +95,8 @@ internal sealed class MonitorService
                 ? primary
                 : StringComparer.OrdinalIgnoreCase.Compare(left.DeviceName, right.DeviceName);
         });
+
+        ApplyFriendlyNameSuffixes(monitors);
 
         return monitors;
     }
@@ -164,6 +167,180 @@ internal sealed class MonitorService
                 deviceName,
                 $"{exception.GetType().Name}: {exception.Message}");
             return 60;
+        }
+    }
+
+    /// <summary>
+    /// When two or more monitors report the same EDID name, append (1), (2), ...
+    /// ordered by screen position so the UI can distinguish them.
+    /// </summary>
+    private static void ApplyFriendlyNameSuffixes(List<MonitorInfo> monitors)
+    {
+        var duplicateGroups = monitors
+            .Where(monitor => !string.IsNullOrWhiteSpace(monitor.FriendlyName))
+            .GroupBy(monitor => monitor.FriendlyName!, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .ToList();
+
+        foreach (var group in duplicateGroups)
+        {
+            var baseName = group.First().FriendlyName!;
+            var ordered = group
+                .OrderBy(monitor => monitor.Bounds.Left)
+                .ThenBy(monitor => monitor.Bounds.Top)
+                .ThenBy(monitor => monitor.DeviceName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            for (var index = 0; index < ordered.Count; index++)
+            {
+                ordered[index].FriendlyName = $"{baseName} ({index + 1})";
+            }
+        }
+    }
+
+    private static string? QueryFriendlyName(string deviceName)
+    {
+        var displayConfigName = QueryDisplayConfigFriendlyName(deviceName);
+        return !string.IsNullOrWhiteSpace(displayConfigName)
+            ? displayConfigName
+            : QueryFriendlyNameFallback(deviceName);
+    }
+
+    private static string? QueryDisplayConfigFriendlyName(string gdiDeviceName)
+    {
+        try
+        {
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                if (NativeMethods.GetDisplayConfigBufferSizes(
+                        NativeMethods.QDC_ONLY_ACTIVE_PATHS,
+                        out var pathCount,
+                        out var modeCount) != 0)
+                {
+                    return null;
+                }
+
+                var paths = new NativeMethods.DISPLAYCONFIG_PATH_INFO[pathCount];
+                var modes = new NativeMethods.DISPLAYCONFIG_MODE_INFO[modeCount];
+
+                var result = NativeMethods.QueryDisplayConfig(
+                    NativeMethods.QDC_ONLY_ACTIVE_PATHS,
+                    ref pathCount,
+                    paths,
+                    ref modeCount,
+                    modes,
+                    IntPtr.Zero);
+
+                if (result == 122) // ERROR_INSUFFICIENT_BUFFER: topology changed; retry.
+                {
+                    continue;
+                }
+
+                if (result != 0)
+                {
+                    return null;
+                }
+
+                foreach (var path in paths)
+                {
+                    if ((path.flags & NativeMethods.DISPLAYCONFIG_PATH_ACTIVE) == 0)
+                    {
+                        continue;
+                    }
+
+                    var source = new NativeMethods.DISPLAYCONFIG_SOURCE_DEVICE_NAME
+                    {
+                        header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
+                        {
+                            type = NativeMethods.DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+                            size = (uint)Marshal.SizeOf<NativeMethods.DISPLAYCONFIG_SOURCE_DEVICE_NAME>(),
+                            adapterId = path.sourceInfo.adapterId,
+                            id = path.sourceInfo.id,
+                        },
+                        viewGdiDeviceName = string.Empty,
+                    };
+
+                    if (NativeMethods.DisplayConfigGetDeviceInfo(ref source) != 0
+                        || !string.Equals(
+                            source.viewGdiDeviceName,
+                            gdiDeviceName,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var target = new NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME
+                    {
+                        header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
+                        {
+                            type = NativeMethods.DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
+                            size = (uint)Marshal.SizeOf<NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME>(),
+                            adapterId = path.targetInfo.adapterId,
+                            id = path.targetInfo.id,
+                        },
+                        monitorFriendlyDeviceName = string.Empty,
+                        monitorDevicePath = string.Empty,
+                    };
+
+                    if (NativeMethods.DisplayConfigGetDeviceInfo(ref target) != 0)
+                    {
+                        continue;
+                    }
+
+                    var name = target.monitorFriendlyDeviceName?.Trim();
+                    if (!string.IsNullOrWhiteSpace(name)
+                        && !name.Contains("Generic PnP Monitor", StringComparison.OrdinalIgnoreCase)
+                        && !name.Contains("Generic Non-PnP Monitor", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return name;
+                    }
+                }
+
+                return null;
+            }
+        }
+        catch (Exception exception)
+        {
+            LogService.Warn(
+                $"DisplayConfig friendly-name query failed for {gdiDeviceName}: {exception.Message}");
+        }
+
+        return null;
+    }
+
+    private static string? QueryFriendlyNameFallback(string deviceName)
+    {
+        try
+        {
+            var display = new NativeMethods.DISPLAY_DEVICE
+            {
+                cb = Marshal.SizeOf<NativeMethods.DISPLAY_DEVICE>(),
+                DeviceName = string.Empty,
+                DeviceString = string.Empty,
+                DeviceID = string.Empty,
+                DeviceKey = string.Empty,
+            };
+
+            if (!NativeMethods.EnumDisplayDevices(deviceName, 0, ref display, 0))
+            {
+                return null;
+            }
+
+            var name = display.DeviceString?.Trim();
+            if (string.IsNullOrWhiteSpace(name)
+                || name.Contains("Generic PnP Monitor", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("Generic Non-PnP Monitor", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return name;
+        }
+        catch (Exception exception)
+        {
+            LogService.Warn(
+                $"Friendly monitor name query failed for {deviceName}: {exception.Message}");
+            return null;
         }
     }
 

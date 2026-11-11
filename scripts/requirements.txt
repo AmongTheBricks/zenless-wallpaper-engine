@@ -1,0 +1,19 @@
+# Runtime requirements for the wallpaper upscaler (scripts/zzz_upscale).
+# The package needs only Pillow and numpy; no new dependencies were added by
+# the refactor.  Install with:
+#   python -m pip install -r scripts/requirements.txt
+pillow>=10.2
+numpy>=1.24
+
+# --- optional: native Real-ESRGAN backend (CUDA) ---
+# RTX 5080 (Blackwell, sm_120) needs the cu128 wheel:
+#   pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# RTX 3060 (Ampere, sm_86) also works with cu128 (or an existing cu121 wheel).
+# torch>=2.1
+# realesrgan>=0.3.0
+# basicsr>=1.4.2
+# The model weights (RealESRGAN_x4plus.pth) are downloaded manually, never by
+# this package, and live in scripts/models/ unless --weights-dir is passed.
+
+# The portable ncnn backend needs only the realesrgan-ncnn-vulkan.exe release
+# binary (place it on PATH or pass --realesrgan-exe).

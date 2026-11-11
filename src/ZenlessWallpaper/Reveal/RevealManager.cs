@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.Windows.Threading;
+using ZenlessWallpaper.Graphics;
 using ZenlessWallpaper.Interop;
 using ZenlessWallpaper.Models;
+using ZenlessWallpaper.Overlay;
 using ZenlessWallpaper.Rendering;
 using ZenlessWallpaper.Services;
+using ZenlessWallpaper.Text;
 
 namespace ZenlessWallpaper.Reveal;
 
@@ -30,12 +33,33 @@ internal sealed class RevealManager : IDisposable
     private const double FullscreenPausedPresentSeconds = 0.25;
     private const double FullscreenPollSeconds = 1.0;
     private const double ResumeFadeSeconds = 0.18;
+    private const double CharacterFadeSeconds = 0.22;
 
     private readonly CursorService _cursorService = new();
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
+    // Owned decode caches. The overlay reads them through the static hooks so
+    // background preloads (StaImageLoader) and synchronous fallbacks share the
+    // same decoded images and rasterized text strips.
+    private readonly ImageDecodeCache _imageCache = new();
+    private readonly TextStripCache _textCache = new();
+
+    // Async apply ordering. _epoch invalidates any in-flight preload whenever a
+    // newer apply starts or the manager is disposed; _lastAsyncGeneration is
+    // the generation of the most recently started ApplyAsync.
+    private long _epoch;
+    private long _lastAsyncGeneration;
+
+    // Absolute wall clock for text scroll. Kept separate from the spring clock
+    // so the clamped spring dt can never affect the scroll phase.
+    private readonly Stopwatch _scrollClock = Stopwatch.StartNew();
+    private double _scrollAnchorPx;
+    private double _scrollAnchorSeconds;
+    private double _scrollSpeedRefPxPerSec;
+
     private List<MonitorOverlay> _overlays = new();
+    private readonly List<OverlayTransition> _transitions = new();
 
     // Reused tick scratch buffers: an idle tick must not allocate.
     private bool[] _intersecting = Array.Empty<bool>();
@@ -77,6 +101,9 @@ internal sealed class RevealManager : IDisposable
 
     public RevealManager()
     {
+        DCompRevealOverlay.ImageCache = _imageCache;
+        DCompRevealOverlay.TextCache = _textCache;
+
         _timer = new DispatcherTimer(DispatcherPriority.Input)
         {
             Interval = TimeSpan.FromSeconds(1.0 / DefaultRefreshHz),
@@ -85,6 +112,38 @@ internal sealed class RevealManager : IDisposable
     }
 
     public bool IsVisible => _overlays.Count > 0;
+
+    /// <summary>
+    /// Sets the shared scroll speed in 1080p reference px/s. The phase is
+    /// rebased first, so changing the speed mid-run never makes the text jump.
+    /// </summary>
+    internal void SetScrollSpeed(double refPxPerSec)
+    {
+        var speed = double.IsFinite(refPxPerSec)
+            ? Math.Clamp(refPxPerSec, 0.0, 600.0)
+            : CharacterOverlayConfig.DefaultScrollSpeedRefPxPerSec;
+
+        _scrollAnchorPx = CurrentScrollPhaseRefPx();
+        _scrollAnchorSeconds = _scrollClock.Elapsed.TotalSeconds;
+        _scrollSpeedRefPxPerSec = speed;
+
+        foreach (var overlay in _overlays)
+        {
+            overlay.Overlay.SetScrollSpeed((float)speed);
+        }
+    }
+
+    /// <summary>
+    /// Absolute-time phase shared by every monitor. This is derived, never
+    /// accumulated per frame, so 60 Hz and 144 Hz (and every monitor) agree at
+    /// the same wall-clock instant and never drift.
+    /// </summary>
+    internal double CurrentScrollPhaseRefPx()
+    {
+        return _scrollAnchorPx
+            + (_scrollClock.Elapsed.TotalSeconds - _scrollAnchorSeconds)
+                * _scrollSpeedRefPxPerSec;
+    }
 
     internal static bool CircleIntersectsMonitor(
         double centerScreenXPx,
@@ -213,12 +272,172 @@ internal sealed class RevealManager : IDisposable
         IReadOnlyList<CharacterEntry> characters,
         IReadOnlyList<MonitorInfo> monitors)
     {
+        // A synchronous apply supersedes any in-flight async preload.
+        _epoch++;
+        return ApplyCore(config, characters, monitors, PreloadedAssets.Empty);
+    }
+
+    /// <summary>
+    /// Detects which monitors need their overlay rebuilt, using exactly the
+    /// same rules as <see cref="ApplyCore"/>. Each change also carries the
+    /// image paths a background preload should decode.
+    /// </summary>
+    internal RevealChangePlan PlanChanges(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        var changes = new List<MonitorChangePlan>();
+        if (characters is null || characters.Count == 0 || monitors is null)
+        {
+            return new RevealChangePlan(changes);
+        }
+
+        var characterMap = new Dictionary<string, CharacterEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var character in characters)
+        {
+            characterMap[character.Name] = character;
+        }
+
+        var existing = new Dictionary<string, MonitorOverlay>(StringComparer.OrdinalIgnoreCase);
+        foreach (var previous in _overlays)
+        {
+            existing[previous.Monitor.DeviceName] = previous;
+        }
+
+        foreach (var monitor in monitors)
+        {
+            if (config.Assignments is null
+                || !config.Assignments.TryGetValue(monitor.DeviceName, out var characterName)
+                || string.IsNullOrWhiteSpace(characterName)
+                || !characterMap.TryGetValue(characterName, out var character))
+            {
+                continue;
+            }
+
+            var c6 = config.C6Style is not null
+                && config.C6Style.TryGetValue(monitor.DeviceName, out var flag)
+                && flag;
+
+            var previous = existing.GetValueOrDefault(monitor.DeviceName);
+            if (IsMonitorUnchanged(previous, monitor, character, c6))
+            {
+                // The live overlay is reused as-is; nothing to decode.
+                continue;
+            }
+
+            var imagePaths = DCompRevealOverlay.ResolveAssetPaths(
+                new DCompRevealOverlay.AssetRequest(character, c6));
+
+            _ = CharacterOverlayConfig.TryLoad(
+                character.FolderPath,
+                character.Name,
+                out var overlayConfig,
+                out _);
+            var textKey = DCompRevealOverlay.BuildTextKey(
+                character.FolderPath,
+                overlayConfig,
+                overlayConfig.ScrollSpeedRefPxPerSec > 0.0);
+            var height = Math.Max(1, monitor.Bounds.Height);
+            var textScale = height / DCompRevealOverlay.TextReferenceHeightPx;
+            if (!double.IsFinite(textScale) || textScale <= 0.0)
+            {
+                textScale = 1.0;
+            }
+
+            changes.Add(new MonitorChangePlan(
+                monitor,
+                character,
+                c6,
+                imagePaths,
+                textKey,
+                textScale));
+        }
+
+        return new RevealChangePlan(changes);
+    }
+
+    /// <summary>
+    /// Preloads every image the pending changes need on the dedicated STA
+    /// decoder thread, then applies on the UI thread. Returns false when the
+    /// request was superseded, cancelled or the manager was disposed; the
+    /// overlay-count from <see cref="ApplyCore"/> is not the success signal.
+    /// </summary>
+    internal async Task<bool> ApplyAsync(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors,
+        long generation,
+        CancellationToken ct)
+    {
+        if (_disposed)
+        {
+            return false;
+        }
+
+        var epoch = ++_epoch;
+        _lastAsyncGeneration = generation;
+
+        var plan = PlanChanges(config, characters, monitors);
+
+        // Union the paths across every changed monitor. DecodeManyAsync skips
+        // paths that are already in the shared cache.
+        var paths = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var change in plan.Changes)
+        {
+            foreach (var path in change.ImagePaths)
+            {
+                if (seen.Add(path))
+                {
+                    paths.Add(path);
+                }
+            }
+        }
+
+        IReadOnlyDictionary<string, DecodedImage>? decoded = null;
+        if (paths.Count > 0)
+        {
+            // Intentionally not ConfigureAwait(false): the continuation must
+            // resume on the UI dispatcher to touch the overlays.
+            decoded = await StaImageLoader.Shared.DecodeManyAsync(paths, _imageCache, ct);
+        }
+
+        if (_disposed
+            || epoch != _epoch
+            || generation != _lastAsyncGeneration
+            || ct.IsCancellationRequested)
+        {
+            // A newer apply (or shutdown) won; never touch the overlays.
+            return false;
+        }
+
+        var preloaded = decoded is null
+            ? PreloadedAssets.Empty
+            : PreloadedAssets.FromImages(decoded);
+
+        // Always run the core, even when no character/C6 changed, so slider-only
+        // edits still rebuild metrics/render state.
+        ApplyCore(config, characters, monitors, preloaded);
+        return true;
+    }
+
+    internal bool ApplyCore(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors,
+        PreloadedAssets preloaded)
+    {
         if (_disposed)
         {
             DisposeOverlays();
             StopTimer();
             return false;
         }
+
+        // A new apply supersedes any in-flight crossfade: snap the pending
+        // fade to completion so there is only ever one transition per monitor.
+        CompleteTransitionsImmediately();
 
         var hasAssignments = false;
         if (config.Assignments is not null)
@@ -288,7 +507,30 @@ internal sealed class RevealManager : IDisposable
             characterMap[character.Name] = character;
         }
 
+        // scrollSpeed is a shared (library-root) key. Reading it from any
+        // character folder reaches the same overlay.shared.jsonc.
+        var scrollSpeed = CharacterOverlayConfig.DefaultScrollSpeedRefPxPerSec;
+        if (characters.Count > 0
+            && CharacterOverlayConfig.TryLoadShared(
+                characters[0].FolderPath,
+                out var sharedOverlay,
+                out _)
+            && sharedOverlay is not null)
+        {
+            scrollSpeed = sharedOverlay.ScrollSpeedRefPxPerSec;
+        }
+
+        SetScrollSpeed(scrollSpeed);
+
+        var existing = new Dictionary<string, MonitorOverlay>(StringComparer.OrdinalIgnoreCase);
+        foreach (var previous in _overlays)
+        {
+            existing[previous.Monitor.DeviceName] = previous;
+        }
+
+        var reused = new HashSet<MonitorOverlay>();
         var built = new List<MonitorOverlay>();
+        var newTransitions = new List<OverlayTransition>();
 
         try
         {
@@ -302,10 +544,142 @@ internal sealed class RevealManager : IDisposable
                     continue;
                 }
 
+                var c6 = config.C6Style is not null
+                    && config.C6Style.TryGetValue(monitor.DeviceName, out var flag)
+                    && flag;
+
+                var previous = existing.GetValueOrDefault(monitor.DeviceName);
+                var sameMonitor = previous is not null && previous.Monitor.Bounds == monitor.Bounds;
+
+                if (sameMonitor && previous is not null)
+                {
+                    if (IsCharacterStateUnchanged(previous, character, c6))
+                    {
+                        // Unchanged monitor: reuse the live overlay as before.
+                        previous.Overlay.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
+                        previous.Overlay.SetCircleMetrics(_radiusPx, _featherPx);
+                        var intersecting = CircleIntersectsMonitor(
+                            _posX,
+                            _posY,
+                            monitor,
+                            _radiusPx,
+                            _featherPx);
+                        var localX = (float)(_posX - monitor.Bounds.Left);
+                        var localY = (float)(_posY - monitor.Bounds.Top);
+                        if (!previous.Overlay.Render(
+                                localX,
+                                localY,
+                                intersecting ? 1f : 0f,
+                                (float)CurrentScrollPhaseRefPx()))
+                        {
+                            // Render failed on the reused overlay: discard and rebuild fresh.
+                            try { previous.Overlay.Dispose(); } catch { }
+                            previous = null;
+                        }
+                        else
+                        {
+                            previous.LastRenderedIntersecting = intersecting;
+                            built.Add(previous);
+                            reused.Add(previous);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        // Character/C6 changed on the same bounds. Capture the
+                        // old overlay's current frame and seed it into the new
+                        // overlay, which then crossfades in-surface instead of
+                        // stacking two desktop windows.
+                        var intersecting = CircleIntersectsMonitor(
+                            _posX,
+                            _posY,
+                            monitor,
+                            _radiusPx,
+                            _featherPx);
+                        var localX = (float)(_posX - monitor.Bounds.Left);
+                        var localY = (float)(_posY - monitor.Bounds.Top);
+                        var scrollPhase = (float)CurrentScrollPhaseRefPx();
+                        var previousFrame = previous.Overlay.CaptureFrame(
+                            localX,
+                            localY,
+                            intersecting ? 1f : 0f,
+                            scrollPhase);
+
+                        var crossfade = new DCompRevealOverlay();
+                        try
+                        {
+                            if (!crossfade.Ensure(monitor, character, config.RadiusDips, c6, preloaded))
+                            {
+                                LogService.Warn(
+                                    $"DComp crossfade overlay creation failed on {monitor.DeviceName} " +
+                                    $"({character.Name}); rebuilding without a fade.");
+                                crossfade.Dispose();
+                                previous = null;
+                            }
+                            else
+                            {
+                                crossfade.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
+                                crossfade.SetCircleMetrics(_radiusPx, _featherPx);
+
+                                // When the capture uploads, the new overlay
+                                // starts at blend 0 and shows the old frame.
+                                var seeded = previousFrame is { } frame
+                                    && crossfade.SetTransitionFrame(frame);
+                                var rendered = crossfade.Render(
+                                    localX,
+                                    localY,
+                                    intersecting ? 1f : 0f,
+                                    scrollPhase);
+
+                                if (!rendered || !crossfade.HostInDesktop(discovery, monitor))
+                                {
+                                    LogService.Warn(
+                                        $"DComp crossfade overlay hosting failed on {monitor.DeviceName} " +
+                                        $"({character.Name}); rebuilding without a fade.");
+                                    crossfade.Dispose();
+                                    previous = null;
+                                }
+                                else
+                                {
+                                    var crossfadeOverlay = new MonitorOverlay(monitor, character, crossfade)
+                                    {
+                                        C6Style = c6,
+                                        LastRenderedIntersecting = intersecting,
+                                    };
+                                    built.Add(crossfadeOverlay);
+
+                                    if (seeded)
+                                    {
+                                        newTransitions.Add(new OverlayTransition
+                                        {
+                                            New = crossfadeOverlay,
+                                            StartSeconds = _clock.Elapsed.TotalSeconds,
+                                        });
+                                    }
+
+                                    continue;
+                                }
+                            }
+                        }
+                        catch (Exception exception)
+                        {
+                            LogService.Exception(
+                                $"Creating a crossfade overlay on {monitor.DeviceName} failed",
+                                exception);
+
+                            // The crossfade never started: unwind the new
+                            // overlay and let the fresh-creation path below
+                            // own it while the final old-dispose loop cleans up.
+                            crossfade.Dispose();
+                            previous = null;
+                        }
+                    }
+                }
+
                 var overlay = new DCompRevealOverlay();
                 try
                 {
-                    if (!overlay.Ensure(monitor, character, config.RadiusDips))
+                    if (!overlay.Ensure(monitor, character, config.RadiusDips, c6, preloaded))
                     {
                         LogService.Warn(
                             $"DComp overlay hosting failed on {monitor.DeviceName} " +
@@ -314,6 +688,7 @@ internal sealed class RevealManager : IDisposable
                         continue;
                     }
 
+                    overlay.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
                     overlay.SetCircleMetrics(_radiusPx, _featherPx);
                     var intersecting = CircleIntersectsMonitor(
                         _posX,
@@ -323,7 +698,11 @@ internal sealed class RevealManager : IDisposable
                         _featherPx);
                     var localX = (float)(_posX - monitor.Bounds.Left);
                     var localY = (float)(_posY - monitor.Bounds.Top);
-                    var rendered = overlay.Render(localX, localY, intersecting ? 1f : 0f);
+                    var rendered = overlay.Render(
+                        localX,
+                        localY,
+                        intersecting ? 1f : 0f,
+                        (float)CurrentScrollPhaseRefPx());
 
                     // The first correct frame is already in the swap chain;
                     // only now is the window parented and shown.
@@ -338,6 +717,7 @@ internal sealed class RevealManager : IDisposable
 
                     built.Add(new MonitorOverlay(monitor, character, overlay)
                     {
+                        C6Style = c6,
                         LastRenderedIntersecting = intersecting,
                     });
                 }
@@ -363,6 +743,11 @@ internal sealed class RevealManager : IDisposable
 
             foreach (var previous in old)
             {
+                if (reused.Contains(previous))
+                {
+                    continue;
+                }
+
                 try
                 {
                     previous.Overlay.Dispose();
@@ -402,6 +787,21 @@ internal sealed class RevealManager : IDisposable
 
             RefreshOverlayState();
 
+            if (newTransitions.Count > 0)
+            {
+                foreach (var tr in newTransitions)
+                {
+                    // Sample after hosting and z-order repair so the fade starts
+                    // from the first tick the new overlay is actually visible.
+                    tr.StartSeconds = _clock.Elapsed.TotalSeconds;
+                    _transitions.Add(tr);
+                }
+
+                // Make sure the transition renders at the active cadence even if
+                // the circle is outside every monitor.
+                ApplyActiveRefreshInterval();
+            }
+
             StartTimer();
 
             LogService.Info(
@@ -409,6 +809,7 @@ internal sealed class RevealManager : IDisposable
                 $"radius={_radiusPx:0.#} px, feather={_featherPx:0.#} px, " +
                 $"edgeBlur={config.EdgeBlurDips:0.#} DIP, " +
                 $"scale={_globalScale:0.##}, omega={_springOmega:0.##}, " +
+                $"reused={reused.Count}, fading={newTransitions.Count}, " +
                 $"refresh={_resolvedRefreshHz}Hz.");
 
             return _overlays.Count > 0;
@@ -479,11 +880,15 @@ internal sealed class RevealManager : IDisposable
             }
         }
 
+        // Only the active overlays live in the desktop stack now; the outgoing
+        // overlay of a transition is disposed as soon as the new one hosts.
+        var all = _overlays;
+
         // Steady-state validation is pure Win32: no discovery, no spawn, no
         // SetParent/SetWindowPos and no rendering. This is the path taken on
         // every watchdog tick while the desktop is healthy.
         var allInStack = true;
-        foreach (var overlay in _overlays)
+        foreach (var overlay in all)
         {
             if (!overlay.Overlay.IsInDesktopStack(_progman, _defView, _workerW))
             {
@@ -517,7 +922,7 @@ internal sealed class RevealManager : IDisposable
             }
 
             var rehosted = 0;
-            foreach (var overlay in _overlays)
+            foreach (var overlay in all)
             {
                 if (!overlay.Overlay.IsInDesktopStack(
                         discovery.Progman,
@@ -562,6 +967,8 @@ internal sealed class RevealManager : IDisposable
             return;
         }
 
+        // Invalidate any in-flight async preload before tearing overlays down.
+        _epoch++;
         _disposed = true;
         StopTimer();
         _timer.Tick -= OnTick;
@@ -570,7 +977,7 @@ internal sealed class RevealManager : IDisposable
 
     private void OnTick(object? sender, EventArgs e)
     {
-        if (_disposed || _overlays.Count == 0)
+        if (_disposed || (_overlays.Count == 0 && _transitions.Count == 0))
         {
             return;
         }
@@ -593,6 +1000,11 @@ internal sealed class RevealManager : IDisposable
             // semi-implicit Euler step stays at dt * omega = 0.75 < 0.8284.
             var dt = Math.Clamp(now - _lastTickSeconds, 0.001, 0.025);
             _lastTickSeconds = now;
+
+            // Compute the scroll phase once per tick from absolute elapsed time
+            // and hand the same value to every monitor.
+            var scrollPhase = (float)CurrentScrollPhaseRefPx();
+            var scrolling = _scrollSpeedRefPxPerSec > 0.0;
 
             var moved = false;
             if (!_settled)
@@ -621,6 +1033,7 @@ internal sealed class RevealManager : IDisposable
             }
 
             EnsureTickBuffers(_overlays.Count);
+            PruneTransitions();
             UpdateFullscreenPauses(false);
             var anyNeeded = false;
 
@@ -681,6 +1094,29 @@ internal sealed class RevealManager : IDisposable
                 _needsBase[index] = !_intersecting[index]
                     && overlay.LastRenderedIntersecting != false;
 
+                // The incoming overlay of a crossfade must present every tick
+                // (and base-render) until the fade completes.
+                if (FindTransitionForNew(overlay) is not null)
+                {
+                    _needsCircle[index] = _intersecting[index]
+                        && !_pausedByFullscreen[index];
+                    _needsBase[index] = true;
+                }
+
+                // Scrolling forces a frame every tick on visible monitors.
+                // Fullscreen-paused overlays are deliberately excluded.
+                if (scrolling && !_pausedByFullscreen[index])
+                {
+                    if (_intersecting[index])
+                    {
+                        _needsCircle[index] = true;
+                    }
+                    else
+                    {
+                        _needsBase[index] = true;
+                    }
+                }
+
                 if (_needsCircle[index] || _needsBase[index])
                 {
                     anyNeeded = true;
@@ -697,14 +1133,18 @@ internal sealed class RevealManager : IDisposable
                 }
             }
 
-            if (allPaused)
+            if (allPaused && _transitions.Count == 0)
             {
                 ApplyRefreshInterval(FullscreenPausedRefreshHz);
             }
             else
             {
-                ApplyRefreshInterval(
-                    ResolveRefreshHz(_overlayMonitors, _intersecting, _resolvedRefreshHz));
+                ApplyActiveRefreshInterval();
+            }
+
+            if (_transitions.Count > 0)
+            {
+                anyNeeded = true;
             }
 
             if (!moved && !anyNeeded)
@@ -714,6 +1154,7 @@ internal sealed class RevealManager : IDisposable
                 return;
             }
 
+            var completed = new List<OverlayTransition>();
             for (var index = 0; index < _overlays.Count; index++)
             {
                 if (!_needsCircle[index] && !_needsBase[index])
@@ -725,14 +1166,42 @@ internal sealed class RevealManager : IDisposable
                 var localX = (float)(_posX - overlay.Monitor.Bounds.Left);
                 var localY = (float)(_posY - overlay.Monitor.Bounds.Top);
                 var opacity = _needsCircle[index] ? _revealOpacity[index] : 0f;
+
+                // The shader samples the transition blend from the constant
+                // buffer, so it must be uploaded before the draw.
+                var transition = FindTransitionForNew(overlay);
+                var blend = 1f;
+                var transitionProgress = 1f;
+                if (transition is not null)
+                {
+                    transitionProgress = (float)Math.Clamp(
+                        (_clock.Elapsed.TotalSeconds - transition.StartSeconds) / CharacterFadeSeconds,
+                        0.0,
+                        1.0);
+                    blend = SmoothStep01(transitionProgress);
+                    overlay.Overlay.SetTransitionBlend(blend);
+                }
+
                 var rendered = overlay.Overlay.Render(
                     localX,
                     localY,
-                    opacity);
+                    opacity,
+                    scrollPhase);
                 if (rendered)
                 {
                     overlay.LastRenderedIntersecting = _needsCircle[index];
                 }
+
+                if (transition is not null && transitionProgress >= 1f)
+                {
+                    completed.Add(transition);
+                }
+            }
+
+            foreach (var transition in completed)
+            {
+                CompleteTransition(transition);
+                _transitions.Remove(transition);
             }
 
             _lastTickError = null;
@@ -799,8 +1268,9 @@ internal sealed class RevealManager : IDisposable
         }
 
         RefreshOverlayState();
+        PruneTransitions();
 
-        if (_overlays.Count == 0)
+        if (_overlays.Count == 0 && _transitions.Count == 0)
         {
             StopTimer();
             _lastFaultLoggedOverlay = null;
@@ -965,6 +1435,12 @@ internal sealed class RevealManager : IDisposable
         _timer.Interval = TimeSpan.FromSeconds(1.0 / refreshHz);
     }
 
+    private void ApplyActiveRefreshInterval()
+    {
+        ApplyRefreshInterval(
+            ResolveRefreshHz(_overlayMonitors, _intersecting, _resolvedRefreshHz));
+    }
+
     private void StartTimer()
     {
         if (!_timer.IsEnabled)
@@ -1047,8 +1523,47 @@ internal sealed class RevealManager : IDisposable
             $"overlays={_overlays.Count}.");
     }
 
+    private static bool SameCharacter(CharacterEntry left, CharacterEntry right)
+    {
+        return string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(left.BaseImagePath, right.BaseImagePath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(left.RevealImagePath, right.RevealImagePath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(left.FolderPath, right.FolderPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// True when the character and C6 state match the live overlay, so no
+    /// rebuild (and no crossfade) is required. Shared by change detection and
+    /// the apply core so the two cannot drift.
+    /// </summary>
+    private static bool IsCharacterStateUnchanged(
+        MonitorOverlay previous,
+        CharacterEntry character,
+        bool c6)
+    {
+        return SameCharacter(previous.Character, character)
+            && previous.C6Style == c6;
+    }
+
+    /// <summary>
+    /// True when the monitor's overlay can be reused as-is: same bounds and an
+    /// identical character/C6 state.
+    /// </summary>
+    private static bool IsMonitorUnchanged(
+        MonitorOverlay? previous,
+        MonitorInfo monitor,
+        CharacterEntry character,
+        bool c6)
+    {
+        return previous is not null
+            && previous.Monitor.Bounds == monitor.Bounds
+            && IsCharacterStateUnchanged(previous, character, c6);
+    }
+
     private void DisposeOverlays()
     {
+        CompleteTransitionsImmediately();
+
         foreach (var overlay in _overlays)
         {
             try
@@ -1067,6 +1582,69 @@ internal sealed class RevealManager : IDisposable
         _workerW = IntPtr.Zero;
     }
 
+    private static float SmoothStep01(float t)
+    {
+        t = Math.Clamp(t, 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
+    private void CompleteTransition(OverlayTransition transition)
+    {
+        transition.New.Overlay.SetTransitionBlend(1f);
+        transition.New.Overlay.ClearTransitionFrame();
+    }
+
+    private void CompleteTransitionsImmediately()
+    {
+        if (_transitions.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var transition in _transitions.ToArray())
+        {
+            CompleteTransition(transition);
+        }
+
+        _transitions.Clear();
+    }
+
+    private OverlayTransition? FindTransitionForNew(MonitorOverlay overlay)
+    {
+        foreach (var transition in _transitions)
+        {
+            if (ReferenceEquals(transition.New, overlay))
+            {
+                return transition;
+            }
+        }
+
+        return null;
+    }
+
+    private void PruneTransitions()
+    {
+        for (var index = _transitions.Count - 1; index >= 0; index--)
+        {
+            var transition = _transitions[index];
+            if (_overlays.Contains(transition.New))
+            {
+                continue;
+            }
+
+            // The overlay is gone; disposing it (in the apply/eviction path)
+            // already released the transition texture, so just drop the entry.
+            _transitions.RemoveAt(index);
+        }
+    }
+
+    private sealed class OverlayTransition
+    {
+        public required MonitorOverlay New { get; init; }
+
+        public double StartSeconds { get; set; }
+    }
+
     private sealed class MonitorOverlay
     {
         public MonitorOverlay(MonitorInfo monitor, CharacterEntry character, DCompRevealOverlay overlay)
@@ -1078,7 +1656,9 @@ internal sealed class RevealManager : IDisposable
 
         public MonitorInfo Monitor { get; }
 
-        public CharacterEntry Character { get; }
+        public CharacterEntry Character { get; set; }
+
+        public bool C6Style { get; set; }
 
         public DCompRevealOverlay Overlay { get; }
 

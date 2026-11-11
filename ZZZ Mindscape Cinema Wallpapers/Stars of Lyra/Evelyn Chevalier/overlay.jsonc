@@ -1,10 +1,11 @@
 {
   "name": "“ EVELYN CHEVALIER ”",
   "faction": "STARS OF LYRA",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ad5ffc",
+  "alt": "#35034d",
+  "alt-2": "#1e035b",
+  "gradient-top": "#ad66f7",
+  "gradient-bottom": "#9a66f7",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

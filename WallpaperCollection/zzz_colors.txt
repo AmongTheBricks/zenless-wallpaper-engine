@@ -1,0 +1,389 @@
+Ellen
+color: #ef2b27
+alt: #3f0e34
+gradient-top: #e53b8c
+gradient-bottom: #f52f57
+
+Starlight Billy
+color: #ef2b27
+alt: #2d0304
+alt-2: #6c0304 *unique*
+gradient-top: #f52720
+gradient-bottom: #fc3124
+
+Ceasar
+color: #d2ac47
+alt: #451000
+gradient-top: #df943c
+gradient-bottom: #dfab34
+
+Lighter
+color: #b02030
+alt: #481701
+gradient-top: #c72922
+gradient-bottom: #c73322
+
+Seed
+color: #f3c728
+alt: #3b2403
+gradient-top: #f6c02b
+gradient-bottom: #face27
+
+Qingyi
+color: #2dcf9d
+alt: #003a2f
+gradient-top: #2dcf9d
+gradient-bottom: #25cfab
+
+Cissia
+color: #eb348e
+alt: #2b0021
+gradient-top: #cd3aae
+gradient-bottom: #e5288d
+
+Hugo
+color: 
+alt: #3c0720
+gradient-top: #cd0d1d
+gradient-bottom: #dd1624
+
+Jufufu
+color: #ff9000
+alt: #3b2100
+gradient-top: #ffa200
+gradient-bottom: #ff9600
+
+Alice
+color: #f7d056
+alt: #341500
+alt-2: #291a00
+gradient-top: #face74
+gradient-bottom: #fad569
+
+Yidhari
+color: #9d33f4
+alt: #2c0b6c
+alt-2: #350255
+gradient-top: #9e32f3
+gradient-bottom: #ae2ff1
+
+Banyue
+color: #daaf67
+alt: #1a0a01
+gradient-top: #d6b16f
+gradient-bottom: #d4a45f
+
+Promeia
+color: #854aed
+alt: #20034b
+alt-2: #1c0142
+gradient-top: #8f51ef
+gradient-bottom: #9254ee
+
+Sigrid
+color: #0a59d0
+alt: #030d4a
+gradient-top: #086cdf
+gradient-bottom: #0858da
+
+Claret
+color: #bf0830
+alt: #220004
+gradient-top: #c5072c
+gradient-bottom: #c5072c
+
+Roxy
+color: #c71039
+alt: #31000d
+gradient-top: #c71035
+gradient-bottom: #c7102d
+
+Zhu Yuan
+color: #004dd4
+alt: #021d77
+gradient-top: #0095d4
+gradient-bottom: #006ed4
+
+Anby
+color: #dcfa23
+alt: #1a5001
+gradient-top: #cbe000
+gradient-bottom: #bef11b
+
+Billy
+color: #c71c1c
+alt: #63180e
+gradient-top: #ee261c
+gradient-bottom: #e83a14
+
+Nekomata
+color: #f55021
+alt: #672100
+gradient-top: #f14215
+gradient-bottom: #f55021
+
+Ben
+color: #fa951e
+alt: #3a0600
+gradient-top: #fb811b
+gradient-bottom: #fba517
+
+Anton
+color: #ff5a00
+alt: #661b00
+gradient-top: #da4506
+gradient-bottom: #dc610e
+
+Lucy
+color: #f5b635
+alt: #3f1a04
+gradient-top: #ffad14
+gradient-bottom: #ffcb3d
+
+Harumasa
+color: #ffcc00
+alt: #341300
+alt-2: #2f1d00
+gradient-top: #ffe200
+gradient-bottom: #ffe200
+
+Seth
+color: #568aec
+alt: #070d61
+gradient-top: #4b9ce4
+gradient-bottom: #4479e4
+
+Pan Yinhu
+color: #fdcf76
+alt: #583928
+gradient-top: #fdcf77
+gradient-bottom: #fdd671
+
+Komano Manato
+color: #d7291d
+alt: #2b0615
+alt-2: #2b0308
+gradient-top: #c72922
+gradient-bottom: #c73522
+
+Nicole
+color: #ff7ca4
+alt: #420019
+gradient-top: #ff62be
+gradient-bottom: #ff5ba4
+
+Corin
+color: #b643ff
+alt: #680067
+gradient-top: #af0eff
+gradient-bottom: #d928ff
+
+Lycaon
+color: #a7acc7
+alt: #1b2c51
+gradient-top: #a8c4d7
+gradient-bottom: #96aad6
+
+Rina
+color: #ee3f50
+alt: #61000c
+gradient-top: #e93346
+gradient-bottom: #e1353f
+
+Koleda
+color: #ff5a00
+alt: #542c0c
+gradient-top: #ee4100
+gradient-bottom: #f96400
+
+Grace
+color: #e46035
+alt: #450400
+gradient-top: #ec4760
+gradient-bottom: #dc4742
+
+Piper
+color: #ffbc00
+alt: #0b0824
+gradient-top: #f5cf25
+gradient-bottom: #e8b21e
+
+Pulchra
+color: #f1871c
+alt: #3c0900
+gradient-top: #f17a1c
+gradient-bottom: #f1871c
+
+Burnice
+color: #d2ac47
+alt: #451000
+gradient-top: #df953c
+gradient-bottom: #dfa735
+
+Soldier 11
+color: #ffd016
+alt: #3f1a04
+gradient-top: #ffab10
+gradient-bottom: #ffcc1f
+
+Silver 0 - Anby
+color: #ffbf25
+alt: #171001
+gradient-top: #ffb226
+gradient-bottom: #ffba25
+
+Trigger
+color: #fcce21
+alt: #442700
+alt-2: #513d00
+gradient-top: #fcd421
+gradient-bottom: #fce221
+
+Orphie
+color: #e72d50
+alt: #340419
+gradient-top: #e41c4b
+gradient-bottom: #ea1b47
+
+Soukaku
+color: #00e4ff
+alt: #000734
+gradient-top: #00bad5
+gradient-bottom: #00d2ec
+
+Yanagi
+color: #ff6a68
+alt: #481701
+gradient-top: #ff6775
+gradient-bottom: #ff6a68
+
+Jane Doe
+color: #fd3476
+alt: #340104
+gradient-top: #f13471
+gradient-bottom: #f13859
+
+Evelyn
+color: #ad5ffc
+alt: #35034d
+alt-2: #1e035b
+gradient-top: #ad66f7
+gradient-bottom: #9a66f7
+
+Vivian
+color: #a656f9
+alt: #2f0a65
+alt-2: #340b62
+gradient-top: #904eec
+gradient-bottom: #924eec
+
+Lucia
+color: #2eaac7
+alt: #210e2d
+gradient-top: #2eabc6
+gradient-bottom: #2cb3bb
+
+Dialyn
+color: #6efceb
+alt: #0e0d22
+gradient-top: #7ecbe1
+gradient-bottom: #82d8de
+
+Zhao
+color: #ff6993
+alt: #65262b
+gradient-top: #ff6985
+gradient-bottom: #ff617f
+
+Pheonix
+color: #dc4875
+alt: #42000f
+gradient-top: #ea5989
+gradient-bottom: #d94567
+
+Sunna
+color: #d5ff63
+alt: #6d1e30 (this value is actually at the bottom left of the first visible letter)
+alt-2: #1e4210
+gradient-top-left: #ebcd99 
+gradient-bottom-left: #f9a4b2
+gradient-top-right: #d4fc66
+gradient-bottom-right: #e2e287
+
+Aria
+color: #fe6f95
+alt: #1f4d46
+alt-2: #9d1326
+gradient-top: #2adcbc 
+gradient-bottom: #fe678a
+
+Nangong Yu
+color: #8f3ef4
+alt: #890557 (this is simply from left to right)
+alt-2: #890557
+gradient-top-left: #cc54e6
+gradient-bottom-left: #d55ae2
+gradient-top-right: #952ff7
+gradient-bottom-right: #a63cf2
+
+Pyrois
+color: #314ae7
+alt: #090753
+gradient-top: #3a77f5
+gradient-bottom: #3359ea
+
+Velina
+color: #8c89ff
+alt: #1b0056
+gradient-top: #9083ff
+gradient-bottom: #977cff
+
+Norma
+color: #4881e4
+alt: #000a5c
+gradient-top: #358aee
+gradient-bottom: #2d74ef
+
+Miyabi
+color: #0fa4c4
+color-2: #b078b9
+alt: #1e3852
+alt-2: #3d0d5d
+gradient-top: #1cc1c5
+gradient-bottom: #408ec5
+
+Astra Yao
+color: #b50013
+alt: #580103
+gradient-top: #dd174d
+gradient-bottom: #d50f30
+
+Yixuan
+color: #fac53b
+alt: #461605
+alt-2: #451c05
+gradient-top: #fab737
+gradient-bottom: #faaf39
+
+Ye Shunguang
+color: #320906
+alt: #4a0c0e
+alt-2: #320906
+gradient-top: #ef6942
+gradient-bottom: #eb5123
+
+Yuzuha
+color: #f43638
+alt: #180004
+gradient-top: #ef3c3b
+gradient-bottom: #ea3b37
+
+Remielle
+color: #ff88b2
+alt: #2f0014
+alt-2: #340013
+gradient-top: #ffbcc9
+gradient-bottom: #ff8de3
+
+
+

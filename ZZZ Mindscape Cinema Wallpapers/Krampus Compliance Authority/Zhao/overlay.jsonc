@@ -1,10 +1,10 @@
 {
   "name": "“ ZHAO ”",
   "faction": "KRAMPUS COMPLIANCE AUTHORITY",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ff6993",
+  "alt": "#65262b",
+  "gradient-top": "#ff6985",
+  "gradient-bottom": "#ff617f",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

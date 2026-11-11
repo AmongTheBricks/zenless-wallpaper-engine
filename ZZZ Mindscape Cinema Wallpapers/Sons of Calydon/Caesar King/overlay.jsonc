@@ -1,10 +1,10 @@
 {
   "name": "“ CAESAR KING ”",
   "faction": "SONS OF CALYDON",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#d2ac47",
+  "alt": "#451000",
+  "gradient-top": "#df943c",
+  "gradient-bottom": "#dfab34",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

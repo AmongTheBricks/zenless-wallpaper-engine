@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ ELLEN JOE ”",
   "faction": "VICTORIA HOUSEKEEPING CO.",
-  "color": "#fc3576",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ef2b27",
+  "alt": "#3f0e34",
+  "gradient-top": "#e53b8c",
+  "gradient-bottom": "#f52f57",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

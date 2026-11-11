@@ -43,7 +43,7 @@ internal sealed record WallpaperApplyResult(
     int FailedCount);
 
 /// <summary>
-/// Uses IDesktopWallpaper to set image003.png as the real per-monitor
+/// Uses IDesktopWallpaper to set image-c0.png as the real per-monitor
 /// wallpaper and to restore the user's original wallpaper on exit.
 /// </summary>
 internal sealed class WallpaperService

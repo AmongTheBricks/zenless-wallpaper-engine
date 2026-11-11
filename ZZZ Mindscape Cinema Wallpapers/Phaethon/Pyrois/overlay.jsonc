@@ -1,10 +1,10 @@
 {
   "name": "“ PYROIS ”",
   "faction": "PHAETHON",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#314ae7",
+  "alt": "#090753",
+  "gradient-top": "#3a77f5",
+  "gradient-bottom": "#3359ea",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

@@ -204,8 +204,8 @@ internal static class ProgmanProbeService
             var refreshSyncOk = refreshRangeOk && refreshIntervalOk;
             report.AppendLine($"RefreshSync: {(refreshSyncOk ? "PASS" : "FAIL")}");
 
-            var constantBufferOk = DCompRevealOverlay.ConstantBufferBytes == 192;
-            var constantCountOk = DCompRevealOverlay.ConstantFloatCount == 48;
+            var constantBufferOk = DCompRevealOverlay.ConstantBufferBytes == 320;
+            var constantCountOk = DCompRevealOverlay.ConstantFloatCount == 80;
             var shaderContractOk = constantBufferOk && constantCountOk;
             report.AppendLine(
                 $"ShaderContract: {(shaderContractOk ? "PASS" : "FAIL")} " +

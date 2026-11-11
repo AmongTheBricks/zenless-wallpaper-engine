@@ -1,4 +1,6 @@
+using System.Linq;
 using ZenlessWallpaper.Models;
+using ZenlessWallpaper.Overlay;
 
 namespace ZenlessWallpaper.Services;
 
@@ -17,8 +19,13 @@ internal sealed record CharacterFolderStatus(
 
 internal sealed class LibraryService
 {
-    private const string BaseFileName = "image003.png";
-    private const string RevealFileName = "image004.png";
+    // A character folder qualifies for image rendering only when it contains
+    // both image-c0.png (the character layer) and image-c3.png (the full
+    // colour reveal). image-c6.png is tracked for artwork completeness but is
+    // not used by the scan's path resolution.
+    private const string BaseFileName = "image-c0.png";
+    private const string RevealFileName = "image-c3.png";
+    private const string C6FileName = "image-c6.png";
     private const string PreferredRootName = "ZZZ Mindscape Cinema Wallpapers";
 
     private static readonly HashSet<string> SkippedDirectoryNames =
@@ -31,7 +38,9 @@ internal sealed class LibraryService
         };
 
     /// <summary>
-    /// Recursively finds folders containing both image003.png and image004.png.
+    /// Recursively finds character folders containing both image-c0.png and
+    /// image-c3.png, or an overlay.jsonc/overlay.json sidecar. Folders with
+    /// only an overlay sidecar still qualify, but report no images.
     /// </summary>
     public IReadOnlyList<CharacterEntry> Scan(string? root)
     {
@@ -51,36 +60,96 @@ internal sealed class LibraryService
         }
 
         var skipped = 0;
-        Walk(normalizedRoot, (directory, basePath, revealPath) =>
+        Walk(normalizedRoot, (directory, basePath, revealPath, c6Path) =>
         {
-            if (basePath is null || revealPath is null)
-            {
-                return;
-            }
-
             var name = Path.GetFileName(directory);
             if (string.IsNullOrWhiteSpace(name))
             {
                 return;
             }
 
-            entries.Add(new CharacterEntry(name, basePath, revealPath));
+            var hasImages = basePath is not null && revealPath is not null;
+            var hasOverlay = HasOverlaySidecar(directory);
+            if (!hasImages && !hasOverlay)
+            {
+                return;
+            }
+
+            var parsed = CharacterOverlayConfig.TryLoad(
+                directory,
+                name,
+                out var overlay,
+                out _);
+            var displayName = parsed ? TrimOverlayDisplayName(overlay.Name) : string.Empty;
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                displayName = name;
+            }
+
+            var relative = Path.GetRelativePath(normalizedRoot, directory);
+            var segments = relative.Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+            var faction = segments.Length >= 2 ? segments[0] : string.Empty;
+            var folderSegments = segments.Length >= 2
+                ? segments[..^1]
+                : Array.Empty<string>();
+
+            entries.Add(new CharacterEntry(
+                name,
+                hasImages ? basePath : null,
+                hasImages ? revealPath : null,
+                directory,
+                displayName,
+                faction,
+                hasImages)
+            {
+                FolderSegments = folderSegments,
+                HasBaseImage = basePath is not null,
+                HasRevealImage = revealPath is not null,
+                HasC6Image = c6Path is not null,
+                HasSidecar = hasOverlay,
+                MissingArtwork = BuildMissingArtwork(basePath, revealPath, c6Path),
+            });
         }, ref skipped, cancellationToken);
 
-        entries.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name));
+        entries.Sort((left, right) =>
+        {
+            var byFaction = StringComparer.OrdinalIgnoreCase.Compare(left.Faction, right.Faction);
+            return byFaction != 0
+                ? byFaction
+                : StringComparer.OrdinalIgnoreCase.Compare(left.DisplayName, right.DisplayName);
+        });
 
         if (skipped > 0)
         {
             LogService.Warn($"Library scan skipped {skipped} inaccessible director{(skipped == 1 ? "y" : "ies")}.");
         }
 
-        LogService.Info($"Library scan found {entries.Count} characters in {normalizedRoot}.");
+        var coverage = CountArtworkCoverage(entries);
+        LogService.Info($"Library scan found {coverage.Total} characters in {normalizedRoot} ({coverage.Complete}/{coverage.Total} with complete artwork, {coverage.Missing} missing artwork).");
         return entries;
     }
 
     /// <summary>
-    /// Enumerates every folder containing at least one of the two image files.
-    /// Used by diagnostics to report incomplete pairs.
+    /// Counts artwork coverage across scanned entries. Total is the number of
+    /// character folders that carry an overlay sidecar; Complete is those with all
+    /// three required images. If no sidecar was found but entries exist, both are
+    /// computed over every entry so the UI never reports N/0.
+    /// </summary>
+    public static (int Complete, int Total, int Missing) CountArtworkCoverage(
+        IReadOnlyList<CharacterEntry> entries)
+    {
+        var sidecarEntries = entries.Where(entry => entry.HasSidecar).ToList();
+        var counted = sidecarEntries.Count > 0 ? sidecarEntries : entries.ToList();
+        var complete = counted.Count(entry => entry.IsArtworkComplete);
+        return (complete, counted.Count, counted.Count - complete);
+    }
+
+    /// <summary>
+    /// Enumerates every folder containing at least one of the two image files
+    /// (image-c0.png or image-c3.png). Used by diagnostics to report
+    /// incomplete pairs.
     /// </summary>
     public IReadOnlyList<CharacterFolderStatus> Inspect(string? root)
     {
@@ -91,7 +160,7 @@ internal sealed class LibraryService
         }
 
         var skipped = 0;
-        Walk(normalizedRoot, (directory, basePath, revealPath) =>
+        Walk(normalizedRoot, (directory, basePath, revealPath, _) =>
         {
             if (basePath is null && revealPath is null)
             {
@@ -226,7 +295,7 @@ internal sealed class LibraryService
 
                 try
                 {
-                    FindPairFiles(child, out var basePath, out var revealPath);
+                    FindArtworkFiles(child, out var basePath, out var revealPath, out _);
                     if (basePath is not null && revealPath is not null)
                     {
                         count++;
@@ -250,7 +319,7 @@ internal sealed class LibraryService
 
     private static void Walk(
         string root,
-        Action<string, string?, string?> visitor,
+        Action<string, string?, string?, string?> visitor,
         ref int skippedDirectories,
         CancellationToken cancellationToken)
     {
@@ -263,10 +332,11 @@ internal sealed class LibraryService
             var directory = pending.Pop();
             string? basePath;
             string? revealPath;
+            string? c6Path;
 
             try
             {
-                FindPairFiles(directory, out basePath, out revealPath);
+                FindArtworkFiles(directory, out basePath, out revealPath, out c6Path);
             }
             catch (Exception exception) when (
                 exception is UnauthorizedAccessException or IOException or System.Security.SecurityException)
@@ -275,7 +345,7 @@ internal sealed class LibraryService
                 continue;
             }
 
-            visitor(directory, basePath, revealPath);
+            visitor(directory, basePath, revealPath, c6Path);
 
             try
             {
@@ -297,13 +367,15 @@ internal sealed class LibraryService
         }
     }
 
-    private static void FindPairFiles(
+    private static void FindArtworkFiles(
         string directory,
         out string? basePath,
-        out string? revealPath)
+        out string? revealPath,
+        out string? c6Path)
     {
         basePath = null;
         revealPath = null;
+        c6Path = null;
 
         foreach (var file in Directory.EnumerateFiles(directory))
         {
@@ -318,12 +390,69 @@ internal sealed class LibraryService
             {
                 revealPath = Path.GetFullPath(file);
             }
+            else if (c6Path is null
+                     && string.Equals(name, C6FileName, StringComparison.OrdinalIgnoreCase))
+            {
+                c6Path = Path.GetFullPath(file);
+            }
 
-            if (basePath is not null && revealPath is not null)
+            if (basePath is not null && revealPath is not null && c6Path is not null)
             {
                 break;
             }
         }
+    }
+
+    private static bool HasOverlaySidecar(string directory)
+    {
+        try
+        {
+            return File.Exists(Path.Combine(directory, CharacterOverlayConfig.SidecarJsoncName))
+                || File.Exists(Path.Combine(directory, CharacterOverlayConfig.SidecarJsonName));
+        }
+        catch (Exception exception) when (
+            exception is UnauthorizedAccessException
+                or IOException
+                or System.Security.SecurityException
+                or ArgumentException
+                or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static IReadOnlyList<string> BuildMissingArtwork(
+        string? basePath, string? revealPath, string? c6Path)
+    {
+        var missing = new List<string>(3);
+        if (basePath is null) { missing.Add(BaseFileName); }
+        if (revealPath is null) { missing.Add(RevealFileName); }
+        if (c6Path is null) { missing.Add(C6FileName); }
+        return missing.Count == 0 ? Array.Empty<string>() : missing;
+    }
+
+    private static string TrimOverlayDisplayName(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        var start = 0;
+        var end = value.Length - 1;
+        while (start <= end
+               && (char.IsWhiteSpace(value[start]) || value[start] is '\u201C' or '\u201D'))
+        {
+            start++;
+        }
+
+        while (end >= start
+               && (char.IsWhiteSpace(value[end]) || value[end] is '\u201C' or '\u201D'))
+        {
+            end--;
+        }
+
+        return start > end ? string.Empty : value[start..(end + 1)];
     }
 
     private static string? FindChildDirectory(string parent, string name)

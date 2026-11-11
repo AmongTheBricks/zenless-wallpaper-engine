@@ -1,10 +1,10 @@
 {
   "name": "“ PHOENIX REFFAELLA ”",
   "faction": "KRAMPUS COMPLIANCE AUTHORITY",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#dc4875",
+  "alt": "#42000f",
+  "gradient-top": "#ea5989",
+  "gradient-bottom": "#d94567",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

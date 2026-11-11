@@ -1,10 +1,11 @@
 {
   "name": "“ TRIGGER ”",
   "faction": "OBOL SQUAD",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#fcce21",
+  "alt": "#442700",
+  "alt-2": "#513d00",
+  "gradient-top": "#fcd421",
+  "gradient-bottom": "#fce221",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

@@ -1,10 +1,10 @@
 {
   "name": "“ QINGYI ”",
   "faction": "CRIMINAL INVESTIGATION SPECIAL RESPONSE TEAM",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#2dcf9d",
+  "alt": "#003a2f",
+  "gradient-top": "#2dcf9d",
+  "gradient-bottom": "#25cfab",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

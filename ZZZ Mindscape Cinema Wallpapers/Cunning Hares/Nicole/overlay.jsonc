@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ NICOLE DEMARA ”",
   "faction": "GENTLE HOUSE",
-  "color": "#f479a4",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ff7ca4",
+  "alt": "#420019",
+  "gradient-top": "#ff62be",
+  "gradient-bottom": "#ff5ba4",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

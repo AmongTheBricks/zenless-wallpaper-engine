@@ -1,10 +1,10 @@
 {
   "name": "“ JU FUFU ”",
   "faction": "YUNKUI SUMMIT",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ff9000",
+  "alt": "#3b2100",
+  "gradient-top": "#ffa200",
+  "gradient-bottom": "#ff9600",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

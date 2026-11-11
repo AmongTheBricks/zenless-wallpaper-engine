@@ -1,0 +1,730 @@
+{
+  "thresholds": {
+    "alpha": 250,
+    "saturation": 16,
+    "luma": 128
+  },
+  "root": "C:\\Users\\wstap\\Documents\\dev\\Git\\background-zenless\\model-testing-6k",
+  "files": [
+    {
+      "path": "Anby/c0/4x-AnimeSharp.png",
+      "removed": 19040978,
+      "removed_visible": 83676,
+      "alpha_positive": 9259553,
+      "removed_fraction": 0.009036721319052874,
+      "alpha_bbox_before": [
+        2450,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2451,
+        400,
+        8154,
+        3056
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3141,
+        "y": 392,
+        "rgba": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c0/4x-UltraSharp.png",
+      "removed": 19037968,
+      "removed_visible": 82298,
+      "alpha_positive": 9259553,
+      "removed_fraction": 0.008887902040195676,
+      "alpha_bbox_before": [
+        2450,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2451,
+        400,
+        8154,
+        3056
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3141,
+        "y": 392,
+        "rgba": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c0/realesrgan-x4plus-anime.png",
+      "removed": 19048115,
+      "removed_visible": 88001,
+      "alpha_positive": 9259553,
+      "removed_fraction": 0.009503806501242554,
+      "alpha_bbox_before": [
+        2450,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2451,
+        400,
+        8153,
+        3056
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3141,
+        "y": 392,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c0/realesrgan-x4plus.png",
+      "removed": 19044525,
+      "removed_visible": 85510,
+      "alpha_positive": 9259553,
+      "removed_fraction": 0.009234787035616083,
+      "alpha_bbox_before": [
+        2450,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2451,
+        399,
+        8154,
+        3057
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3141,
+        "y": 392,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c3/4x-AnimeSharp.png",
+      "removed": 19228399,
+      "removed_visible": 264613,
+      "alpha_positive": 9257782,
+      "removed_fraction": 0.028582764208532885,
+      "alpha_bbox_before": [
+        2451,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2478,
+        400,
+        8143,
+        3057
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3143,
+        "y": 392,
+        "rgba": [
+          1,
+          1,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c3/4x-UltraSharp.png",
+      "removed": 19224405,
+      "removed_visible": 260653,
+      "alpha_positive": 9257782,
+      "removed_fraction": 0.02815501596386694,
+      "alpha_bbox_before": [
+        2451,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2477,
+        400,
+        8144,
+        3057
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3143,
+        "y": 392,
+        "rgba": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c3/realesrgan-x4plus-anime.png",
+      "removed": 19236176,
+      "removed_visible": 272288,
+      "alpha_positive": 9257782,
+      "removed_fraction": 0.029411796475656914,
+      "alpha_bbox_before": [
+        2451,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2476,
+        399,
+        8142,
+        3056
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3143,
+        "y": 392,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c3/realesrgan-x4plus.png",
+      "removed": 19227678,
+      "removed_visible": 263902,
+      "alpha_positive": 9257782,
+      "removed_fraction": 0.02850596395551332,
+      "alpha_bbox_before": [
+        2451,
+        392,
+        8160,
+        3064
+      ],
+      "alpha_bbox_after": [
+        2476,
+        399,
+        8143,
+        3057
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3143,
+        "y": 392,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c6/4x-AnimeSharp.png",
+      "removed": 20175703,
+      "removed_visible": 477944,
+      "alpha_positive": 8523937,
+      "removed_fraction": 0.05607080390199975,
+      "alpha_bbox_before": [
+        2445,
+        381,
+        8080,
+        3073
+      ],
+      "alpha_bbox_after": [
+        2506,
+        397,
+        8046,
+        3055
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 4058,
+        "y": 381,
+        "rgba": [
+          1,
+          1,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c6/4x-UltraSharp.png",
+      "removed": 20157056,
+      "removed_visible": 459297,
+      "alpha_positive": 8523937,
+      "removed_fraction": 0.053883199746783676,
+      "alpha_bbox_before": [
+        2445,
+        381,
+        8080,
+        3073
+      ],
+      "alpha_bbox_after": [
+        2493,
+        396,
+        8046,
+        3058
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 4058,
+        "y": 381,
+        "rgba": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c6/realesrgan-x4plus-anime.png",
+      "removed": 20167932,
+      "removed_visible": 470173,
+      "alpha_positive": 8523937,
+      "removed_fraction": 0.05515913597202795,
+      "alpha_bbox_before": [
+        2445,
+        381,
+        8080,
+        3073
+      ],
+      "alpha_bbox_after": [
+        2458,
+        393,
+        8046,
+        3060
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 4058,
+        "y": 381,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Anby/c6/realesrgan-x4plus.png",
+      "removed": 20161304,
+      "removed_visible": 463545,
+      "alpha_positive": 8523937,
+      "removed_fraction": 0.05438156100872167,
+      "alpha_bbox_before": [
+        2445,
+        381,
+        8080,
+        3073
+      ],
+      "alpha_bbox_after": [
+        2457,
+        393,
+        8046,
+        3056
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 4058,
+        "y": 381,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c0/4x-AnimeSharp.png",
+      "removed": 13335852,
+      "removed_visible": 79413,
+      "alpha_positive": 7966393,
+      "removed_fraction": 0.00996850142843819,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5867,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1632,
+        386,
+        5862,
+        3063
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3128,
+        "y": 380,
+        "rgba": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c0/4x-UltraSharp.png",
+      "removed": 13336539,
+      "removed_visible": 80003,
+      "alpha_positive": 7966393,
+      "removed_fraction": 0.01004256254995203,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5867,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1631,
+        386,
+        5862,
+        3063
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3128,
+        "y": 380,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c0/realesrgan-x4plus-anime.png",
+      "removed": 13356750,
+      "removed_visible": 93524,
+      "alpha_positive": 7966393,
+      "removed_fraction": 0.01173981750586495,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5867,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1632,
+        386,
+        5862,
+        3063
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3128,
+        "y": 380,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c0/realesrgan-x4plus.png",
+      "removed": 13344845,
+      "removed_visible": 84638,
+      "alpha_positive": 7966393,
+      "removed_fraction": 0.01062438169947177,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5867,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1632,
+        386,
+        5862,
+        3064
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3128,
+        "y": 380,
+        "rgba": [
+          1,
+          1,
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c3/4x-AnimeSharp.png",
+      "removed": 13611613,
+      "removed_visible": 324488,
+      "alpha_positive": 7945425,
+      "removed_fraction": 0.040839602664426385,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5866,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1650,
+        387,
+        5853,
+        3062
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3131,
+        "y": 380,
+        "rgba": [
+          1,
+          1,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c3/4x-UltraSharp.png",
+      "removed": 13605215,
+      "removed_visible": 318750,
+      "alpha_positive": 7945425,
+      "removed_fraction": 0.04011742606594361,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5866,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1650,
+        387,
+        5853,
+        3062
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3131,
+        "y": 380,
+        "rgba": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c3/realesrgan-x4plus-anime.png",
+      "removed": 13616904,
+      "removed_visible": 329437,
+      "alpha_positive": 7945425,
+      "removed_fraction": 0.04146247683415299,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5866,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1650,
+        387,
+        5851,
+        3062
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3131,
+        "y": 380,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c3/realesrgan-x4plus.png",
+      "removed": 13609066,
+      "removed_visible": 321892,
+      "alpha_positive": 7945425,
+      "removed_fraction": 0.04051287376068618,
+      "alpha_bbox_before": [
+        1628,
+        380,
+        5866,
+        3070
+      ],
+      "alpha_bbox_after": [
+        1650,
+        387,
+        5851,
+        3063
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3131,
+        "y": 380,
+        "rgba": [
+          0,
+          0,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c6/4x-AnimeSharp.png",
+      "removed": 13243480,
+      "removed_visible": 71793,
+      "alpha_positive": 8033691,
+      "removed_fraction": 0.008936490089051221,
+      "alpha_bbox_before": [
+        1631,
+        376,
+        5873,
+        3076
+      ],
+      "alpha_bbox_after": [
+        1636,
+        378,
+        5872,
+        3075
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3290,
+        "y": 376,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c6/4x-UltraSharp.png",
+      "removed": 13240792,
+      "removed_visible": 70779,
+      "alpha_positive": 8033691,
+      "removed_fraction": 0.008810271642262566,
+      "alpha_bbox_before": [
+        1631,
+        376,
+        5873,
+        3076
+      ],
+      "alpha_bbox_after": [
+        1635,
+        378,
+        5872,
+        3076
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3290,
+        "y": 376,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c6/realesrgan-x4plus-anime.png",
+      "removed": 13263651,
+      "removed_visible": 87769,
+      "alpha_positive": 8033691,
+      "removed_fraction": 0.010925115242794377,
+      "alpha_bbox_before": [
+        1631,
+        376,
+        5873,
+        3076
+      ],
+      "alpha_bbox_after": [
+        1637,
+        378,
+        5872,
+        3075
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3290,
+        "y": 376,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "path": "Nicole/c6/realesrgan-x4plus.png",
+      "removed": 13251923,
+      "removed_visible": 77854,
+      "alpha_positive": 8033691,
+      "removed_fraction": 0.009690937826710039,
+      "alpha_bbox_before": [
+        1631,
+        376,
+        5873,
+        3076
+      ],
+      "alpha_bbox_after": [
+        1636,
+        377,
+        5872,
+        3076
+      ],
+      "bbox_grew": false,
+      "sample": {
+        "x": 3290,
+        "y": 376,
+        "rgba": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

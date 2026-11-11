@@ -1,10 +1,10 @@
 {
   "name": "“ PAN YINHU ”",
   "faction": "YUNKUI SUMMIT",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#fdcf76",
+  "alt": "#583928",
+  "gradient-top": "#fdcf77",
+  "gradient-bottom": "#fdd671",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

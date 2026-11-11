@@ -62,6 +62,37 @@ internal static class TextLineRasterizer
         TextVerticalAnchor verticalAnchor,
         out string? warning)
     {
+        return Rasterize(
+            text,
+            fontDips,
+            layoutScale,
+            fontFamily,
+            colorArgb,
+            color2Argb,
+            gradientMode,
+            letterGapDips,
+            viewportWidthPx,
+            viewportHeightPx,
+            verticalAnchor,
+            cropToViewport: true,
+            out warning);
+    }
+
+    internal static TextStrip? Rasterize(
+        string text,
+        double fontDips,
+        double layoutScale,
+        string fontFamily,
+        uint colorArgb,
+        uint? color2Argb,
+        TextGradientMode gradientMode,
+        double letterGapDips,
+        int viewportWidthPx,
+        int viewportHeightPx,
+        TextVerticalAnchor verticalAnchor,
+        bool cropToViewport,
+        out string? warning)
+    {
         warning = null;
 
         var dispatcher = Application.Current?.Dispatcher;
@@ -144,11 +175,51 @@ internal static class TextLineRasterizer
             return null;
         }
 
-        var viewportW = Math.Clamp(viewportWidthPx, 1, MaxTextureDimension);
         var viewportH = Math.Clamp(viewportHeightPx, 1, MaxTextureDimension);
-        var cropW = Math.Min(layout.WidthPx, viewportW);
+        var effectiveViewportW = cropToViewport
+            ? Math.Clamp(viewportWidthPx, 1, MaxTextureDimension)
+            : MaxTextureDimension;
+        var useCapWidth = false;
+
+        if (!cropToViewport && layout.WidthPx > MaxTextureDimension)
+        {
+            // The full line cannot fit the maximum texture width at the
+            // requested size. Re-run the layout once at a slightly reduced
+            // scale so the WHOLE string fits instead of cropping its ends.
+            var fit = (MaxTextureDimension * 0.999) / layout.WidthPx;
+            var fitted = Layout(
+                text,
+                fontPx * fit,
+                letterGapPx * fit,
+                primaryGlyph,
+                fallbackGlyphs,
+                warnings,
+                loggedMissing,
+                emitWarnings: false);
+
+            if (fitted.Placements.Count > 0
+                && fitted.HasInk
+                && fitted.WidthPx <= MaxTextureDimension)
+            {
+                layout = fitted;
+                // Use the full cap width so long lines keep a stable 16384 px
+                // strip with only a sub-pixel transparent tail after the fit.
+                useCapWidth = true;
+                warnings.Append("text scaled to fit 16384px texture limit. ");
+            }
+            else
+            {
+                warnings.Append(
+                    "text exceeded the 16384px texture limit after scaling; " +
+                    "using cropped text. ");
+            }
+        }
+
+        var cropW = useCapWidth
+            ? MaxTextureDimension
+            : Math.Min(layout.WidthPx, effectiveViewportW);
         var cropH = Math.Min(layout.HeightPx, viewportH);
-        var cropLeft = (layout.WidthPx - cropW) / 2;
+        var cropLeft = useCapWidth ? 0 : (layout.WidthPx - cropW) / 2;
         var cropTop = verticalAnchor == TextVerticalAnchor.Top
             ? 0
             : layout.HeightPx - cropH;
@@ -410,45 +481,6 @@ internal static class TextLineRasterizer
             OffsetY: top);
     }
 
-    private static Brush CreateTextBrush(
-        LayoutResult layout,
-        Color startColor,
-        uint? color2Argb,
-        TextGradientMode gradientMode)
-    {
-        if (gradientMode == TextGradientMode.Solid || color2Argb is null)
-        {
-            return new SolidColorBrush(startColor);
-        }
-
-        var endColor = Color.FromArgb(
-            (byte)(color2Argb.Value >> 24),
-            (byte)(color2Argb.Value >> 16),
-            (byte)(color2Argb.Value >> 8),
-            (byte)color2Argb.Value);
-
-        Point start;
-        Point end;
-        if (gradientMode == TextGradientMode.Horizontal)
-        {
-            var midY = layout.OffsetY + (layout.HeightPx * 0.5);
-            start = new Point(layout.OffsetX, midY);
-            end = new Point(layout.OffsetX + layout.WidthPx, midY);
-        }
-        else
-        {
-            start = new Point(layout.OffsetX, layout.OffsetY);
-            end = new Point(
-                layout.OffsetX + layout.WidthPx,
-                layout.OffsetY + layout.HeightPx);
-        }
-
-        return new LinearGradientBrush(startColor, endColor, start, end)
-        {
-            MappingMode = BrushMappingMode.Absolute,
-        };
-    }
-
     private static TextStrip Render(
         LayoutResult layout,
         uint colorArgb,
@@ -472,7 +504,11 @@ internal static class TextLineRasterizer
             (byte)(colorArgb >> 16),
             (byte)(colorArgb >> 8),
             (byte)colorArgb);
-        var brush = CreateTextBrush(layout, color, color2Argb, gradientMode);
+        var useGradient = gradientMode != TextGradientMode.Solid
+            && color2Argb is not null;
+        var brush = useGradient
+            ? new SolidColorBrush(Colors.White)
+            : new SolidColorBrush(color);
         brush.Freeze();
 
         using (var context = visual.RenderOpen())
@@ -497,6 +533,23 @@ internal static class TextLineRasterizer
         var stride = cropWidth * 4;
         var pixels = new byte[stride * cropHeight];
         bitmap.CopyPixels(pixels, stride, 0);
+
+        if (useGradient)
+        {
+            var endColor = Color.FromArgb(
+                (byte)(color2Argb!.Value >> 24),
+                (byte)(color2Argb.Value >> 16),
+                (byte)(color2Argb.Value >> 8),
+                (byte)color2Argb.Value);
+            ColorizeGradient(
+                pixels,
+                cropWidth,
+                cropHeight,
+                stride,
+                color,
+                endColor,
+                gradientMode == TextGradientMode.Horizontal);
+        }
 
         var top = -1;
         var bottom = -1;
@@ -563,6 +616,63 @@ internal static class TextLineRasterizer
             stride * newHeight);
 
         return new TextStrip(cropWidth, newHeight, trimmed);
+    }
+
+    private static void ColorizeGradient(
+        byte[] pixels,
+        int width,
+        int height,
+        int stride,
+        Color startColor,
+        Color endColor,
+        bool horizontal)
+    {
+        var horizontalDivisor = Math.Max(1, width - 1);
+        var diagonalDivisor = Math.Max(1, width + height - 2);
+
+        for (var y = 0; y < height; y++)
+        {
+            var rowStart = y * stride;
+            for (var x = 0; x < width; x++)
+            {
+                var offset = rowStart + (x * 4);
+                var alpha = pixels[offset + 3];
+                if (alpha == 0)
+                {
+                    continue;
+                }
+
+                var t = horizontal
+                    ? (double)x / horizontalDivisor
+                    : (double)(x + y) / diagonalDivisor;
+                if (t < 0.0)
+                {
+                    t = 0.0;
+                }
+                else if (t > 1.0)
+                {
+                    t = 1.0;
+                }
+
+                var r = Math.Clamp(
+                    (int)Math.Round(startColor.R + (endColor.R - startColor.R) * t),
+                    0,
+                    255);
+                var g = Math.Clamp(
+                    (int)Math.Round(startColor.G + (endColor.G - startColor.G) * t),
+                    0,
+                    255);
+                var b = Math.Clamp(
+                    (int)Math.Round(startColor.B + (endColor.B - startColor.B) * t),
+                    0,
+                    255);
+
+                pixels[offset] = (byte)(b * alpha / 255);
+                pixels[offset + 1] = (byte)(g * alpha / 255);
+                pixels[offset + 2] = (byte)(r * alpha / 255);
+                // Alpha (offset + 3) is left as the rendered glyph coverage.
+            }
+        }
     }
 
     private static bool IsLetter(int codePoint)

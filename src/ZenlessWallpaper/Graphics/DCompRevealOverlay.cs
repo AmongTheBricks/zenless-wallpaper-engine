@@ -1,6 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using SharpGen.Runtime;
 using Vortice.D3DCompiler;
 using Vortice.Direct3D;
@@ -26,15 +24,33 @@ internal sealed class DCompRevealOverlay : IDisposable
 {
     private const string WindowClassName = "ZenlessWallpaperDCompOverlay";
     internal const float DefaultEdgeBlurDips = 16.0f;
-    internal const int ConstantBufferBytes = 192;
-    internal const int ConstantFloatCount = 48;
-    private const double TextReferenceHeightPx = 1080.0;
+    internal const float ScrollGapRefPx = 600.0f;
+    internal const int ConstantBufferBytes = 320;
+    internal const int ConstantFloatCount = 80;
+    internal const double TextReferenceHeightPx = 1080.0;
     private const double TextEdgeOverscanRefPx = 2.0;
 
     private static readonly object ClassGate = new();
     private static NativeMethods.WndProc? _wndProc;
     private static bool _classRegistered;
     private static IntPtr _moduleHandle;
+
+    private static readonly ShaderBytecodeCache ShaderCache = new();
+
+    private static readonly TextStrip EmptyTextStrip =
+        new(0, 0, Array.Empty<byte>());
+
+    /// <summary>
+    /// Shared decoded-image cache. RevealManager replaces this with the
+    /// instance it owns so preload and synchronous fallback share entries.
+    /// </summary>
+    internal static ImageDecodeCache ImageCache { get; set; } = new();
+
+    /// <summary>
+    /// Shared rasterized-text cache. C6 toggles reuse the c0/c3 text strips
+    /// because their cache key excludes the C6 flag.
+    /// </summary>
+    internal static TextStripCache TextCache { get; set; } = new();
 
     private readonly float[] _constants = new float[ConstantFloatCount];
 
@@ -59,16 +75,32 @@ internal sealed class DCompRevealOverlay : IDisposable
     private IDCompositionDevice? _dcomp;
     private IDCompositionTarget? _target;
     private IDCompositionVisual? _visual;
+    private IDCompositionEffectGroup? _opacityEffect;
+    private float _lastVisualOpacity = float.NaN;
+    private bool _opacityFailureLogged;
 
-    private ID3D11Texture2D? _baseTexture;
-    private ID3D11ShaderResourceView? _baseSrv;
-    private string? _basePath;
+    private ID3D11Texture2D? _characterTexture;
+    private ID3D11ShaderResourceView? _characterSrv;
+    private string? _characterPath;
+    private float _spriteTexW;
+    private float _spriteTexH;
+    private bool _hasCharacter;
     private ID3D11Texture2D? _revealTexture;
     private ID3D11ShaderResourceView? _revealSrv;
     private string? _revealPath;
+    private bool _hasReveal;
+    private bool _c6Style;
+    private string? _c6Path;
+    private ID3D11Texture2D? _c6Texture;
+    private ID3D11ShaderResourceView? _c6Srv;
+    private bool _c6Available;
+    private string? _c6LoadedPath;
+    private bool _c6LoadedStyle;
     private ID3D11Texture2D? _backgroundTexture;
     private ID3D11ShaderResourceView? _backgroundSrv;
     private string? _backgroundTexturePath;
+    private float _backgroundTexW;
+    private float _backgroundTexH;
 
     private ID3D11Texture2D? _nameTexture;
     private ID3D11ShaderResourceView? _nameSrv;
@@ -78,8 +110,13 @@ internal sealed class DCompRevealOverlay : IDisposable
     private ID3D11ShaderResourceView? _factionMainSrv;
     private ID3D11Texture2D? _dummyTexture;
     private ID3D11ShaderResourceView? _dummySrv;
+    private ID3D11Texture2D? _transitionTexture;
+    private ID3D11ShaderResourceView? _transitionSrv;
+    private float _transitionBlend = 1f;
     private string? _textKey;
     private double _textRasterScale;
+    private CharacterEntry? _textCharacter;
+    private bool _textReloadPending;
     private bool _backgroundEnabled = true;
     private float _backgroundTint = 0.115f;
     private float _backgroundTintWidth = 0.18f;
@@ -100,6 +137,18 @@ internal sealed class DCompRevealOverlay : IDisposable
     private float _nameRectY;
     private float _factionRectX;
     private float _factionRectY;
+    private float _scrollSpeedRefPxPerSec;
+    private double _scrollGapRefPx = ScrollGapRefPx;
+
+    private uint _nameGradStartArgb;
+    private uint? _nameGradEndArgb;
+    private int _nameGradMode;
+    private uint _altGradStartArgb;
+    private uint? _altGradEndArgb;
+    private int _altGradMode;
+    private uint _mainGradStartArgb;
+    private uint? _mainGradEndArgb;
+    private int _mainGradMode;
 
     private MonitorInfo? _monitor;
     private int _pxWidth;
@@ -117,6 +166,29 @@ internal sealed class DCompRevealOverlay : IDisposable
 
     public bool Faulted => _faulted;
 
+    public bool IsScrolling { get; private set; }
+
+    /// <summary>
+    /// Stores the 1080p-reference-pixel-per-second scroll speed. The clock and
+    /// phase live in RevealManager; this only decides whether text scrolls and
+    /// whether the rects are left-aligned (x = 0) instead of centred.
+    /// </summary>
+    public void SetScrollSpeed(float refPxPerSec)
+    {
+        _scrollSpeedRefPxPerSec = refPxPerSec;
+        var scrolling = _scrollSpeedRefPxPerSec > 0f;
+        if (scrolling != IsScrolling)
+        {
+            IsScrolling = scrolling;
+            // Scroll mode rasterizes the full line width, so the cached
+            // viewport-cropped strips are invalid. The next render rebuilds
+            // them via EnsureTextOverlay (the text key also changes).
+            ReleaseTextResources();
+            RepositionTextRects();
+            _textReloadPending = true;
+        }
+    }
+
     internal void SetCircleMetrics(float radiusPx, float featherPx)
     {
         _featherPx = Math.Max(0f, featherPx);
@@ -130,7 +202,9 @@ internal sealed class DCompRevealOverlay : IDisposable
     public bool Ensure(
         MonitorInfo monitor,
         CharacterEntry character,
-        double radiusDips)
+        double radiusDips,
+        bool c6Style,
+        PreloadedAssets? preloaded = null)
     {
         if (_disposed || _faulted)
         {
@@ -187,12 +261,19 @@ internal sealed class DCompRevealOverlay : IDisposable
                 }
             }
 
-            if (!EnsureTextures(character))
+            _c6Style = c6Style;
+            _c6Path = c6Style
+                ? ImageDecoder.NormalizePath(
+                    Path.Combine(character.FolderPath, "image-c6.png"))
+                : null;
+
+            if (!EnsureTextures(character, preloaded))
             {
                 return false;
             }
 
-            EnsureTextOverlay(character);
+            _textCharacter = character;
+            EnsureTextOverlay(character, preloaded);
 
             // Never show the window here: RevealManager.Apply seeds the first
             // correct reveal frame before HostInDesktop shows the overlay.
@@ -205,7 +286,11 @@ internal sealed class DCompRevealOverlay : IDisposable
         }
     }
 
-    public bool Render(float centerLocalXPx, float centerLocalYPx, float opacity01)
+    public bool Render(
+        float centerLocalXPx,
+        float centerLocalYPx,
+        float opacity01,
+        float scrollPhaseRefPx)
     {
         if (_disposed
             || _faulted
@@ -219,72 +304,18 @@ internal sealed class DCompRevealOverlay : IDisposable
 
         try
         {
-            var monitorScale = _monitor is null ? 1.0 : _monitor.DpiX / 96.0;
-            var metricsSet = _radiusPx > 0f;
+            // A scroll-mode flip invalidates the text strips. Rebuild them on
+            // the next render at the correct (full or cropped) width.
+            if (_textReloadPending && _textCharacter is not null)
+            {
+                _textReloadPending = false;
+                EnsureTextOverlay(_textCharacter, null);
+            }
 
-            _constants[0] = centerLocalXPx;
-            _constants[1] = centerLocalYPx;
-            _constants[2] = _width;
-            _constants[3] = _height;
-            _constants[4] = metricsSet ? _radiusPx : (float)(_radiusDips * monitorScale);
-            _constants[5] = metricsSet ? _featherPx : (float)(DefaultEdgeBlurDips * monitorScale);
-            _constants[6] = Math.Clamp(opacity01, 0f, 1f);
-            _constants[7] = 0.0f;
-            _constants[8] = _nameRectX;
-            _constants[9] = _nameRectY;
-            _constants[10] = _nameWidthPx;
-            _constants[11] = _nameHeightPx;
-            _constants[12] = _factionRectX;
-            _constants[13] = _factionRectY;
-            _constants[14] = _factionWidthPx;
-            _constants[15] = _factionHeightPx;
-            _constants[16] = ((_tintColorArgb >> 16) & 0xFF) / 255f;
-            _constants[17] = ((_tintColorArgb >> 8) & 0xFF) / 255f;
-            _constants[18] = (_tintColorArgb & 0xFF) / 255f;
-            _constants[19] = ((_tintColorArgb >> 24) & 0xFF) / 255f;
-            _constants[20] = Math.Clamp(_backgroundTint, 0f, 1f);
-            _constants[21] = Math.Clamp(_backgroundTintWidth, 0f, 0.5f);
-            _constants[22] = _backgroundEnabled ? 1f : 0f;
-            _constants[23] = _backgroundMode == 3 && _backgroundSrv is not null ? 1f : 0f;
-            _constants[24] = Math.Max(0f, _backgroundBlurPx);
-            _constants[25] = 0f;
-            _constants[26] = 0f;
-            _constants[27] = 0f;
-            WriteColor(_constants, 28, _bgGradTlArgb);
-            WriteColor(_constants, 32, _bgGradTrArgb);
-            WriteColor(_constants, 36, _bgGradBlArgb);
-            WriteColor(_constants, 40, _bgGradBrArgb);
-            _constants[44] = _backgroundMode;
-            _constants[45] = 0f;
-            _constants[46] = 0f;
-            _constants[47] = 0f;
-
-            var mapped = _context.Map(
-                _constantBuffer!,
-                MapMode.WriteDiscard,
-                Vortice.Direct3D11.MapFlags.None);
-            Marshal.Copy(_constants, 0, mapped.DataPointer, _constants.Length);
-            _context.Unmap(_constantBuffer!);
-
-            _context.OMSetRenderTargets(1, _rtvArray, null);
-            _context.RSSetViewport(new Viewport(0, 0, _width, _height, 0.0f, 1.0f));
-            _context.ClearRenderTargetView(_rtv!, new Color4(0.0f, 0.0f, 0.0f, 1.0f));
-
-            _context.VSSetShader(_vertexShader!);
-            _context.PSSetShader(_pixelShader!);
-            _context.PSSetConstantBuffer(0, _constantBuffer!);
-            _context.PSSetShaderResource(0, _baseSrv!);
-            _context.PSSetShaderResource(1, _revealSrv!);
-            // The dummy keeps a valid SRV bound when a line is absent; the
-            // shader never samples it because the matching rect has zero size.
-            _context.PSSetShaderResource(2, _nameSrv ?? _dummySrv ?? _baseSrv!);
-            _context.PSSetShaderResource(3, _factionAltSrv ?? _dummySrv ?? _baseSrv!);
-            _context.PSSetShaderResource(4, _factionMainSrv ?? _dummySrv ?? _baseSrv!);
-            _context.PSSetShaderResource(5, _backgroundSrv ?? _dummySrv ?? _baseSrv!);
-            _context.PSSetSampler(0, _sampler!);
-            _context.RSSetState(_rasterizer!);
-            _context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-            _context.Draw(3, 0);
+            if (!RenderScene(centerLocalXPx, centerLocalYPx, opacity01, scrollPhaseRefPx))
+            {
+                return false;
+            }
 
             var present = _swapChain.Present(1, PresentFlags.None);
             if (present.Failure)
@@ -305,6 +336,352 @@ internal sealed class DCompRevealOverlay : IDisposable
         {
             Fail("Render overlay", exception);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Builds constants, binds resources and draws one frame into the current
+    /// render target. The caller owns presenting and exception handling.
+    /// </summary>
+    private bool RenderScene(
+        float centerLocalXPx,
+        float centerLocalYPx,
+        float opacity01,
+        float scrollPhaseRefPx)
+    {
+        var monitorScale = _monitor is null ? 1.0 : _monitor.DpiX / 96.0;
+        var metricsSet = _radiusPx > 0f;
+
+        _constants[0] = centerLocalXPx;
+        _constants[1] = centerLocalYPx;
+        _constants[2] = _width;
+        _constants[3] = _height;
+        _constants[4] = metricsSet ? _radiusPx : (float)(_radiusDips * monitorScale);
+        _constants[5] = metricsSet ? _featherPx : (float)(DefaultEdgeBlurDips * monitorScale);
+        _constants[6] = Math.Clamp(opacity01, 0f, 1f);
+        _constants[7] = _hasCharacter ? 1f : 0f;
+        _constants[8] = _nameRectX;
+        _constants[9] = _nameRectY;
+        _constants[10] = _nameWidthPx;
+        _constants[11] = _nameHeightPx;
+        _constants[12] = _factionRectX;
+        _constants[13] = _factionRectY;
+        _constants[14] = _factionWidthPx;
+        _constants[15] = _factionHeightPx;
+        _constants[16] = ((_tintColorArgb >> 16) & 0xFF) / 255f;
+        _constants[17] = ((_tintColorArgb >> 8) & 0xFF) / 255f;
+        _constants[18] = (_tintColorArgb & 0xFF) / 255f;
+        _constants[19] = ((_tintColorArgb >> 24) & 0xFF) / 255f;
+        _constants[20] = Math.Clamp(_backgroundTint, 0f, 1f);
+        _constants[21] = Math.Clamp(_backgroundTintWidth, 0f, 0.5f);
+        _constants[22] = _backgroundEnabled ? 1f : 0f;
+        _constants[23] =
+            (_backgroundMode == 4 || _backgroundMode == 5)
+            && _backgroundSrv is not null
+                ? 1f
+                : 0f;
+        _constants[24] = Math.Max(0f, _backgroundBlurPx);
+        _constants[25] = _backgroundTexW;
+        _constants[26] = _backgroundTexH;
+        _constants[27] = _c6Style ? 1f : 0f;
+        WriteColor(_constants, 28, _bgGradTlArgb);
+        WriteColor(_constants, 32, _bgGradTrArgb);
+        WriteColor(_constants, 36, _bgGradBlArgb);
+        WriteColor(_constants, 40, _bgGradBrArgb);
+        _constants[44] = _backgroundMode;
+        _constants[45] = _spriteTexW;
+        _constants[46] = _spriteTexH;
+        _constants[47] = _hasReveal ? 1f : 0f;
+
+        // Indices 48..51: per-line phase/gap in physical px, enabled, faction
+        // phase. Each phase is reduced modulo that line's own period before
+        // the float cast so long uptimes stay sub-milli-pixel precise.
+        var textScale = _textScale > 0.0 && double.IsFinite(_textScale)
+            ? _textScale
+            : 1.0;
+        var gapPx = _scrollGapRefPx * textScale;
+        var phasePx = (double)scrollPhaseRefPx * textScale;
+        _constants[48] = (float)ReduceScrollPhase(phasePx, _nameWidthPx + gapPx);
+        _constants[49] = (float)gapPx;
+        _constants[50] = IsScrolling ? 1f : 0f;
+        _constants[51] = (float)ReduceScrollPhase(phasePx, _factionWidthPx + gapPx);
+
+        // Indices 52..79: per-line screen-anchored gradient descriptors,
+        // uploaded on every frame. Colors are straight (non-premultiplied)
+        // RGBA; the shader multiplies by glyph coverage from the strip.
+        WriteColorArgb(_constants, 52, _nameGradStartArgb);
+        WriteColorArgb(_constants, 56, _nameGradEndArgb ?? _nameGradStartArgb);
+        WriteColorArgb(_constants, 60, _altGradStartArgb);
+        WriteColorArgb(_constants, 64, _altGradEndArgb ?? _altGradStartArgb);
+        WriteColorArgb(_constants, 68, _mainGradStartArgb);
+        WriteColorArgb(_constants, 72, _mainGradEndArgb ?? _mainGradStartArgb);
+        _constants[76] = _nameGradMode;
+        _constants[77] = _altGradMode;
+        _constants[78] = _mainGradMode;
+        _constants[79] = _transitionBlend;
+
+        var mapped = _context!.Map(
+            _constantBuffer!,
+            MapMode.WriteDiscard,
+            Vortice.Direct3D11.MapFlags.None);
+        Marshal.Copy(_constants, 0, mapped.DataPointer, _constants.Length);
+        _context.Unmap(_constantBuffer!);
+
+        _context.OMSetRenderTargets(1, _rtvArray!, null);
+        _context.RSSetViewport(new Viewport(0, 0, _width, _height, 0.0f, 1.0f));
+        _context.ClearRenderTargetView(_rtv!, new Color4(0.0f, 0.0f, 0.0f, 1.0f));
+
+        _context.VSSetShader(_vertexShader!);
+        _context.PSSetShader(_pixelShader!);
+        _context.PSSetConstantBuffer(0, _constantBuffer!);
+        _context.PSSetShaderResource(0, _characterSrv!);
+        _context.PSSetShaderResource(1, _revealSrv!);
+        // The dummy keeps a valid SRV bound when a line is absent; the
+        // shader never samples it because the matching rect has zero size.
+        _context.PSSetShaderResource(2, _nameSrv ?? _dummySrv!);
+        _context.PSSetShaderResource(3, _factionAltSrv ?? _dummySrv!);
+        _context.PSSetShaderResource(4, _factionMainSrv ?? _dummySrv!);
+        _context.PSSetShaderResource(5, _backgroundSrv ?? _dummySrv!);
+        _context.PSSetShaderResource(6, _c6Srv ?? _dummySrv!);
+        _context.PSSetShaderResource(7, _transitionSrv ?? _dummySrv!);
+        _context.PSSetSampler(0, _sampler!);
+        _context.RSSetState(_rasterizer!);
+        _context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+        _context.Draw(3, 0);
+        return true;
+    }
+
+    /// <summary>
+    /// Renders the current overlay frame into an offscreen texture and reads
+    /// it back so it can seed the next overlay's crossfade. Never presents.
+    /// </summary>
+    internal DecodedImage? CaptureFrame(
+        float centerLocalXPx,
+        float centerLocalYPx,
+        float opacity01,
+        float scrollPhaseRefPx)
+    {
+        if (_disposed
+            || _faulted
+            || _device is null
+            || _context is null
+            || _width <= 0
+            || _height <= 0)
+        {
+            return null;
+        }
+
+        var savedRtv = _rtv;
+        var savedArray = _rtvArray;
+        ID3D11Texture2D? offscreen = null;
+        ID3D11RenderTargetView? offscreenRtv = null;
+        ID3D11Texture2D? staging = null;
+
+        try
+        {
+            offscreen = _device.CreateTexture2D(new Texture2DDescription
+            {
+                Width = (uint)_width,
+                Height = (uint)_height,
+                MipLevels = 1,
+                ArraySize = 1,
+                Format = Format.B8G8R8A8_UNorm,
+                SampleDescription = new SampleDescription(1, 0),
+                Usage = ResourceUsage.Default,
+                BindFlags = BindFlags.RenderTarget,
+                CPUAccessFlags = CpuAccessFlags.None,
+                MiscFlags = ResourceOptionFlags.None,
+            });
+            offscreenRtv = _device.CreateRenderTargetView(offscreen);
+
+            _rtv = offscreenRtv;
+            _rtvArray = new[] { offscreenRtv };
+
+            if (!RenderScene(centerLocalXPx, centerLocalYPx, opacity01, scrollPhaseRefPx))
+            {
+                return null;
+            }
+
+            staging = _device.CreateTexture2D(new Texture2DDescription
+            {
+                Width = (uint)_width,
+                Height = (uint)_height,
+                MipLevels = 1,
+                ArraySize = 1,
+                Format = Format.B8G8R8A8_UNorm,
+                SampleDescription = new SampleDescription(1, 0),
+                Usage = ResourceUsage.Staging,
+                BindFlags = BindFlags.None,
+                CPUAccessFlags = CpuAccessFlags.Read,
+                MiscFlags = ResourceOptionFlags.None,
+            });
+
+            _context.CopyResource(staging, offscreen);
+
+            var stride = _width * 4;
+            var pixels = new byte[stride * _height];
+            var mapped = _context.Map(
+                staging,
+                0,
+                MapMode.Read,
+                Vortice.Direct3D11.MapFlags.None);
+            try
+            {
+                for (var y = 0; y < _height; y++)
+                {
+                    Marshal.Copy(
+                        IntPtr.Add(mapped.DataPointer, y * (int)mapped.RowPitch),
+                        pixels,
+                        y * stride,
+                        stride);
+                }
+            }
+            finally
+            {
+                _context.Unmap(staging, 0);
+            }
+
+            return new DecodedImage(_width, _height, stride, pixels);
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Capturing DComp overlay frame failed", exception);
+            return null;
+        }
+        finally
+        {
+            _rtv = savedRtv;
+            _rtvArray = savedArray;
+            TryRelease(offscreenRtv, "frame capture render target view");
+            TryRelease(offscreen, "frame capture texture");
+            TryRelease(staging, "frame capture staging texture");
+        }
+    }
+
+    internal bool SetTransitionFrame(DecodedImage frame)
+    {
+        if (_disposed
+            || _faulted
+            || _device is null
+            || frame.Width <= 0
+            || frame.Height <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            ClearTransitionFrame();
+
+            var pixels = frame.Pixels;
+            if (frame.Stride != frame.Width * 4)
+            {
+                var stride = frame.Width * 4;
+                var repacked = new byte[stride * frame.Height];
+                for (var y = 0; y < frame.Height; y++)
+                {
+                    Buffer.BlockCopy(
+                        frame.Pixels,
+                        y * frame.Stride,
+                        repacked,
+                        y * stride,
+                        stride);
+                }
+
+                pixels = repacked;
+            }
+
+            _transitionTexture = CreateImmutableTexture(
+                frame.Width,
+                frame.Height,
+                pixels,
+                out var srv);
+            _transitionSrv = srv;
+            _transitionBlend = 0f;
+            return _transitionSrv is not null;
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Setting DComp transition frame failed", exception);
+            ClearTransitionFrame();
+            return false;
+        }
+    }
+
+    internal void SetTransitionBlend(float blend)
+    {
+        if (float.IsFinite(blend))
+        {
+            _transitionBlend = Math.Clamp(blend, 0f, 1f);
+        }
+    }
+
+    internal void ClearTransitionFrame()
+    {
+        TryRelease(_transitionSrv, "transition shader resource view");
+        _transitionSrv = null;
+        TryRelease(_transitionTexture, "transition texture");
+        _transitionTexture = null;
+        _transitionBlend = 1f;
+    }
+
+    /// <summary>
+    /// True when this overlay owns a working DComp effect group, so its visual
+    /// can be crossfaded instead of snapped.
+    /// </summary>
+    public bool SupportsVisualOpacity
+        => _opacityEffect is not null
+            && _dcomp is not null
+            && !_disposed
+            && !_faulted;
+
+    /// <summary>
+    /// Sets the whole-visual opacity (0..1) through the effect group. No-ops
+    /// when the overlay cannot fade, is faulted/disposed, or is already at the
+    /// requested value.
+    /// </summary>
+    public void SetVisualOpacity(float opacity)
+    {
+        if (_disposed
+            || _faulted
+            || _opacityEffect is null
+            || _dcomp is null
+            || !float.IsFinite(opacity))
+        {
+            return;
+        }
+
+        var clamped = Math.Clamp(opacity, 0f, 1f);
+        if (MathF.Abs(clamped - _lastVisualOpacity) < 0.001f)
+        {
+            return;
+        }
+
+        try
+        {
+            _opacityEffect.SetOpacity(clamped);
+            var result = _dcomp.Commit();
+            if (result.Failure)
+            {
+                if (!_opacityFailureLogged)
+                {
+                    _opacityFailureLogged = true;
+                    LogService.Warn(
+                        $"DComp opacity commit failed: HRESULT=0x{result.Code:X8}");
+                }
+
+                return;
+            }
+
+            _lastVisualOpacity = clamped;
+        }
+        catch (Exception exception)
+        {
+            if (!_opacityFailureLogged)
+            {
+                _opacityFailureLogged = true;
+                LogService.Exception("Setting DComp overlay opacity failed", exception);
+            }
         }
     }
 
@@ -483,19 +860,11 @@ internal sealed class DCompRevealOverlay : IDisposable
 
         try
         {
-            var vsBytes = Compiler.Compile(
-                RevealShader.Source,
-                "VSMain",
-                "zenless-dcomp-overlay.hlsl",
-                "vs_5_0");
-            var psBytes = Compiler.Compile(
-                RevealShader.Source,
-                "PS",
-                "zenless-dcomp-overlay.hlsl",
-                "ps_5_0");
+            var vsBytes = GetShaderBytecode("VSMain", "vs_5_0");
+            var psBytes = GetShaderBytecode("PS", "ps_5_0");
 
-            _vertexShader = _device!.CreateVertexShader(vsBytes.Span, null);
-            _pixelShader = _device.CreatePixelShader(psBytes.Span, null);
+            _vertexShader = _device!.CreateVertexShader(vsBytes, null);
+            _pixelShader = _device.CreatePixelShader(psBytes, null);
             _constantBuffer = _device.CreateBuffer(
                 ConstantBufferBytes,
                 BindFlags.ConstantBuffer,
@@ -542,6 +911,27 @@ internal sealed class DCompRevealOverlay : IDisposable
             Fail("Create D3D11 pipeline", exception);
             return false;
         }
+    }
+
+    private static byte[] GetShaderBytecode(string entryPoint, string profile)
+    {
+        if (ShaderCache.TryGet(
+                RevealShader.Source,
+                entryPoint,
+                profile,
+                out var cached))
+        {
+            return cached;
+        }
+
+        var compiled = Compiler.Compile(
+            RevealShader.Source,
+            entryPoint,
+            "zenless-dcomp-overlay.hlsl",
+            profile);
+        var bytecode = compiled.Span.ToArray();
+        ShaderCache.Add(RevealShader.Source, entryPoint, profile, bytecode);
+        return bytecode;
     }
 
     private bool CreateSwapChain(int width, int height)
@@ -608,11 +998,72 @@ internal sealed class DCompRevealOverlay : IDisposable
                 BufferCount = 2,
                 Scaling = Scaling.Stretch,
                 SwapEffect = SwapEffect.FlipSequential,
-                AlphaMode = AlphaMode.Ignore,
+                AlphaMode = AlphaMode.Premultiplied,
                 Flags = SwapChainFlags.None,
             };
 
             _swapChain = _factory!.CreateSwapChainForComposition(_device!, description);
+
+            // Visual opacity is driven by an effect group so the two overlays
+            // of a crossfade can be composited independently. A fresh swap
+            // chain always starts fully opaque.
+            if (_opacityEffect is not null)
+            {
+                TryRelease(_opacityEffect, "composition opacity effect");
+                _opacityEffect = null;
+            }
+
+            var effectResult = _dcomp.CreateEffectGroup(out var opacityEffect);
+            if (effectResult.Failure || opacityEffect is null)
+            {
+                LogService.Warn(
+                    $"DComp overlay CreateEffectGroup failed: HRESULT=0x{effectResult.Code:X8} " +
+                    $"({effectResult.Description}); opacity fades are unavailable.");
+                _opacityEffect = null;
+                _lastVisualOpacity = float.NaN;
+            }
+            else
+            {
+                // Attaching the effect group can fail on its own. Treat that as
+                // "no opacity fades" instead of faulting the whole overlay: the
+                // overlay keeps rendering at full opacity and the manager snaps.
+                var effectAttached = false;
+                try
+                {
+                    opacityEffect.SetOpacity(1f);
+                    var setEffectResult = _visual!.SetEffect(opacityEffect);
+                    if (setEffectResult.Failure)
+                    {
+                        LogService.Warn(
+                            $"DComp overlay SetEffect failed: HRESULT=0x{setEffectResult.Code:X8} " +
+                            $"({setEffectResult.Description}); opacity fades are unavailable.");
+                    }
+                    else
+                    {
+                        effectAttached = true;
+                    }
+                }
+                catch (Exception exception)
+                {
+                    LogService.Warn(
+                        $"DComp overlay SetEffect failed: {exception.GetType().Name}: " +
+                        $"{exception.Message}; opacity fades are unavailable.");
+                }
+
+                if (effectAttached)
+                {
+                    _opacityEffect = opacityEffect;
+                    _lastVisualOpacity = 1f;
+                }
+                else
+                {
+                    TryRelease(opacityEffect, "composition opacity effect");
+                    _opacityEffect = null;
+                    _lastVisualOpacity = float.NaN;
+                }
+            }
+
+            _opacityFailureLogged = false;
 
             var contentResult = _visual!.SetContent(_swapChain);
             if (contentResult.Failure)
@@ -651,7 +1102,7 @@ internal sealed class DCompRevealOverlay : IDisposable
 
             LogService.Info(
                 $"DComp composition swap chain created: {width}x{height}, B8G8R8A8_UNorm, " +
-                "2 buffers, FlipSequential, AlphaMode.Ignore (opaque shader output).");
+                "2 buffers, FlipSequential, AlphaMode.Premultiplied (opaque shader output, visual-opacity blend).");
             return true;
         }
         catch (Exception exception)
@@ -739,126 +1190,263 @@ internal sealed class DCompRevealOverlay : IDisposable
         }
     }
 
-    private bool EnsureTextures(CharacterEntry character)
+    private bool EnsureTextures(CharacterEntry character, PreloadedAssets? preloaded)
     {
-        if (_baseSrv is not null
+        var characterImagePath = NormalizePathOrNull(character.BaseImagePath);
+        var revealImagePath = NormalizePathOrNull(character.RevealImagePath);
+
+        if (_characterSrv is not null
             && _revealSrv is not null
-            && string.Equals(_basePath, character.BaseImagePath, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(_revealPath, character.RevealImagePath, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(_characterPath, characterImagePath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(_revealPath, revealImagePath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(_c6LoadedPath, _c6Path, StringComparison.OrdinalIgnoreCase)
+            && _c6LoadedStyle == _c6Style)
         {
             return true;
         }
 
-        ID3D11Texture2D? newBaseTexture = null;
-        ID3D11ShaderResourceView? newBaseSrv = null;
+        ID3D11Texture2D? newCharacterTexture = null;
+        ID3D11ShaderResourceView? newCharacterSrv = null;
         ID3D11Texture2D? newRevealTexture = null;
         ID3D11ShaderResourceView? newRevealSrv = null;
+        ID3D11Texture2D? newC6Texture = null;
+        ID3D11ShaderResourceView? newC6Srv = null;
+        var newSpriteTexW = 0f;
+        var newSpriteTexH = 0f;
+        var newHasCharacter = false;
+        var newHasReveal = false;
+        var newC6Available = false;
+
+        var placeholderPixels = new byte[] { 0, 0, 0, 255 };
 
         try
         {
-            newBaseTexture = LoadTexture(character.BaseImagePath, out newBaseSrv);
-            newRevealTexture = LoadTexture(character.RevealImagePath, out newRevealSrv);
+            // Each slot is resolved independently: image-c0.png is the
+            // character sprite, image-c3.png is the full-colour reveal.
+            byte[]? characterPixels = null;
+            var characterWidth = 0;
+            var characterHeight = 0;
+            if (characterImagePath is not null)
+            {
+                var decoded = LoadDecodedImage(characterImagePath, preloaded);
+                characterPixels = decoded.Pixels;
+                characterWidth = decoded.Width;
+                characterHeight = decoded.Height;
+            }
 
-            _baseSrv?.Dispose();
-            _baseTexture?.Dispose();
+            byte[]? revealPixels = null;
+            var revealWidth = 0;
+            var revealHeight = 0;
+            if (revealImagePath is not null)
+            {
+                var decoded = LoadDecodedImage(revealImagePath, preloaded);
+                revealPixels = decoded.Pixels;
+                revealWidth = decoded.Width;
+                revealHeight = decoded.Height;
+            }
+
+            // C6 style only: image-c6.png replaces image-c3 inside the circle.
+            byte[]? c6Pixels = null;
+            var c6Width = 0;
+            var c6Height = 0;
+            if (_c6Style && _c6Path is not null && File.Exists(_c6Path))
+            {
+                var decoded = LoadDecodedImage(_c6Path, preloaded);
+                c6Pixels = decoded.Pixels;
+                c6Width = decoded.Width;
+                c6Height = decoded.Height;
+            }
+            else if (_c6Style)
+            {
+                LogService.Warn(
+                    $"C6 style for '{character.Name}': image-c6.png was not found; " +
+                    "the inside reveal will be unavailable.");
+            }
+
+            if (characterPixels is not null
+                && revealPixels is not null
+                && (revealWidth != characterWidth || revealHeight != characterHeight))
+            {
+                LogService.Warn(
+                    $"Sprite alignment for '{character.Name}': image-c3 is " +
+                    $"{revealWidth}x{revealHeight} but image-c0 is " +
+                    $"{characterWidth}x{characterHeight}; using image-c0's bounds.");
+            }
+
+            if (characterImagePath is not null)
+            {
+                // All three layers share one canvas; upload image-c0 in full.
+                // image-c3/image-c6 are sampled with the same rect, so cropping
+                // here would stretch them relative to each other.
+                newCharacterTexture = CreateImmutableTexture(
+                    characterWidth,
+                    characterHeight,
+                    characterPixels!,
+                    out newCharacterSrv);
+                newSpriteTexW = characterWidth;
+                newSpriteTexH = characterHeight;
+                newHasCharacter = true;
+            }
+            else
+            {
+                newCharacterTexture = CreateImmutableTexture(
+                    1,
+                    1,
+                    placeholderPixels,
+                    out newCharacterSrv);
+                LogService.Info(
+                    $"Overlay textures: no image-c0 for '{character.Name}'; " +
+                    "using placeholders.");
+            }
+
+            if (revealImagePath is not null)
+            {
+                // Full canvas, same rect as image-c0 (no crop).
+                newRevealTexture = CreateImmutableTexture(
+                    revealWidth,
+                    revealHeight,
+                    revealPixels!,
+                    out newRevealSrv);
+                newHasReveal = true;
+            }
+            else
+            {
+                newRevealTexture = CreateImmutableTexture(
+                    1,
+                    1,
+                    placeholderPixels,
+                    out newRevealSrv);
+                LogService.Info(
+                    $"Overlay textures: no image-c3 for '{character.Name}'; " +
+                    "reveal disabled.");
+            }
+
+            if (c6Pixels is not null)
+            {
+                if (characterPixels is not null
+                    && (c6Width != characterWidth || c6Height != characterHeight))
+                {
+                    LogService.Warn(
+                        $"Sprite alignment for '{character.Name}': image-c6 is " +
+                        $"{c6Width}x{c6Height} but image-c0 is " +
+                        $"{characterWidth}x{characterHeight}; using image-c0's sprite rect.");
+                }
+
+                // image-c6.png is uploaded uncropped; all three layers share
+                // the full canvas, so the shader samples them with one rect.
+                newC6Texture = CreateImmutableTexture(
+                    c6Width,
+                    c6Height,
+                    c6Pixels,
+                    out newC6Srv);
+                newC6Available = true;
+            }
+
+            _characterSrv?.Dispose();
+            _characterTexture?.Dispose();
             _revealSrv?.Dispose();
             _revealTexture?.Dispose();
+            _c6Srv?.Dispose();
+            _c6Texture?.Dispose();
 
-            _baseTexture = newBaseTexture;
-            _baseSrv = newBaseSrv;
-            _basePath = character.BaseImagePath;
+            _characterTexture = newCharacterTexture;
+            _characterSrv = newCharacterSrv;
+            _characterPath = characterImagePath;
             _revealTexture = newRevealTexture;
             _revealSrv = newRevealSrv;
-            _revealPath = character.RevealImagePath;
+            _revealPath = revealImagePath;
+            _c6Texture = newC6Texture;
+            _c6Srv = newC6Srv;
+            _c6Available = newC6Available;
+            _c6LoadedPath = _c6Path;
+            _c6LoadedStyle = _c6Style;
+            _spriteTexW = newSpriteTexW;
+            _spriteTexH = newSpriteTexH;
+            _hasCharacter = newHasCharacter;
+            _hasReveal = _c6Style
+                ? newC6Available
+                : (newRevealSrv is not null && newHasReveal);
 
             LogService.Info(
                 $"DComp textures loaded for '{character.Name}': " +
-                $"base={character.BaseImagePath}, reveal={character.RevealImagePath}.");
+                $"character={characterImagePath ?? "(none)"}, " +
+                $"reveal={revealImagePath ?? "(none)"}, " +
+                $"c6={(_c6Style ? (_c6Path ?? "(none)") : "(off)")}.");
             return true;
         }
         catch (Exception exception)
         {
-            newBaseSrv?.Dispose();
-            newBaseTexture?.Dispose();
+            newCharacterSrv?.Dispose();
+            newCharacterTexture?.Dispose();
             newRevealSrv?.Dispose();
             newRevealTexture?.Dispose();
-            Fail("Load base/reveal textures", exception);
+            newC6Srv?.Dispose();
+            newC6Texture?.Dispose();
+            Fail("Load character/reveal textures", exception);
             return false;
         }
     }
 
     private ID3D11Texture2D LoadTexture(
         string path,
-        out ID3D11ShaderResourceView srv)
+        PreloadedAssets? preloaded,
+        out ID3D11ShaderResourceView srv,
+        out int width,
+        out int height)
     {
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-        bitmap.UriSource = new Uri(path, UriKind.Absolute);
-        bitmap.EndInit();
-        bitmap.Freeze();
-
-        var converted = new FormatConvertedBitmap(
-            bitmap,
-            PixelFormats.Bgra32,
-            null,
-            0.0);
-        converted.Freeze();
-
-        var width = converted.PixelWidth;
-        var height = converted.PixelHeight;
-        if (width <= 0 || height <= 0)
-        {
-            throw new InvalidOperationException($"Texture has zero dimensions: {path}");
-        }
-
-        var stride = width * 4;
-        var pixels = new byte[stride * height];
-        converted.CopyPixels(pixels, stride, 0);
-
-        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try
-        {
-            var description = new Texture2DDescription
-            {
-                Width = (uint)width,
-                Height = (uint)height,
-                MipLevels = 1,
-                ArraySize = 1,
-                Format = Format.B8G8R8A8_UNorm,
-                SampleDescription = new SampleDescription(1, 0),
-                Usage = ResourceUsage.Immutable,
-                BindFlags = BindFlags.ShaderResource,
-                CPUAccessFlags = CpuAccessFlags.None,
-                MiscFlags = ResourceOptionFlags.None,
-            };
-
-            var data = new SubresourceData(
-                handle.AddrOfPinnedObject(),
-                (uint)stride,
-                (uint)(stride * height));
-
-            var texture = _device!.CreateTexture2D(description, data);
-            srv = _device.CreateShaderResourceView(texture);
-            return texture;
-        }
-        catch
-        {
-            srv = null!;
-            throw;
-        }
-        finally
-        {
-            handle.Free();
-        }
+        var decoded = LoadDecodedImage(path, preloaded);
+        width = decoded.Width;
+        height = decoded.Height;
+        return CreateImmutableTexture(width, height, decoded.Pixels, out srv);
     }
 
-    private void EnsureTextOverlay(CharacterEntry character)
+    /// <summary>
+    /// Resolves a decoded image in the same order everywhere: a preloaded
+    /// result first, then the shared cache, then a synchronous decode (which
+    /// keeps today's failure behavior when the background worker missed).
+    /// </summary>
+    private static DecodedImage LoadDecodedImage(
+        string path,
+        PreloadedAssets? preloaded)
+    {
+        var normalized = ImageDecoder.NormalizePath(path);
+        if (preloaded is not null
+            && preloaded.TryGetImage(normalized, out var preloadedImage))
+        {
+            return preloadedImage;
+        }
+
+        var info = new FileInfo(normalized);
+        var lastWriteUtcTicks = info.LastWriteTimeUtc.Ticks;
+        var length = info.Length;
+        if (ImageCache.TryGet(
+                normalized,
+                lastWriteUtcTicks,
+                length,
+                out var cached))
+        {
+            return cached;
+        }
+
+        var decoded = ImageDecoder.Decode(normalized);
+        ImageCache.Add(normalized, lastWriteUtcTicks, length, decoded);
+        return decoded;
+    }
+
+    private static string? NormalizePathOrNull(string? path)
+    {
+        return string.IsNullOrWhiteSpace(path)
+            ? null
+            : ImageDecoder.NormalizePath(path);
+    }
+
+    private void EnsureTextOverlay(
+        CharacterEntry character,
+        PreloadedAssets? preloaded)
     {
         try
         {
-            var directory = Path.GetDirectoryName(character.BaseImagePath) ?? string.Empty;
+            var directory = character.FolderPath;
             _ = CharacterOverlayConfig.TryLoad(
                 directory,
                 character.Name,
@@ -870,8 +1458,30 @@ internal sealed class DCompRevealOverlay : IDisposable
                 LogService.Warn(configWarning);
             }
 
+            // Apply the shared scroll mode before rasterizing so the first
+            // strip is built at the correct (full or cropped) width.
+            SetScrollSpeed((float)config.ScrollSpeedRefPxPerSec);
+            _scrollGapRefPx = config.ScrollGapRefPx;
+
+            // Per-line gradient descriptors: 0 = Solid, 1 = Horizontal,
+            // 2 = Diagonal. In scroll mode these colorize white strips from
+            // screen coordinates; in static mode they feed the baked strip.
+            _nameGradStartArgb = config.ColorArgb;
+            _nameGradEndArgb = config.Color2Argb;
+            _nameGradMode = config.Color2Argb is not null ? 2 : 0;
+            _altGradStartArgb = config.AltColorArgb ?? config.ColorArgb;
+            _altGradEndArgb = config.Alt2Argb;
+            _altGradMode = config.AltGradientHorizontal
+                ? 1
+                : config.Alt2Argb is not null
+                    ? 2
+                    : 0;
+            _mainGradStartArgb = config.ColorArgb;
+            _mainGradEndArgb = config.Color2Argb;
+            _mainGradMode = config.Color2Argb is not null ? 2 : 0;
+
             _tintColorArgb = config.ColorArgb;
-            _backgroundEnabled = config.Enabled && config.Background;
+            _backgroundEnabled = config.Enabled && (config.Background || _c6Style);
             _backgroundTint = (float)config.BackgroundTint;
             _backgroundTintWidth = (float)config.BackgroundTintWidth;
             _backgroundBlurPx = (float)(config.BackgroundBlur * _textScale);
@@ -887,19 +1497,63 @@ internal sealed class DCompRevealOverlay : IDisposable
             _bgGradTrArgb = config.GradientTopRightArgb ?? _bgGradTlArgb;
             _bgGradBlArgb = config.GradientBottomLeftArgb ?? _bgGradBrArgb;
 
-            if (config.Enabled && config.Background && config.BackgroundMode == 3)
+            ResolveBackgroundPaths(
+                character,
+                _c6Style,
+                config,
+                out var mindscapePath,
+                out var backgroundPath);
+
+            if (_c6Style)
             {
-                EnsureBackgroundTexture(character, config.BackgroundVersion);
+                var version = Math.Clamp(config.BackgroundVersion, 1, 3);
+
+                if (mindscapePath is not null
+                    && EnsureBackgroundTextureFromPath(mindscapePath, preloaded))
+                {
+                    _backgroundMode = 5;
+                }
+                else
+                {
+                    LogService.Warn(
+                        $"C6 style for '{character.Name}': " +
+                        $"backgrounds/mindscape_v{version}.png was not found or " +
+                        "could not be loaded; using the normal background.");
+
+                    if (backgroundPath is not null)
+                    {
+                        _backgroundMode = 4;
+                        EnsureBackgroundTextureFromPath(backgroundPath, preloaded);
+                    }
+                    else
+                    {
+                        _backgroundMode = config.BackgroundMode;
+                        ReleaseBackgroundTexture();
+                    }
+                }
+            }
+            else if (backgroundPath is not null)
+            {
+                EnsureBackgroundTextureFromPath(backgroundPath, preloaded);
             }
             else
             {
+                if (config.Enabled
+                    && config.Background
+                    && config.BackgroundMode == 4)
+                {
+                    LogService.Warn(
+                        "Background texture background.png was not found; " +
+                        "using a plain black background.");
+                }
+
                 ReleaseBackgroundTexture();
             }
 
             var textScale = _textScale > 0.0 && double.IsFinite(_textScale)
                 ? _textScale
                 : 1.0;
-            var key = BuildTextKey(directory, config);
+            var key = BuildTextKey(directory, config, IsScrolling);
 
             if (!config.Enabled)
             {
@@ -910,7 +1564,9 @@ internal sealed class DCompRevealOverlay : IDisposable
                     _textRasterScale = textScale;
                 }
 
+                EnsureDummyTexture();
                 RepositionTextRects();
+                _textReloadPending = false;
                 return;
             }
 
@@ -921,68 +1577,111 @@ internal sealed class DCompRevealOverlay : IDisposable
             {
                 ReleaseTextResources();
 
-                var nameStrip = TextLineRasterizer.Rasterize(
-                    config.Name,
-                    config.NameFontSizeDips,
+                var cacheKey = new TextStripCacheKey(
+                    key,
                     textScale,
-                    config.FontFamily,
-                    config.ColorArgb,
-                    config.Color2Argb,
-                    config.Color2Argb is not null
-                        ? TextGradientMode.Diagonal
-                        : TextGradientMode.Solid,
-                    config.LetterGapDips,
                     _pxWidth,
-                    _pxHeight,
-                    TextVerticalAnchor.Bottom,
-                    out var nameWarning);
-                if (!string.IsNullOrWhiteSpace(nameWarning))
-                {
-                    LogService.Warn($"Name text for '{character.Name}': {nameWarning}");
-                }
+                    _pxHeight);
 
-                var factionAltStrip = TextLineRasterizer.Rasterize(
-                    config.Faction,
-                    config.FactionFontSizeDips,
-                    textScale,
-                    config.FontFamily,
-                    config.AltColorArgb ?? config.ColorArgb,
-                    config.Alt2Argb,
-                    config.AltGradientHorizontal
-                        ? TextGradientMode.Horizontal
-                        : config.Alt2Argb is not null
-                            ? TextGradientMode.Diagonal
-                            : TextGradientMode.Solid,
-                    config.LetterGapDips,
-                    _pxWidth,
-                    _pxHeight,
-                    TextVerticalAnchor.Top,
-                    out var factionAltWarning);
-                if (!string.IsNullOrWhiteSpace(factionAltWarning))
-                {
-                    LogService.Warn(
-                        $"Faction alt text for '{character.Name}': {factionAltWarning}");
-                }
+                TextStrip? nameStrip;
+                TextStrip? factionAltStrip;
+                TextStrip? factionMainStrip;
 
-                var factionMainStrip = TextLineRasterizer.Rasterize(
-                    config.Faction,
-                    config.FactionFontSizeDips,
-                    textScale,
-                    config.FontFamily,
-                    config.ColorArgb,
-                    config.Color2Argb,
-                    config.Color2Argb is not null
-                        ? TextGradientMode.Diagonal
-                        : TextGradientMode.Solid,
-                    config.LetterGapDips,
-                    _pxWidth,
-                    _pxHeight,
-                    TextVerticalAnchor.Top,
-                    out var factionMainWarning);
-                if (!string.IsNullOrWhiteSpace(factionMainWarning))
+                if (TextCache.TryGet(cacheKey, out var cachedStrips)
+                    && cachedStrips.Count >= 3)
                 {
-                    LogService.Warn(
-                        $"Faction main text for '{character.Name}': {factionMainWarning}");
+                    nameStrip = cachedStrips[0];
+                    factionAltStrip = cachedStrips[1];
+                    factionMainStrip = cachedStrips[2];
+                }
+                else
+                {
+                    // Scroll mode rasterizes pure white (premultiplied coverage)
+                    // strips and lets the pixel shader colorize them from screen
+                    // position, so the gradient stays fixed while glyphs slide.
+                    var stripColor = IsScrolling ? 0xFFFFFFFFu : _nameGradStartArgb;
+                    var altStripColor = IsScrolling ? 0xFFFFFFFFu : _altGradStartArgb;
+                    var mainStripColor = IsScrolling ? 0xFFFFFFFFu : _mainGradStartArgb;
+                    var stripColor2 = IsScrolling ? null : _nameGradEndArgb;
+                    var altStripColor2 = IsScrolling ? null : _altGradEndArgb;
+                    var mainStripColor2 = IsScrolling ? null : _mainGradEndArgb;
+                    var stripMode = IsScrolling
+                        ? TextGradientMode.Solid
+                        : ToGradientMode(_nameGradMode);
+                    var altStripMode = IsScrolling
+                        ? TextGradientMode.Solid
+                        : ToGradientMode(_altGradMode);
+                    var mainStripMode = IsScrolling
+                        ? TextGradientMode.Solid
+                        : ToGradientMode(_mainGradMode);
+
+                    nameStrip = TextLineRasterizer.Rasterize(
+                        config.Name,
+                        config.NameFontSizeDips,
+                        textScale,
+                        config.FontFamily,
+                        stripColor,
+                        stripColor2,
+                        stripMode,
+                        config.LetterGapDips,
+                        _pxWidth,
+                        _pxHeight,
+                        TextVerticalAnchor.Bottom,
+                        cropToViewport: !IsScrolling,
+                        out var nameWarning);
+                    if (!string.IsNullOrWhiteSpace(nameWarning))
+                    {
+                        LogService.Warn($"Name text for '{character.Name}': {nameWarning}");
+                    }
+
+                    factionAltStrip = TextLineRasterizer.Rasterize(
+                        config.Faction,
+                        config.FactionFontSizeDips,
+                        textScale,
+                        config.FontFamily,
+                        altStripColor,
+                        altStripColor2,
+                        altStripMode,
+                        config.LetterGapDips,
+                        _pxWidth,
+                        _pxHeight,
+                        TextVerticalAnchor.Top,
+                        cropToViewport: !IsScrolling,
+                        out var factionAltWarning);
+                    if (!string.IsNullOrWhiteSpace(factionAltWarning))
+                    {
+                        LogService.Warn(
+                            $"Faction alt text for '{character.Name}': {factionAltWarning}");
+                    }
+
+                    factionMainStrip = TextLineRasterizer.Rasterize(
+                        config.Faction,
+                        config.FactionFontSizeDips,
+                        textScale,
+                        config.FontFamily,
+                        mainStripColor,
+                        mainStripColor2,
+                        mainStripMode,
+                        config.LetterGapDips,
+                        _pxWidth,
+                        _pxHeight,
+                        TextVerticalAnchor.Top,
+                        cropToViewport: !IsScrolling,
+                        out var factionMainWarning);
+                    if (!string.IsNullOrWhiteSpace(factionMainWarning))
+                    {
+                        LogService.Warn(
+                            $"Faction main text for '{character.Name}': {factionMainWarning}");
+                    }
+
+                    TextCache.Add(
+                        cacheKey,
+                        new[]
+                        {
+                            nameStrip ?? EmptyTextStrip,
+                            factionAltStrip ?? EmptyTextStrip,
+                            factionMainStrip ?? EmptyTextStrip,
+                        });
                 }
 
                 if (nameStrip is not null && !nameStrip.IsEmpty)
@@ -1055,6 +1754,7 @@ internal sealed class DCompRevealOverlay : IDisposable
 
             EnsureDummyTexture();
             RepositionTextRects();
+            _textReloadPending = false;
         }
         catch (Exception exception)
         {
@@ -1070,107 +1770,168 @@ internal sealed class DCompRevealOverlay : IDisposable
             ReleaseBackgroundTexture();
             ReleaseTextResources();
             RepositionTextRects();
+            _textReloadPending = false;
         }
     }
 
-    private static string? ResolveBackgroundTexturePath(
-        CharacterEntry character,
-        int version)
+    internal readonly record struct AssetRequest(
+        CharacterEntry Character,
+        bool C6Enabled);
+
+    /// <summary>
+    /// Resolves every image file that an overlay may need for the given
+    /// character/C6 state. Build and preload share these helpers so their
+    /// resolved paths cannot drift.
+    /// </summary>
+    internal static IReadOnlyList<string> ResolveAssetPaths(AssetRequest request)
     {
-        var fileName = $"mindscape_v{version}.png";
-        var candidates = new List<string>();
+        var character = request.Character;
+        var paths = new List<string>(5);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        void AddCandidate(string? directory)
+        void Add(string? path)
         {
-            if (string.IsNullOrWhiteSpace(directory))
+            var normalized = NormalizePathOrNull(path);
+            if (normalized is not null && seen.Add(normalized))
             {
-                return;
+                paths.Add(normalized);
             }
+        }
 
+        Add(character.BaseImagePath);
+        Add(character.RevealImagePath);
+
+        if (request.C6Enabled)
+        {
             try
             {
-                var candidate = Path.GetFullPath(
-                    Path.Combine(directory, "backgrounds", fileName));
-                if (seen.Add(candidate))
+                var c6Path = Path.Combine(character.FolderPath, "image-c6.png");
+                if (File.Exists(c6Path))
                 {
-                    candidates.Add(candidate);
+                    Add(c6Path);
                 }
             }
             catch
             {
-                // Invalid candidate path; skip it.
+                // Invalid paths are treated as missing.
             }
         }
 
-        var characterDirectory = Path.GetDirectoryName(character.BaseImagePath);
-        var libraryRoot = string.IsNullOrWhiteSpace(characterDirectory)
-            ? null
-            : Path.GetDirectoryName(characterDirectory);
-        var libraryRootParent = string.IsNullOrWhiteSpace(libraryRoot)
-            ? null
-            : Path.GetDirectoryName(libraryRoot);
+        _ = CharacterOverlayConfig.TryLoad(
+            character.FolderPath,
+            character.Name,
+            out var config,
+            out _);
 
-        AddCandidate(libraryRootParent);
-        AddCandidate(libraryRoot);
-        AddCandidate(AppContext.BaseDirectory);
-        AddCandidate(Path.Combine(AppContext.BaseDirectory, ".."));
-        AddCandidate(Environment.CurrentDirectory);
+        ResolveBackgroundPaths(
+            character,
+            request.C6Enabled,
+            config,
+            out var mindscapePath,
+            out var backgroundPath);
+        Add(mindscapePath);
+        Add(backgroundPath);
+        return paths;
+    }
+
+    private static void ResolveBackgroundPaths(
+        CharacterEntry character,
+        bool c6Enabled,
+        CharacterOverlayConfig config,
+        out string? mindscapePath,
+        out string? backgroundPath)
+    {
+        mindscapePath = null;
+        backgroundPath = null;
+
+        if (c6Enabled)
+        {
+            var version = Math.Clamp(config.BackgroundVersion, 1, 3);
+            mindscapePath = NormalizePathOrNull(
+                ResolveMindscapePath(character.FolderPath, version));
+            if (mindscapePath is null && config.BackgroundMode == 4)
+            {
+                backgroundPath = NormalizePathOrNull(
+                    ResolveBackgroundTexturePath(character));
+            }
+
+            return;
+        }
+
+        if (config.Enabled && config.Background && config.BackgroundMode == 4)
+        {
+            backgroundPath = NormalizePathOrNull(
+                ResolveBackgroundTexturePath(character));
+        }
+    }
+
+    internal static string? ResolveBackgroundTexturePath(
+        CharacterEntry character)
+    {
+        var characterDirectory = character.FolderPath;
+        if (string.IsNullOrWhiteSpace(characterDirectory))
+        {
+            return null;
+        }
 
         try
         {
-            DirectoryInfo? current = string.IsNullOrWhiteSpace(characterDirectory)
-                ? null
-                : new DirectoryInfo(characterDirectory);
-            for (var depth = 0; depth < 8 && current is not null; depth++)
+            var candidate = Path.GetFullPath(
+                Path.Combine(characterDirectory, "background.png"));
+            if (File.Exists(candidate))
             {
-                AddCandidate(current.FullName);
-                current = current.Parent;
+                return candidate;
             }
         }
         catch
         {
-            // Character-folder ancestor walk is best-effort.
-        }
-
-        try
-        {
-            DirectoryInfo? current = new DirectoryInfo(AppContext.BaseDirectory);
-            for (var depth = 0; depth < 5 && current is not null; depth++)
-            {
-                current = current.Parent;
-                if (current is not null)
-                {
-                    AddCandidate(current.FullName);
-                }
-            }
-        }
-        catch
-        {
-            // Parent walk is best-effort.
-        }
-
-        foreach (var candidate in candidates)
-        {
-            try
-            {
-                if (File.Exists(candidate))
-                {
-                    return candidate;
-                }
-            }
-            catch
-            {
-                // Unreadable candidate; keep looking.
-            }
+            // Invalid or unreadable candidate path; treat it as missing.
         }
 
         return null;
     }
 
-    private bool EnsureBackgroundTexture(CharacterEntry character, int version)
+    /// <summary>
+    /// Walks up to eight ancestors from <paramref name="characterFolder"/> and
+    /// returns the first existing backgrounds/mindscape_v{version}.png. This
+    /// reaches the repository-level shared CPU backgrounds folder.
+    /// </summary>
+    internal static string? ResolveMindscapePath(string characterFolder, int version)
     {
-        var resolved = ResolveBackgroundTexturePath(character, version);
+        if (string.IsNullOrWhiteSpace(characterFolder))
+        {
+            return null;
+        }
+
+        try
+        {
+            var current = new DirectoryInfo(Path.GetFullPath(characterFolder));
+            for (var depth = 0; depth < 8 && current is not null; depth++)
+            {
+                var candidate = Path.Combine(
+                    current.FullName,
+                    "backgrounds",
+                    $"mindscape_v{version}.png");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+
+                current = current.Parent;
+            }
+        }
+        catch
+        {
+            // Invalid or unreadable paths are treated as not found.
+        }
+
+        return null;
+    }
+
+    private bool EnsureBackgroundTextureFromPath(
+        string resolved,
+        PreloadedAssets? preloaded)
+    {
         if (_backgroundSrv is not null
             && string.Equals(
                 _backgroundTexturePath,
@@ -1180,22 +1941,20 @@ internal sealed class DCompRevealOverlay : IDisposable
             return true;
         }
 
-        if (resolved is null)
-        {
-            LogService.Warn(
-                $"Background texture mindscape_v{version}.png was not found; " +
-                "using a plain black background.");
-            ReleaseBackgroundTexture();
-            return false;
-        }
-
         try
         {
-            var texture = LoadTexture(resolved, out var srv);
+            var texture = LoadTexture(
+                resolved,
+                preloaded,
+                out var srv,
+                out var textureWidth,
+                out var textureHeight);
             ReleaseBackgroundTexture();
             _backgroundTexture = texture;
             _backgroundSrv = srv;
             _backgroundTexturePath = resolved;
+            _backgroundTexW = textureWidth;
+            _backgroundTexH = textureHeight;
             LogService.Info($"Background texture loaded: {resolved}");
             return true;
         }
@@ -1216,11 +1975,14 @@ internal sealed class DCompRevealOverlay : IDisposable
         TryRelease(_backgroundTexture, "background texture");
         _backgroundTexture = null;
         _backgroundTexturePath = null;
+        _backgroundTexW = 0f;
+        _backgroundTexH = 0f;
     }
 
-    private static string BuildTextKey(
+    internal static string BuildTextKey(
         string directory,
-        CharacterOverlayConfig config)
+        CharacterOverlayConfig config,
+        bool scrolling)
     {
         return string.Join(
             '|',
@@ -1237,7 +1999,8 @@ internal sealed class DCompRevealOverlay : IDisposable
             config.AltGradientHorizontal ? "1" : "0",
             config.LetterGapDips.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
             config.Enabled ? "1" : "0",
-            config.Uppercase ? "1" : "0");
+            config.Uppercase ? "1" : "0",
+            scrolling ? "scroll" : "static");
     }
 
     private void EnsureDummyTexture()
@@ -1256,9 +2019,13 @@ internal sealed class DCompRevealOverlay : IDisposable
     {
         var overscan = (float)Math.Round(
             TextEdgeOverscanRefPx * (_textScale > 0.0 && double.IsFinite(_textScale) ? _textScale : 1.0));
-        _nameRectX = MathF.Round((_pxWidth - _nameWidthPx) * 0.5f);
+        _nameRectX = IsScrolling
+            ? 0f
+            : MathF.Round((_pxWidth - _nameWidthPx) * 0.5f);
         _nameRectY = _pxHeight - _nameHeightPx + overscan + _nameOffsetY;
-        _factionRectX = MathF.Round((_pxWidth - _factionWidthPx) * 0.5f);
+        _factionRectX = IsScrolling
+            ? 0f
+            : MathF.Round((_pxWidth - _factionWidthPx) * 0.5f);
         _factionRectY = -overscan + _factionOffsetY;
     }
 
@@ -1502,6 +2269,33 @@ internal sealed class DCompRevealOverlay : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Keeps <paramref name="other"/> immediately below this overlay in the
+    /// desktop sibling z-order. Used while both windows of a crossfade exist.
+    /// </summary>
+    internal bool PlaceDirectlyAbove(DCompRevealOverlay other)
+    {
+        if (other is null
+            || ReferenceEquals(this, other)
+            || _hwnd == IntPtr.Zero
+            || other._hwnd == IntPtr.Zero
+            || _disposed
+            || other._disposed)
+        {
+            return false;
+        }
+
+        // This stays in place; other is placed immediately BELOW this.
+        return NativeMethods.SetWindowPos(
+            other._hwnd,
+            _hwnd,
+            0,
+            0,
+            0,
+            0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+    }
+
     private bool InsertUnderDefView(
         IntPtr progman,
         IntPtr defView,
@@ -1583,17 +2377,31 @@ internal sealed class DCompRevealOverlay : IDisposable
 
     private void ReleaseGraphics()
     {
-        TryRelease(_baseSrv, "base shader resource view");
-        _baseSrv = null;
-        TryRelease(_baseTexture, "base texture");
-        _baseTexture = null;
-        _basePath = null;
+        TryRelease(_characterSrv, "character shader resource view");
+        _characterSrv = null;
+        TryRelease(_characterTexture, "character texture");
+        _characterTexture = null;
+        _characterPath = null;
+        _spriteTexW = 0f;
+        _spriteTexH = 0f;
+        _hasCharacter = false;
 
         TryRelease(_revealSrv, "reveal shader resource view");
         _revealSrv = null;
         TryRelease(_revealTexture, "reveal texture");
         _revealTexture = null;
         _revealPath = null;
+        _hasReveal = false;
+
+        TryRelease(_c6Srv, "c6 shader resource view");
+        _c6Srv = null;
+        TryRelease(_c6Texture, "c6 texture");
+        _c6Texture = null;
+        _c6Path = null;
+        _c6Available = false;
+        _c6Style = false;
+        _c6LoadedPath = null;
+        _c6LoadedStyle = false;
 
         ReleaseBackgroundTexture();
 
@@ -1603,8 +2411,17 @@ internal sealed class DCompRevealOverlay : IDisposable
         TryRelease(_dummyTexture, "dummy texture");
         _dummyTexture = null;
 
+        TryRelease(_transitionSrv, "transition shader resource view");
+        _transitionSrv = null;
+        TryRelease(_transitionTexture, "transition texture");
+        _transitionTexture = null;
+        _transitionBlend = 1f;
+
         TryRelease(_visual, "composition visual");
         _visual = null;
+        TryRelease(_opacityEffect, "composition opacity effect");
+        _opacityEffect = null;
+        _lastVisualOpacity = float.NaN;
         TryRelease(_target, "composition target");
         _target = null;
         TryRelease(_dcomp, "composition device");
@@ -1656,6 +2473,19 @@ internal sealed class DCompRevealOverlay : IDisposable
         }
     }
 
+    private static double ReduceScrollPhase(double phasePx, double periodPx)
+    {
+        if (!double.IsFinite(phasePx)
+            || !double.IsFinite(periodPx)
+            || periodPx < 1.0)
+        {
+            return 0.0;
+        }
+
+        var reduced = phasePx - (Math.Floor(phasePx / periodPx) * periodPx);
+        return double.IsFinite(reduced) ? reduced : 0.0;
+    }
+
     private static void WriteColor(float[] constants, int index, uint argb)
     {
         constants[index] = ((argb >> 16) & 0xFF) / 255f;
@@ -1663,6 +2493,26 @@ internal sealed class DCompRevealOverlay : IDisposable
         constants[index + 2] = (argb & 0xFF) / 255f;
         constants[index + 3] = 1f;
     }
+
+    /// <summary>
+    /// Writes straight (non-premultiplied) RGBA from an #AARRGGBB value. Unlike
+    /// <see cref="WriteColor"/> this preserves the source alpha, which the
+    /// screen-anchored text gradient needs.
+    /// </summary>
+    private static void WriteColorArgb(float[] constants, int index, uint argb)
+    {
+        constants[index] = ((argb >> 16) & 0xFF) / 255f;
+        constants[index + 1] = ((argb >> 8) & 0xFF) / 255f;
+        constants[index + 2] = (argb & 0xFF) / 255f;
+        constants[index + 3] = ((argb >> 24) & 0xFF) / 255f;
+    }
+
+    private static TextGradientMode ToGradientMode(int mode) => mode switch
+    {
+        1 => TextGradientMode.Horizontal,
+        2 => TextGradientMode.Diagonal,
+        _ => TextGradientMode.Solid,
+    };
 
     private static bool IsDeviceLost(int hr)
     {

@@ -1,10 +1,11 @@
 {
   "name": "“ YE SHUNGUANG ”",
   "faction": "YUNKUI SUMMIT",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#320906",
+  "alt": "#4a0c0e",
+  "alt-2": "#320906",
+  "gradient-top": "#ef6942",
+  "gradient-bottom": "#eb5123",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

@@ -1,10 +1,10 @@
 {
   "name": "“ LIGHTER ”",
   "faction": "SONS OF CALYDON",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#b02030",
+  "alt": "#481701",
+  "gradient-top": "#c72922",
+  "gradient-bottom": "#c73322",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

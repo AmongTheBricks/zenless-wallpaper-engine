@@ -36,7 +36,16 @@ public sealed class AppConfig
     public Dictionary<string, string?> Assignments { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Monitor device name to "C6 style" flag. OFF is represented by the key
+    /// being absent, so only true values are persisted.
+    /// </summary>
+    public Dictionary<string, bool> C6Style { get; set; } =
+        new(StringComparer.OrdinalIgnoreCase);
+
     public bool StartWithWindows { get; set; }
+
+    public bool StartMinimized { get; set; }
 
     public AppConfig Clone()
     {
@@ -48,7 +57,9 @@ public sealed class AppConfig
             EdgeBlurDips = EdgeBlurDips,
             TrailSpeed = TrailSpeed,
             Assignments = new Dictionary<string, string?>(Assignments, StringComparer.OrdinalIgnoreCase),
+            C6Style = new Dictionary<string, bool>(C6Style, StringComparer.OrdinalIgnoreCase),
             StartWithWindows = StartWithWindows,
+            StartMinimized = StartMinimized,
         };
     }
 
@@ -101,5 +112,21 @@ public sealed class AppConfig
         }
 
         Assignments = normalized;
+
+        var normalizedC6 = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        if (C6Style is not null)
+        {
+            foreach (var pair in C6Style)
+            {
+                if (string.IsNullOrWhiteSpace(pair.Key) || !pair.Value)
+                {
+                    continue;
+                }
+
+                normalizedC6[pair.Key.Trim()] = true;
+            }
+        }
+
+        C6Style = normalizedC6;
     }
 }

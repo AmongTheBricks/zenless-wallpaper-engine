@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ ALEXANDRINA SEBASTIANE ”",
   "faction": "VICTORIA HOUSEKEEPING CO.",
-  "color": "#e1334e",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ee3f50",
+  "alt": "#61000c",
+  "gradient-top": "#e93346",
+  "gradient-bottom": "#e1353f",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

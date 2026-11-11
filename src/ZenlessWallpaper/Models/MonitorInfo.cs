@@ -33,6 +33,15 @@ public sealed class MonitorInfo
     /// </summary>
     public uint RefreshHz { get; init; } = 60;
 
+    /// <summary>
+    /// EDID/Windows friendly monitor name such as "DELL U2720Q". Null when it
+    /// cannot be resolved or is a generic PnP placeholder.
+    /// </summary>
+    public string? FriendlyName { get; set; }
+
+    public string DisplayName =>
+        string.IsNullOrWhiteSpace(FriendlyName) ? DeviceName : FriendlyName;
+
     public double ScaleX => DpiX / 96.0;
 
     public double ScaleY => DpiY / 96.0;
@@ -42,6 +51,6 @@ public sealed class MonitorInfo
     public string ResolutionLabel => $"{Bounds.Width} x {Bounds.Height}";
 
     public override string ToString() =>
-        $"{DeviceName} {(IsPrimary ? "(primary) " : string.Empty)}{Bounds} dpi={DpiX}x{DpiY} " +
+        $"{DisplayName} {(IsPrimary ? "(primary) " : string.Empty)}{Bounds} dpi={DpiX}x{DpiY} " +
         $"scale={ScaleLabel} refresh={RefreshHz}Hz";
 }

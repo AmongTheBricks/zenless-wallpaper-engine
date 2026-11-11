@@ -1,0 +1,374 @@
+<UserControl x:Class="ZenlessWallpaper.Settings.CharacterPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True"
+             Unloaded="CharacterPicker_Unloaded">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="DarkTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="#FFFF00" />
+            </Style>
+
+            <Style x:Key="PickerIconButton" TargetType="Button">
+                <Setter Property="Foreground" Value="#00FFFF" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="22" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="IconButtonBorder"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="0"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="IconButtonBorder"
+                                            Property="Background"
+                                            Value="#005F3F" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="IconButtonBorder"
+                                            Property="Background"
+                                            Value="#004F4F" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="BreadcrumbChip" TargetType="Button">
+                <Setter Property="Foreground" Value="#FF00FF" />
+                <Setter Property="Background" Value="#7F005F" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="6,2" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ChipBorder"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="0"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ChipBorder"
+                                            Property="Background"
+                                            Value="#005F5F" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ChipBorder"
+                                            Property="Background"
+                                            Value="#004F4F" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PickerItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="8,5" />
+                <Setter Property="Foreground" Value="#00FF00" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="ItemBorder"
+                                    Background="Transparent"
+                                    CornerRadius="0"
+                                    Padding="{TemplateBinding Padding}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="CommittedBar"
+                                            Grid.Column="0"
+                                            Width="3"
+                                            CornerRadius="0"
+                                            Background="#FF0000"
+                                            Margin="0,0,6,0"
+                                            Visibility="Collapsed" />
+                                    <ContentPresenter Grid.Column="1" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ItemBorder"
+                                            Property="Background"
+                                            Value="#003F7F" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="ItemBorder"
+                                            Property="Background"
+                                            Value="#5F5F00" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsCommitted}" Value="True">
+                                    <Setter TargetName="CommittedBar"
+                                            Property="Visibility"
+                                            Value="Visible" />
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <ToggleButton x:Name="Toggle"
+                      ClickMode="Press"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Center"
+                      Cursor="Hand"
+                      ClipToBounds="True"
+                      Click="Toggle_Click"
+                      PreviewKeyDown="Toggle_PreviewKeyDown">
+            <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="ToggleBorder"
+                            Background="#2A0A5F"
+                            BorderThickness="0"
+                            CornerRadius="0"
+                            Padding="8,4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter Grid.Column="0"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Center" />
+                            <Path Grid.Column="1"
+                                  Data="M 0 0 L 4 4 L 8 0"
+                                  Stroke="#FFFF00"
+                                  StrokeThickness="1.4"
+                                  VerticalAlignment="Center"
+                                  Margin="8,0,2,0" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </ToggleButton.Template>
+            <StackPanel>
+                <TextBlock x:Name="SelectionText"
+                           Text="None"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="PathText"
+                           Text=""
+                           Foreground="#808080"
+                           FontSize="10"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </ToggleButton>
+
+        <Popup x:Name="PopupControl"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               Placement="Custom"
+               Focusable="False"
+               Opened="Popup_Opened"
+               Closed="Popup_Closed">
+            <Border x:Name="PopupContent"
+                    Background="#5F2F00"
+                    BorderBrush="#FF00FF"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    MaxHeight="380"
+                    MinWidth="340"
+                    MaxWidth="480"
+                    Margin="0,2,0,0"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    PreviewMouseWheel="PopupContent_PreviewMouseWheel"
+                    PreviewKeyDown="PopupContent_PreviewKeyDown">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="6,6,6,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="BackButton"
+                                Grid.Column="0"
+                                Content="&#x2039;"
+                                ToolTip="Back (Left arrow)"
+                                Style="{StaticResource PickerIconButton}"
+                                Click="BackButton_Click" />
+                        <ScrollViewer x:Name="BreadcrumbScroller"
+                                      Grid.Column="1"
+                                      Margin="4,0,4,0"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="BreadcrumbPanel"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center" />
+                        </ScrollViewer>
+                        <Button x:Name="NoneButton"
+                                Grid.Column="2"
+                                Content="None"
+                                Style="{StaticResource BreadcrumbChip}"
+                                Click="NoneButton_Click" />
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="ItemList"
+                                 SelectionMode="Single"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 ItemContainerStyle="{StaticResource PickerItemStyle}"
+                                 PreviewKeyDown="ItemList_PreviewKeyDown"
+                                 PreviewMouseDown="ItemList_PreviewMouseDown"
+                                 PreviewMouseLeftButtonUp="ItemList_PreviewMouseLeftButtonUp"
+                                 SizeChanged="ItemList_SizeChanged">
+                            <ListBox.Template>
+                                <ControlTemplate TargetType="ListBox">
+                                    <Border Background="Transparent">
+                                        <ScrollViewer x:Name="PART_ScrollViewer"
+                                                      CanContentScroll="False"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      Focusable="False"
+                                                      Padding="4,0,4,4">
+                                            <ItemsPresenter />
+                                        </ScrollViewer>
+                                    </Border>
+                                </ControlTemplate>
+                            </ListBox.Template>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Title}"
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#FFFFFF" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                                         Value="True">
+                                                                <Setter Property="Foreground" Value="#FFFF00" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Subtitle}"
+                                                       FontSize="10"
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#00FFFF" />
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                                         Value="True">
+                                                                <Setter Property="Foreground" Value="#00FF00" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Subtitle}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Subtitle}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="&#x203A;"
+                                                   FontSize="15"
+                                                   Foreground="#808080"
+                                                   VerticalAlignment="Center"
+                                                   Margin="8,0,2,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Kind}" Value="Folder">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="&#x26A0;"
+                                                   FontSize="11"
+                                                   Foreground="#FF0000"
+                                                   VerticalAlignment="Center"
+                                                   Margin="8,0,2,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Entry.IsMissing}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="EmptyHint"
+                                   Text="Library is empty"
+                                   Foreground="#FF8000"
+                                   FontSize="11"
+                                   Margin="14,44,14,0"
+                                   VerticalAlignment="Top"
+                                   IsHitTestVisible="False"
+                                   Visibility="Collapsed" />
+                    </Grid>
+
+                    <TextBlock x:Name="HintText"
+                               Grid.Row="2"
+                               Text="Wheel to scroll &#x00B7; Enter to choose &#x00B7; Esc to close"
+                               Foreground="#808080"
+                               FontSize="10"
+                               Margin="8,4,8,6" />
+                </Grid>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

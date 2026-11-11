@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ZenlessWallpaper.Overlay;
 
@@ -37,7 +38,9 @@ internal sealed record CharacterOverlayConfig(
     uint? GradientTopRightArgb,
     uint? GradientBottomRightArgb,
     bool AltGradientHorizontal,
-    int BackgroundMode)
+    int BackgroundMode,
+    double ScrollSpeedRefPxPerSec,
+    double ScrollGapRefPx)
 {
     internal const string SidecarJsoncName = "overlay.jsonc";
     internal const string SidecarJsonName = "overlay.json";
@@ -69,6 +72,12 @@ internal sealed record CharacterOverlayConfig(
     private const double DefaultFactionOffsetY = 0.0;
     private const double MinFactionOffsetY = -1000.0;
     private const double MaxFactionOffsetY = 1000.0;
+    internal const double DefaultScrollSpeedRefPxPerSec = 60.0;
+    private const double MinScrollSpeedRefPxPerSec = 0.0;
+    private const double MaxScrollSpeedRefPxPerSec = 600.0;
+    internal const double DefaultScrollGapRefPx = 600.0;
+    private const double MinScrollGapRefPx = 0.0;
+    private const double MaxScrollGapRefPx = 4000.0;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -113,7 +122,9 @@ internal sealed record CharacterOverlayConfig(
             GradientTopRightArgb: null,
             GradientBottomRightArgb: null,
             AltGradientHorizontal: false,
-            BackgroundMode: 0);
+            BackgroundMode: 0,
+            ScrollSpeedRefPxPerSec: ResolveScrollSpeed(shared),
+            ScrollGapRefPx: ResolveScrollGap(shared));
     }
 
     internal static bool TryLoadShared(
@@ -271,6 +282,14 @@ internal sealed record CharacterOverlayConfig(
             CoerceFinite(document.FactionOffsetY, DefaultFactionOffsetY),
             MinFactionOffsetY,
             MaxFactionOffsetY);
+        var scrollSpeed = Clamp(
+            CoerceFinite(document.ScrollSpeed, DefaultScrollSpeedRefPxPerSec),
+            MinScrollSpeedRefPxPerSec,
+            MaxScrollSpeedRefPxPerSec);
+        var scrollGap = Clamp(
+            CoerceFinite(document.ScrollGap, DefaultScrollGapRefPx),
+            MinScrollGapRefPx,
+            MaxScrollGapRefPx);
 
         return new SharedOverlayConfig(
             nameSize,
@@ -278,7 +297,9 @@ internal sealed record CharacterOverlayConfig(
             fontFamily,
             letterGap,
             nameOffsetY,
-            factionOffsetY);
+            factionOffsetY,
+            scrollSpeed,
+            scrollGap);
     }
 
     /// <summary>
@@ -471,13 +492,13 @@ internal sealed record CharacterOverlayConfig(
 
         var backgroundStyle = document.BackgroundStyle?.Trim();
         int backgroundMode;
-        if (string.Equals(backgroundStyle, "texture", StringComparison.OrdinalIgnoreCase))
-        {
-            backgroundMode = 3;
-        }
-        else if (string.Equals(backgroundStyle, "tint", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(backgroundStyle, "tint", StringComparison.OrdinalIgnoreCase))
         {
             backgroundMode = 0;
+        }
+        else if (string.Equals(backgroundStyle, "image", StringComparison.OrdinalIgnoreCase))
+        {
+            backgroundMode = 4;
         }
         else if (gradientTopLeft is not null
                  && gradientTopRight is not null
@@ -524,6 +545,8 @@ internal sealed record CharacterOverlayConfig(
 
         var nameOffsetY = shared?.NameOffsetY ?? DefaultNameOffsetY;
         var factionOffsetY = shared?.FactionOffsetY ?? DefaultFactionOffsetY;
+        var scrollSpeed = ResolveScrollSpeed(shared);
+        var scrollGap = ResolveScrollGap(shared);
 
         return new CharacterOverlayConfig(
             name ?? string.Empty,
@@ -552,7 +575,9 @@ internal sealed record CharacterOverlayConfig(
             gradientTopRight,
             gradientBottomRight,
             altGradientHorizontal,
-            backgroundMode);
+            backgroundMode,
+            scrollSpeed,
+            scrollGap);
     }
 
     private static string NormalizeDisplay(string text, bool uppercase)
@@ -601,6 +626,26 @@ internal sealed record CharacterOverlayConfig(
         }
 
         return builder.ToString();
+    }
+
+    private static double ResolveScrollSpeed(SharedOverlayConfig? shared)
+    {
+        return Clamp(
+            CoerceFinite(
+                shared?.ScrollSpeedRefPxPerSec ?? DefaultScrollSpeedRefPxPerSec,
+                DefaultScrollSpeedRefPxPerSec),
+            MinScrollSpeedRefPxPerSec,
+            MaxScrollSpeedRefPxPerSec);
+    }
+
+    private static double ResolveScrollGap(SharedOverlayConfig? shared)
+    {
+        return Clamp(
+            CoerceFinite(
+                shared?.ScrollGapRefPx ?? DefaultScrollGapRefPx,
+                DefaultScrollGapRefPx),
+            MinScrollGapRefPx,
+            MaxScrollGapRefPx);
     }
 
     private static double CoerceFinite(double? value, double fallback)
@@ -705,7 +750,9 @@ internal sealed record CharacterOverlayConfig(
         string FontFamily,
         double LetterGap,
         double NameOffsetY,
-        double FactionOffsetY);
+        double FactionOffsetY,
+        double ScrollSpeedRefPxPerSec,
+        double ScrollGapRefPx);
 
     /// <summary>
     /// Flat DTO so absent keys remain distinguishable from explicit values.
@@ -733,28 +780,39 @@ internal sealed record CharacterOverlayConfig(
 
         public double? BackgroundBlur { get; set; }
 
+        [JsonPropertyName("color-2")]
         public string? Color2 { get; set; }
 
         public string? Alt { get; set; }
 
+        [JsonPropertyName("alt-2")]
         public string? Alt2 { get; set; }
 
+        [JsonPropertyName("gradient-top")]
         public string? GradientTop { get; set; }
 
+        [JsonPropertyName("gradient-bottom")]
         public string? GradientBottom { get; set; }
 
+        [JsonPropertyName("gradient-right")]
         public string? GradientRight { get; set; }
 
+        [JsonPropertyName("gradient-top-left")]
         public string? GradientTopLeft { get; set; }
 
+        [JsonPropertyName("gradient-bottom-left")]
         public string? GradientBottomLeft { get; set; }
 
+        [JsonPropertyName("gradient-top-right")]
         public string? GradientTopRight { get; set; }
 
+        [JsonPropertyName("gradient-bottom-right")]
         public string? GradientBottomRight { get; set; }
 
+        [JsonPropertyName("alt-gradient-direction")]
         public string? AltGradientDirection { get; set; }
 
+        [JsonPropertyName("background-style")]
         public string? BackgroundStyle { get; set; }
     }
 
@@ -771,5 +829,11 @@ internal sealed record CharacterOverlayConfig(
         public double? NameOffsetY { get; set; }
 
         public double? FactionOffsetY { get; set; }
+
+        [JsonPropertyName("scrollSpeed")]
+        public double? ScrollSpeed { get; set; }
+
+        [JsonPropertyName("scrollGap")]
+        public double? ScrollGap { get; set; }
     }
 }

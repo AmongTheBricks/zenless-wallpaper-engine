@@ -1,10 +1,11 @@
 {
   "name": "“ YIXUAN ”",
   "faction": "YUNKUI SUMMIT",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#fac53b",
+  "alt": "#461605",
+  "alt-2": "#451c05",
+  "gradient-top": "#fab737",
+  "gradient-bottom": "#faaf39",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

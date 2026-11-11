@@ -1,10 +1,10 @@
 {
   "name": "“ SIGRID DE L'AZUR ”",
   "faction": "AIRSPACE PATROL DEPARTMENT",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#0a59d0",
+  "alt": "#030d4a",
+  "gradient-top": "#086cdf",
+  "gradient-bottom": "#0858da",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

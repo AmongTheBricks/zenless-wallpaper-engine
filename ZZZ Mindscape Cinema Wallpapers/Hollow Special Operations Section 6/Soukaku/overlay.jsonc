@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ SOUKAKU ”",
   "faction": "HOLLOW SPECIAL OPERATIONS SECTION 6",
-  "color": "#55e6ff",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#00e4ff",
+  "alt": "#000734",
+  "gradient-top": "#00bad5",
+  "gradient-bottom": "#00d2ec",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

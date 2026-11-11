@@ -37,7 +37,7 @@ gradient-bottom: #25cfab
 
 Cissia
 color: #eb348e
-alt-2: #2b0021
+alt: #2b0021
 gradient-top: #cd3aae
 gradient-bottom: #e5288d
 

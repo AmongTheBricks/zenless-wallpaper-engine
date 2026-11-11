@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ NEKOMIYA MANA ”",
   "faction": "GENTLE HOUSE",
-  "color": "#f7553b",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#f55021",
+  "alt": "#672100",
+  "gradient-top": "#f14215",
+  "gradient-bottom": "#f55021",
   "backgroundVersion": 3,
   "uppercase": true,
   "enabled": true

@@ -1,10 +1,10 @@
 {
   "name": "“ ASTRA YAO ”",
   "faction": "STARS OF LYRA",
-  "color": "",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#b50013",
+  "alt": "#580103",
+  "gradient-top": "#dd174d",
+  "gradient-bottom": "#d50f30",
   "backgroundVersion": 1,
   "uppercase": true,
   "enabled": true

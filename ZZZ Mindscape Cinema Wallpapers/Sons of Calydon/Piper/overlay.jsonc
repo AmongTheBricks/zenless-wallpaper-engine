@@ -1,11 +1,10 @@
-// Per-character text overlay. Shared text layout lives in overlay.shared.jsonc.
 {
   "name": "“ PIPER WHEEL ”",
   "faction": "SONS OF CALYDON",
-  "color": "#efb339",
-  "alt-color": "",
-  "bg-gradient-bottom": "",
-  "bg-gradient-top": "",
+  "color": "#ffbc00",
+  "alt": "#0b0824",
+  "gradient-top": "#f5cf25",
+  "gradient-bottom": "#e8b21e",
   "backgroundVersion": 3,
   "uppercase": true,
   "enabled": true

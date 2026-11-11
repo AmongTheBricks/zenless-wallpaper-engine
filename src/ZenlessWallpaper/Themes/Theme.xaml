@@ -1,0 +1,427 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:ZenlessWallpaper.Themes"
+                    xmlns:controls="clr-namespace:ZenlessWallpaper.Controls"
+                    xmlns:settings="clr-namespace:ZenlessWallpaper.Settings">
+
+    <!-- Raw colors -->
+    <Color x:Key="Color.Black">#000000</Color>
+    <Color x:Key="Color.Text.Active">#FFFFFF</Color>
+    <Color x:Key="Color.Text.AltActive">#CCCCCC</Color>
+    <Color x:Key="Color.Text.Passive">#666666</Color>
+    <Color x:Key="Color.Text.AltPassive">#B4B4B4</Color>
+
+    <Color x:Key="Color.Pattern.AngularStrips1.A">#2A2A2A</Color>
+    <Color x:Key="Color.Pattern.AngularStrips1.B">#202020</Color>
+    <Color x:Key="Color.Pattern.AngularStrips2.A">#1F1F1F</Color>
+    <Color x:Key="Color.Pattern.AngularStrips2.B">#171717</Color>
+    <Color x:Key="Color.Pattern.InnerGradient1.A">#161616</Color>
+    <Color x:Key="Color.Pattern.InnerGradient1.B">#2A2A2A</Color>
+    <Color x:Key="Color.Pattern.InnerGradient1.C">#343434</Color>
+    <Color x:Key="Color.Pattern.Checkerboard1.A">#242424</Color>
+    <Color x:Key="Color.Pattern.Checkerboard1.B">#272727</Color>
+    <Color x:Key="Color.Pattern.Checkerboard2.A">#111111</Color>
+    <Color x:Key="Color.Pattern.Checkerboard2.B">#000000</Color>
+
+    <Color x:Key="Color.Fill1">#2E2E2E</Color>
+    <Color x:Key="Color.Fill1.TopHighlight">#3C3C3C</Color>
+    <Color x:Key="Color.Fill2">#1C1C1C</Color>
+    <Color x:Key="Color.Fill2.TopHighlight">#3C3C3C</Color>
+
+    <Color x:Key="Color.Accent1">#F7AA32</Color>
+    <Color x:Key="Color.Accent2.Start">#F96800</Color>
+    <Color x:Key="Color.Accent2.End">#F75508</Color>
+    <Color x:Key="Color.Accent3">#C01C00</Color>
+    <Color x:Key="Color.Accent3.Highlight">#E3421F</Color>
+    <Color x:Key="Color.Accent4">#99BE00</Color>
+    <Color x:Key="Color.Accent5">#FEDE00</Color>
+    
+
+    <Color x:Key="Color.Border1">#313131</Color>
+    <Color x:Key="Color.BorderHighlight1">#4A4A4A</Color>
+
+    <!-- Solid brushes -->
+    <SolidColorBrush x:Key="Brush.Black" Color="{StaticResource Color.Black}" />
+    <SolidColorBrush x:Key="Brush.Text.Active" Color="{StaticResource Color.Text.Active}" />
+    <SolidColorBrush x:Key="Brush.Text.AltActive" Color="{StaticResource Color.Text.AltActive}" />
+    <SolidColorBrush x:Key="Brush.Text.Passive" Color="{StaticResource Color.Text.Passive}" />
+    <SolidColorBrush x:Key="Brush.Text.AltPassive" Color="{StaticResource Color.Text.AltPassive}" />
+    <SolidColorBrush x:Key="Brush.Fill1" Color="{StaticResource Color.Fill1}" />
+    <SolidColorBrush x:Key="Brush.Fill1.TopHighlight" Color="{StaticResource Color.Fill1.TopHighlight}" />
+    <SolidColorBrush x:Key="Brush.Fill2" Color="{StaticResource Color.Fill2}" />
+    <SolidColorBrush x:Key="Brush.Fill2.TopHighlight" Color="{StaticResource Color.Fill2.TopHighlight}" />
+    <SolidColorBrush x:Key="Brush.Accent1" Color="{StaticResource Color.Accent1}" />
+    <SolidColorBrush x:Key="Brush.Accent3" Color="{StaticResource Color.Accent3}" />
+    <SolidColorBrush x:Key="Brush.Accent3.Highlight" Color="{StaticResource Color.Accent3.Highlight}" />
+    <SolidColorBrush x:Key="Brush.Accent4" Color="{StaticResource Color.Accent4}" />
+    <SolidColorBrush x:Key="Brush.Accent5" Color="{StaticResource Color.Accent5}" />
+    <SolidColorBrush x:Key="Brush.Border1" Color="{StaticResource Color.Border1}" />
+    <LinearGradientBrush x:Key="Brush.Border1.Gradient"
+                         StartPoint="0,0"
+                         EndPoint="1,1">
+        <GradientStop Color="{StaticResource Color.BorderHighlight1}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Border1}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.Accent3.Gradient"
+                         StartPoint="0,0"
+                         EndPoint="1,1">
+        <GradientStop Color="{StaticResource Color.Accent3.Highlight}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Accent3}" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="Brush.BorderHighlight1" Color="{StaticResource Color.BorderHighlight1}" />
+
+    <!-- Pattern brushes -->
+    <LinearGradientBrush x:Key="Brush.Pattern.AngularStrips1"
+                         StartPoint="0,0"
+                         EndPoint="0.06,0.06"
+                         SpreadMethod="Repeat">
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips1.A}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips1.B}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips1.A}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips1.A}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.Pattern.AngularStrips2"
+                         StartPoint="0,0"
+                         EndPoint="0.06,0.06"
+                         SpreadMethod="Repeat">
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips2.A}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips2.B}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips2.A}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Color.Pattern.AngularStrips2.A}" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Angled strip overlay drawn above the animated settings backdrop. -->
+    <!-- StartPoint (0,5.657) -> EndPoint (5.657,0) is a 45 degree axis (length 5.657*sqrt(2) = 8px), so the stripes themselves run top-left to bottom-right. -->
+    <!-- The two stops at 0.5 give hard-edged bands: half the 8px period (about 4px per band) at 20% black (#33), half fully transparent. -->
+    <LinearGradientBrush x:Key="Brush.Pattern.BackdropStrips"
+                         StartPoint="0,5.657"
+                         EndPoint="5.657,0"
+                         MappingMode="Absolute"
+                         SpreadMethod="Repeat">
+        <GradientStop Color="#33000000" Offset="0" />
+        <GradientStop Color="#33000000" Offset="0.5" />
+        <GradientStop Color="#00000000" Offset="0.5" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Solid base colour under the pattern layers (Checkerboard1.B = #272727). -->
+    <SolidColorBrush x:Key="Brush.Pattern.Checkerboard1.B" Color="{StaticResource Color.Pattern.Checkerboard1.B}" />
+
+    <!-- Diamond lattice overlay: same 20% black as the strips, but the diamond
+         cells themselves are filled and the lattice lines are transparent gaps.
+         Tile (6.9282 x 12, height = width * tan(60)) so the cells stay
+         120/60-degree rhombi with the acute angle vertical. This is 1.5x the
+         previous 4.6188 x 8 tile. Each filled cell is a rhombus with
+         2.4642 x 5 half-diagonals inside the 6.9282 x 12 tile, nearly filling it
+         and leaving only ~2px transparent lattice lines between neighbouring
+         cells. -->
+    <DrawingBrush x:Key="Brush.Pattern.BackdropDiamonds"
+                  TileMode="Tile"
+                  Stretch="None"
+                  Viewport="0,0,6.9282,12"
+                  ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#33000000">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup FillRule="Nonzero">
+                            <!-- centre cell -->
+                            <PathGeometry Figures="M 1.0,6 L 3.4641,1 L 5.9283,6 L 3.4641,11 Z" />
+                            <!-- corner cells; neighbours complete them when tiled -->
+                            <PathGeometry Figures="M -2.4642,0 L 0,-5 L 2.4642,0 L 0,5 Z" />
+                            <PathGeometry Figures="M 4.464,0 L 6.9282,-5 L 9.3924,0 L 6.9282,5 Z" />
+                            <PathGeometry Figures="M -2.4642,12 L 0,7 L 2.4642,12 L 0,17 Z" />
+                            <PathGeometry Figures="M 4.464,12 L 6.9282,7 L 9.3924,12 L 6.9282,17 Z" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Same tuned diamond lattice as Brush.Pattern.BackdropDiamonds (6.9282 x 12
+         tile, 1.5x the previous 4.6188 x 8 size), but at 70% opacity for use as a
+         solid header band fill. -->
+    <DrawingBrush x:Key="Brush.Pattern.BackdropDiamonds.Strong"
+                  TileMode="Tile"
+                  Stretch="None"
+                  Viewport="0,0,6.9282,12"
+                  ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#B3000000">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup FillRule="Nonzero">
+                            <PathGeometry Figures="M 1.0,6 L 3.4641,1 L 5.9283,6 L 3.4641,11 Z" />
+                            <PathGeometry Figures="M -2.4642,0 L 0,-5 L 2.4642,0 L 0,5 Z" />
+                            <PathGeometry Figures="M 4.464,0 L 6.9282,-5 L 9.3924,0 L 6.9282,5 Z" />
+                            <PathGeometry Figures="M -2.4642,12 L 0,7 L 2.4642,12 L 0,17 Z" />
+                            <PathGeometry Figures="M 4.464,12 L 6.9282,7 L 9.3924,12 L 6.9282,17 Z" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Vertical fade laid over the header band: transparent at the top, opaque black at the bottom. -->
+    <LinearGradientBrush x:Key="Brush.Pattern.HeaderFade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Diagonal brightening wash: 20% white at the top-left, clear at the bottom-right. -->
+    <LinearGradientBrush x:Key="Brush.Pattern.ContentBrighten" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#33FFFFFF" Offset="0" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Animated settings backdrop text: large and small line colors -->
+    <SolidColorBrush x:Key="Brush.Backdrop.Big" Color="{StaticResource Color.Pattern.AngularStrips1.A}" />
+    <SolidColorBrush x:Key="Brush.Backdrop.Small" Color="{StaticResource Color.Pattern.AngularStrips2.A}" />
+
+    <LinearGradientBrush x:Key="Brush.Pattern.InnerGradient1"
+                         StartPoint="0,0"
+                         EndPoint="0,1">
+        <GradientStop Color="{StaticResource Color.Pattern.InnerGradient1.A}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Pattern.InnerGradient1.B}" Offset="0.5" />
+        <GradientStop Color="{StaticResource Color.Pattern.InnerGradient1.C}" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Reusable background textures. Light uses the Checkerboard1 colors; Dark uses Checkerboard2. -->
+    <!-- Usage: Background="{StaticResource Brush.Texture.Checkerboard.Light}" -->
+    <DrawingBrush x:Key="Brush.Texture.Checkerboard.Light"
+                  TileMode="Tile"
+                  Viewport="0,0,8,8"
+                  ViewportUnits="Absolute"
+                  Stretch="Fill">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="{StaticResource Color.Pattern.Checkerboard1.A}" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,8,8" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="{StaticResource Color.Pattern.Checkerboard1.B}" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,4,4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="{StaticResource Color.Pattern.Checkerboard1.B}" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="4,4,4,4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <DrawingBrush x:Key="Brush.Texture.Checkerboard.Dark"
+                  TileMode="Tile"
+                  Viewport="0,0,8,8"
+                  ViewportUnits="Absolute"
+                  Stretch="Fill">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="{StaticResource Color.Pattern.Checkerboard2.A}" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,8,8" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="{StaticResource Color.Pattern.Checkerboard2.B}" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,4,4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Brush>
+                        <SolidColorBrush Color="{StaticResource Color.Pattern.Checkerboard2.B}" />
+                    </GeometryDrawing.Brush>
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="4,4,4,4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Animated solid accent. A single color smoothly crossfades between the
+         two accents and loops forever. Consumers use
+         Background="{StaticResource Brush.Animated.Accent4To5}". -->
+    <!-- Phase offset syncs the accent to the press pulse: the pulse dwells at
+         minimum thickness from 670 to 1150ms of every 1150ms cycle, so the accent
+         peaks sit on the dwell midpoint (910ms): Accent4 at 910ms, Accent5 at
+         2060ms. Two 1150ms cycles make a seamless 2300ms loop. -->
+    <local:AnimatedColorTexture x:Key="Texture.Animated.Accent4To5"
+                                ColorA="{StaticResource Color.Accent4}"
+                                ColorB="{StaticResource Color.Accent5}"
+                                CycleSeconds="1.15"
+                                PhaseOffsetSeconds="0.91" />
+    <SolidColorBrush x:Key="Brush.Animated.Accent4To5"
+                     Color="{Binding Brush.Color, Source={StaticResource Texture.Animated.Accent4To5}}" />
+
+    <!-- Gradient brushes -->
+    <LinearGradientBrush x:Key="Brush.Fill1.Gradient"
+                         StartPoint="0,0"
+                         EndPoint="0,1">
+        <GradientStop Color="{StaticResource Color.Fill1.TopHighlight}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Fill1}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.Fill2.Gradient"
+                         StartPoint="0,0"
+                         EndPoint="0,1">
+        <GradientStop Color="{StaticResource Color.Fill2.TopHighlight}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Fill2}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.Accent2"
+                         StartPoint="0,0"
+                         EndPoint="1,1">
+        <GradientStop Color="{StaticResource Color.Accent2.Start}" Offset="0" />
+        <GradientStop Color="{StaticResource Color.Accent2.End}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Brush.Minimize.BackgroundDarken"
+                         StartPoint="0,0"
+                         EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#B3000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Slanted button geometry helpers (application-wide so any window can use
+         the slanted button styles). -->
+    <settings:SlantedEdgeConverter x:Key="SlantedEdge0" Inset="0" OriginalInset="7" />
+    <settings:SlantedEdgeConverter x:Key="SlantedEdge2" Inset="2" OriginalInset="7" />
+    <settings:SlantedEdgeConverter x:Key="SlantedEdge3" Inset="3" OriginalInset="7" />
+    <settings:SlantedEdgeConverter x:Key="SlantedEdge7" Inset="7" OriginalInset="7" />
+    <settings:SlantOverlapConverter x:Key="SlantOverlapConverter" />
+
+    <!-- Shared button base -->
+    <Style x:Key="BaseButton" TargetType="Button">
+        <Setter Property="Background" Value="#003A3A" />
+        <Setter Property="Foreground" Value="#00FFFF" />
+        <Setter Property="BorderBrush" Value="#00FFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="ButtonBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="0"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.88" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.75" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Triple-layered slanted button (dark checkerboard fill, accent slanted
+         edges). Used by the Settings window's close button and the
+         missing-artwork dialog's close button. -->
+    <Style x:Key="TripleSlantedButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Padding" Value="32,15" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Canvas x:Name="Layers">
+                            <Path Fill="{StaticResource Brush.Black}">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SlantedEdge0}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Path Fill="{StaticResource Brush.Accent3.Gradient}">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SlantedEdge2}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Path Fill="{StaticResource Brush.Accent3}">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SlantedEdge3}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Path Fill="{TemplateBinding Background}">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SlantedEdge7}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                        </Canvas>
+                        <controls:PressEffectLayer x:Name="PressLayer"
+                                                   Side="{TemplateBinding Tag}"
+                                                   Inset="0"
+                                                   OriginalInset="7"
+                                                   EffectBrush="{StaticResource Brush.Animated.Accent4To5}"
+                                                   EffectAnimator="{StaticResource Texture.Animated.Accent4To5}"
+                                                   IsHitTestVisible="False" />
+                        <ContentPresenter x:Name="ButtonContent"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Margin="{TemplateBinding Padding}"
+                                          RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="controls:PressEffectLayer.IsActive" Value="True">
+                            <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="Black" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Layers" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>
