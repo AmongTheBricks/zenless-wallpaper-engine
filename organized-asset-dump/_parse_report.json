@@ -1,0 +1,1931 @@
+{
+  "generated_at": "2026-11-11T23:18:30.312705+00:00",
+  "asset_dump": "asset-dump",
+  "output_root": "organized-asset-dump",
+  "mapping": "scripts/asset_dump_mapping.toml",
+  "counts": {
+    "copied": 0,
+    "skipped_identical": 191,
+    "overwritten": 0,
+    "unmapped": 0,
+    "ignored": 0,
+    "duplicate": 0,
+    "conflict": 0,
+    "error": 0,
+    "backgrounds": 0
+  },
+  "entries": [
+    {
+      "source": "asset-dump/Mindscape_1011_1.png",
+      "kind": "agent",
+      "token": "1011",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Cunning Hares/Anby/image-c0.png",
+      "sha256": "04b136cce7a07022f44421bda28618234799a44957f1d54cc8b76b2b7f861b27",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1011_2.png",
+      "kind": "agent",
+      "token": "1011",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Cunning Hares/Anby/image-c3.png",
+      "sha256": "f4307182c817019e91a1e71a5c6663e52b07830a647f16dea0f6d5689327b489",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1011_3.png",
+      "kind": "agent",
+      "token": "1011",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Cunning Hares/Anby/image-c6.png",
+      "sha256": "84208e1221bf26d8567b832104772c924b2f232dbc68e9ad6564d3153de65279",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1021_1.png",
+      "kind": "agent",
+      "token": "1021",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Cunning Hares/Nekomata/image-c0.png",
+      "sha256": "e37f12ca4f053b1a0ebf79766307c87f939ad3a393a968b4eebbec4a1edc65e8",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1021_2.png",
+      "kind": "agent",
+      "token": "1021",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Cunning Hares/Nekomata/image-c3.png",
+      "sha256": "3b836fa3f1346f1281f0277f80760e4c3b1befad8301c52345ebb9d174a30424",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1021_3.png",
+      "kind": "agent",
+      "token": "1021",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Cunning Hares/Nekomata/image-c6.png",
+      "sha256": "42895a51b0787f9e5f1e1109d469f92b6544530ed734b6aecc0595bd3a338741",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1031_1.png",
+      "kind": "agent",
+      "token": "1031",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Cunning Hares/Nicole/image-c0.png",
+      "sha256": "6855bb29c8e88190f4f387c3778dd5e1d76852feabe26b4433d16cadbc4e9194",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1031_2.png",
+      "kind": "agent",
+      "token": "1031",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Cunning Hares/Nicole/image-c3.png",
+      "sha256": "b0e990a5a80887eeafecf31dbb3d6c711f3a1e74ac5d5fd50a2635f42b0bfb39",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1031_3.png",
+      "kind": "agent",
+      "token": "1031",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Cunning Hares/Nicole/image-c6.png",
+      "sha256": "ed3a42d791ca7fd27c844ccf73f5d2d02f08f326443f0b7114f280d40ece911a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1041_1.png",
+      "kind": "agent",
+      "token": "1041",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Obol Squad/Soldier 11/image-c0.png",
+      "sha256": "2ea0e1a0c339687ff93e5fb4ee25e7bde277a4c83d470fbe20014fe609eacf4c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1041_2.png",
+      "kind": "agent",
+      "token": "1041",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Obol Squad/Soldier 11/image-c3.png",
+      "sha256": "4133d58027acd032f790e4a59f33493fb05d91b8a40f0f2b05319200c0c62730",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1041_3.png",
+      "kind": "agent",
+      "token": "1041",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Obol Squad/Soldier 11/image-c6.png",
+      "sha256": "3bd2fcd1ca86dc679e5fdf1872a1b93187adcc0a98f0c3e552070399250bdb11",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1051_1.png",
+      "kind": "agent",
+      "token": "1051",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Spook Shack/Yidhari Murphy/image-c0.png",
+      "sha256": "31a029cb7f3dd6e85e3366766abf11aac883c25022349e12ff211afe9fea8c59",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1051_2.png",
+      "kind": "agent",
+      "token": "1051",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Spook Shack/Yidhari Murphy/image-c3.png",
+      "sha256": "85bed1b34560ce6fccb6de51ef2d9ddb913481ba050134f8ccd90f97eaed88d9",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1051_3.png",
+      "kind": "agent",
+      "token": "1051",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Spook Shack/Yidhari Murphy/image-c6.png",
+      "sha256": "0567a735fc67ddac36b64bd0c64d1f171994c45ece38e3386d0bacaf7318a641",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1061_1.png",
+      "kind": "agent",
+      "token": "1061",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Corin/image-c0.png",
+      "sha256": "28ce365f24bf8bbac1240e79bd28a67f3828bfe9ec1993f34a3b21e4021d33a5",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1061_2.png",
+      "kind": "agent",
+      "token": "1061",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Corin/image-c3.png",
+      "sha256": "3da41b64c4b20618bc926d832d9b42ebc36ce5c9cc012cbf2de69dc6ae9fc6b3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1061_3.png",
+      "kind": "agent",
+      "token": "1061",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Corin/image-c6.png",
+      "sha256": "252d90b7fd4cb99790df2e7936604253be23c231f36279838f56313ada38e640",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1071_1.png",
+      "kind": "agent",
+      "token": "1071",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Sons of Calydon/Caesar King/image-c0.png",
+      "sha256": "b89496537d65c434957663a5b4ac8dc5df5cbf1ea52c062cb02e61b8b7f78636",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1071_2.png",
+      "kind": "agent",
+      "token": "1071",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Sons of Calydon/Caesar King/image-c3.png",
+      "sha256": "dbbdfffa1c0300a68645d0345133e82e49793dc7033517891efb9298db87856c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1071_3.png",
+      "kind": "agent",
+      "token": "1071",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Sons of Calydon/Caesar King/image-c6.png",
+      "sha256": "1456b977bcd1cdd38abf19dca2b5376ae8df7b9c0e7b84a3e8a1712c16371c9c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1081_1.png",
+      "kind": "agent",
+      "token": "1081",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Cunning Hares/Billy/image-c0.png",
+      "sha256": "9e8cf723435aa26f812726c24219a1772a298ef365dd49166e2a857e29c2d77a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1081_2.png",
+      "kind": "agent",
+      "token": "1081",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Cunning Hares/Billy/image-c3.png",
+      "sha256": "56e430d09ea34c78d89d199b6b47588903ae07c31e00c1890904340309d69ed6",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1081_3.png",
+      "kind": "agent",
+      "token": "1081",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Cunning Hares/Billy/image-c6.png",
+      "sha256": "fdcd9a92045a6831de1fb84471a7e79088cd23d67d7707654538c6ecff492ba3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1091_1.png",
+      "kind": "agent",
+      "token": "1091",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Hoshimi Miyabi/image-c0.png",
+      "sha256": "b216732c0b96a26b86e947d07b8bd3d5c9493781a6bb309d2671c139ff699ad5",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1091_2.png",
+      "kind": "agent",
+      "token": "1091",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Hoshimi Miyabi/image-c3.png",
+      "sha256": "6ed3f4bbeb35fa7ede5f533600b4283b9e1d151d150e122ebdbd49d4f79b1410",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1091_3.png",
+      "kind": "agent",
+      "token": "1091",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Hoshimi Miyabi/image-c6.png",
+      "sha256": "64b626a770a0e80d51985b07a30a4b7ae30f643fc2dcfa876c371e6817749d87",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1101_1.png",
+      "kind": "agent",
+      "token": "1101",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Koleda/image-c0.png",
+      "sha256": "41fba4c56bfb25ed53f98cc1b6acc34380f61fbc16ef55d4354cf6526971de5d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1101_2.png",
+      "kind": "agent",
+      "token": "1101",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Koleda/image-c3.png",
+      "sha256": "d59f13c395f7b6abbce172b89c9647a6137e724e7d10492ecb3945825ff0c351",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1101_3.png",
+      "kind": "agent",
+      "token": "1101",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Koleda/image-c6.png",
+      "sha256": "3f6c299e040861387a448676e79fec4e343b33f3d3cb9bfcd165862a6ce3a1df",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1111_1.png",
+      "kind": "agent",
+      "token": "1111",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Anton/image-c0.png",
+      "sha256": "7aa2fa2cd86456d97b28855723f1f0b8f2197d4d3ca500bfc1c60e3ec1dadaa7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1111_2.png",
+      "kind": "agent",
+      "token": "1111",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Anton/image-c3.png",
+      "sha256": "4aa83d42825eb939b0618630762bbb1070a73764bb17a22b09c8dc8fb0d6ea1c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1111_3.png",
+      "kind": "agent",
+      "token": "1111",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Anton/image-c6.png",
+      "sha256": "96a632d527480b8e575ab6f4fff7ff97255de74b7f4461f59b1dda251c11787d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1121_1.png",
+      "kind": "agent",
+      "token": "1121",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Ben/image-c0.png",
+      "sha256": "62d57e4530a7d356e2d2bd501e75f4e303420700c3b3ae0a05d3bcd23b942664",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1121_2.png",
+      "kind": "agent",
+      "token": "1121",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Ben/image-c3.png",
+      "sha256": "6a14532cbdec6096ac323dd7dc35093f7ff6b8262c7e90a715b7b10487062eb7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1121_3.png",
+      "kind": "agent",
+      "token": "1121",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Ben/image-c6.png",
+      "sha256": "73661ee837d5a166252dbbdb086b33d6b07f1bcec5d53b3a0a6c8ddc7e3b34b7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1131_1.png",
+      "kind": "agent",
+      "token": "1131",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Soukaku/image-c0.png",
+      "sha256": "f7c8bc75c0a3d07d664fc58e0a4c45cbef4ee63f3eea2f7fe6846c9627a7f469",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1131_2.png",
+      "kind": "agent",
+      "token": "1131",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Soukaku/image-c3.png",
+      "sha256": "4ab84016025b85fca8372ad5a53f8c06f61a51791821a29ccf5affd27e02414e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1131_3.png",
+      "kind": "agent",
+      "token": "1131",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Soukaku/image-c6.png",
+      "sha256": "9e6adc394124091a83b39a20e0445d784257de1a9469bc2d0a60c4a99271cbed",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1141_1.png",
+      "kind": "agent",
+      "token": "1141",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Lycaon/image-c0.png",
+      "sha256": "e7d07efa22b8760af58839d72f669533f296b9cffe46839d77cc2ce62522b5c3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1141_2.png",
+      "kind": "agent",
+      "token": "1141",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Lycaon/image-c3.png",
+      "sha256": "9b2a9e098177ccd637241407a242d12317ce035621c3967f534b8c63eb69ac94",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1141_3.png",
+      "kind": "agent",
+      "token": "1141",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Lycaon/image-c6.png",
+      "sha256": "17eca321c241761040ca9f29c84d849884329dc0850a2bacf46c7c9abcb361e7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1151_1.png",
+      "kind": "agent",
+      "token": "1151",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Sons of Calydon/Lucy/image-c0.png",
+      "sha256": "3d7d45a4c6c70f95d1cedb76db671b5be986276cd65271e9cf03d944e17cdc40",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1151_2.png",
+      "kind": "agent",
+      "token": "1151",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Sons of Calydon/Lucy/image-c3.png",
+      "sha256": "a049fda3720fefee823346fc144fb33fbbab9afe8cdf22a7f97b262c6be47dea",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1151_3.png",
+      "kind": "agent",
+      "token": "1151",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Sons of Calydon/Lucy/image-c6.png",
+      "sha256": "a70b7f259907ce9df1ed8953849a77d4c3f255a2fe518bbadd0f4844a10cb6ce",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1161_1.png",
+      "kind": "agent",
+      "token": "1161",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Sons of Calydon/Lighter/image-c0.png",
+      "sha256": "1ec791d2586493834a3910e17cf96accf5bb6aa9ed28b36e2b0a74b276d4f362",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1161_2.png",
+      "kind": "agent",
+      "token": "1161",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Sons of Calydon/Lighter/image-c3.png",
+      "sha256": "e503912e0b80ae7e4c74f44174bd706ea26d60f5ba2c598ac0da01d511f1e377",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1161_3.png",
+      "kind": "agent",
+      "token": "1161",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Sons of Calydon/Lighter/image-c6.png",
+      "sha256": "79bbc210c56d6c42cffdcbd754305a2e76999d280cf09db76e652f6d074dd0b5",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1171_1.png",
+      "kind": "agent",
+      "token": "1171",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Sons of Calydon/Burnice White/image-c0.png",
+      "sha256": "4c9cc871aa4ec33229fab0083f6119a661b3c2305af7d3abd9cafb421b08a6af",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1171_2.png",
+      "kind": "agent",
+      "token": "1171",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Sons of Calydon/Burnice White/image-c3.png",
+      "sha256": "0dc81452932f2c81afd5702e459203a593f993a70791d694a3d2a3665bee0947",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1171_3.png",
+      "kind": "agent",
+      "token": "1171",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Sons of Calydon/Burnice White/image-c6.png",
+      "sha256": "a11b03ec89065fce87739f29202ef20f4329b60743a9a47431eb6995a9687b0c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1181_1.png",
+      "kind": "agent",
+      "token": "1181",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Grace/image-c0.png",
+      "sha256": "fde459b8185d62a8284d12df114a7206f7a799d3c2e05a18a89d0a1f667b9d15",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1181_2.png",
+      "kind": "agent",
+      "token": "1181",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Grace/image-c3.png",
+      "sha256": "b1fe47b83b33742212874407f8c8bb47a7613ee35483e83380a915271cbd05b1",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1181_3.png",
+      "kind": "agent",
+      "token": "1181",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Belobog Heavy Industries/Grace/image-c6.png",
+      "sha256": "2044b996612b207e871410b29c60d8d23109661de9e48eca41a8cede6ff4434b",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1191_1.png",
+      "kind": "agent",
+      "token": "1191",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Ellen/image-c0.png",
+      "sha256": "16c69bb6c845102d0027aeb058febebe117bd62f323c6cafac4b6ced72b5df80",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1191_2.png",
+      "kind": "agent",
+      "token": "1191",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Ellen/image-c3.png",
+      "sha256": "7d1977e780617dade2af7d8ef91b117f63a3f508f0362bdd881ddc6a07bb9836",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1191_3.png",
+      "kind": "agent",
+      "token": "1191",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Ellen/image-c6.png",
+      "sha256": "bbab4f92564b224e433ddfd38c32cee7fb47d91059040f2a4dd0bf0337cd4c95",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1201_1.png",
+      "kind": "agent",
+      "token": "1201",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Asaba Harumasa/image-c0.png",
+      "sha256": "71a4abc7034bb6cfdac268f71cdc9e57a166b0f37b33ca713f6b5e5801a84ef4",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1201_2.png",
+      "kind": "agent",
+      "token": "1201",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Asaba Harumasa/image-c3.png",
+      "sha256": "70dbef5ab1b7ade38749f463de2b9b67b3c942410cf035b2a75c3e020a71972f",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1201_3.png",
+      "kind": "agent",
+      "token": "1201",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Asaba Harumasa/image-c6.png",
+      "sha256": "655c708d27c86c0f97197c32e20bb36738365f7657d651cb0cf1f6e07106bb3e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1211_1.png",
+      "kind": "agent",
+      "token": "1211",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Rina/image-c0.png",
+      "sha256": "e5037f3f6ca68b16f4a79a646bd9a2347f96a8f779ccdf00f53321d616b0785b",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1211_2.png",
+      "kind": "agent",
+      "token": "1211",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Rina/image-c3.png",
+      "sha256": "95bde695019abf4d9f79f1d3ceb7db4712928ee2a63d9221e4cbf42c49e686d1",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1211_3.png",
+      "kind": "agent",
+      "token": "1211",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Victoria Housekeeping Co/Rina/image-c6.png",
+      "sha256": "0100aa5e575da5e151e52bd6a80fce5c896337bd1a5f4d023e3adc27fbceae05",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1221_1.png",
+      "kind": "agent",
+      "token": "1221",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c0.png",
+      "sha256": "2223b4369f765a30474c6ef70072c3535c3de1146a009cc567d704e9adf6a20d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1221_2.png",
+      "kind": "agent",
+      "token": "1221",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c3.png",
+      "sha256": "b9a98b78699b621e22dbe1a2997e0fcdb695e99e519c7b74600d87b62d6b1dfa",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1221_3.png",
+      "kind": "agent",
+      "token": "1221",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c6.png",
+      "sha256": "73dac29f0e1cddf1571015a8f936b726e07900c7054f45d104f7a02a5fd360aa",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1241_1.png",
+      "kind": "agent",
+      "token": "1241",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Zhu Yuan/image-c0.png",
+      "sha256": "e297d61e51b9f9f4847f6613fc7f297a8f123045e4842bf0d2088ec60500dfec",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1241_2.png",
+      "kind": "agent",
+      "token": "1241",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Zhu Yuan/image-c3.png",
+      "sha256": "bad28b498f6c2e2cb9879e041a09290899256e8328054584779a199e548fa50a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1241_3.png",
+      "kind": "agent",
+      "token": "1241",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Zhu Yuan/image-c6.png",
+      "sha256": "c8c7e2d9c67b06d786eed0120da7498652468dd42ba2dade7c2955a0a30c8c64",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1251_1.png",
+      "kind": "agent",
+      "token": "1251",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Qingyi/image-c0.png",
+      "sha256": "3f19a6ba1fb2c4df97f1d33c4acd77be0670b651b9af20405b0770f0e4c69383",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1251_2.png",
+      "kind": "agent",
+      "token": "1251",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Qingyi/image-c3.png",
+      "sha256": "b54abe535fe231c6f37046d4b464e14c7d663c010ef27b73eea1826632b4e865",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1251_3.png",
+      "kind": "agent",
+      "token": "1251",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Qingyi/image-c6.png",
+      "sha256": "e1026c1886c62116faba6b0c20d0b99c38856c3e3624741b7c665bb595531bbd",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1261_1.png",
+      "kind": "agent",
+      "token": "1261",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Jane Doe/image-c0.png",
+      "sha256": "183e1ca1c2c35bdc5278f4223f6047ee05384dc469f132b3239f37a48db5894d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1261_2.png",
+      "kind": "agent",
+      "token": "1261",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Jane Doe/image-c3.png",
+      "sha256": "e8e4260082e015bad97616dcbadb47386458adc4b75da81565bd7eb9ea8408c7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1261_3.png",
+      "kind": "agent",
+      "token": "1261",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Jane Doe/image-c6.png",
+      "sha256": "a2b1fc991ddde0da29ae58f002f027ec6caaf7bc263678ba46a98983dbdbc05a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1271_1.png",
+      "kind": "agent",
+      "token": "1271",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Seth Lowell/image-c0.png",
+      "sha256": "f96cdaab028019794928c00d8320f83f78f66d4cd7963846e2191135f6b9c1f0",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1271_2.png",
+      "kind": "agent",
+      "token": "1271",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Seth Lowell/image-c3.png",
+      "sha256": "727c5af384b3e8da61be1a682cf78fcf550150f8000a001a96b6480739e3f7c2",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1271_3.png",
+      "kind": "agent",
+      "token": "1271",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Criminal Investigation Special Response Team/Seth Lowell/image-c6.png",
+      "sha256": "b7e4579f4912f9144feee76dd85d8cea2853be867c0c8fd324ee0bfd82dc9190",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1281_1.png",
+      "kind": "agent",
+      "token": "1281",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Sons of Calydon/Piper/image-c0.png",
+      "sha256": "e49507d61061c21ad1d2b0cb1bebd6e2715194e1956fda704a8620aae78557d3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1281_2.png",
+      "kind": "agent",
+      "token": "1281",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Sons of Calydon/Piper/image-c3.png",
+      "sha256": "38e05a66a62f0aa8b62716b2631031a603b2aaca0cf96a9fe48951a96a125fb9",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1281_3.png",
+      "kind": "agent",
+      "token": "1281",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Sons of Calydon/Piper/image-c6.png",
+      "sha256": "88f6ade73675bf84be4506884cde871d6fd742225be70867853f83261b3b314b",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1291_1.png",
+      "kind": "agent",
+      "token": "1291",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Mockingbird/Hugo Vlad/image-c0.png",
+      "sha256": "9f35963658058e49d61f5d75f9988c3c6df419bb2ab257f90c3b16d95be0a42e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1291_2.png",
+      "kind": "agent",
+      "token": "1291",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Mockingbird/Hugo Vlad/image-c3.png",
+      "sha256": "18d5c956d0814a785e8a5cced2c500f898497b728cf01c8208fe40f17e830d58",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1291_3.png",
+      "kind": "agent",
+      "token": "1291",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Mockingbird/Hugo Vlad/image-c6.png",
+      "sha256": "7f88e5f4d6190be9261997683ea7ad48f07dad1b0bb2740801175dec9a0da914",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1301_1.png",
+      "kind": "agent",
+      "token": "1301",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Obol Squad/Orphie Magnusson & Magus/image-c0.png",
+      "sha256": "08ee8e00defc25f46cffde913f7070af4b9eb711da4cbd1efe2d3c5c2e404917",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1301_2.png",
+      "kind": "agent",
+      "token": "1301",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Obol Squad/Orphie Magnusson & Magus/image-c3.png",
+      "sha256": "e13a84660a5296f32961d042401bbd36025c8b21482ac0503531777cc23c334d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1301_3.png",
+      "kind": "agent",
+      "token": "1301",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Obol Squad/Orphie Magnusson & Magus/image-c6.png",
+      "sha256": "d7b67303c37179b30fc9b03a4db2206fb55dc4faee6e26f51786e2b1b709933f",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1311_1.png",
+      "kind": "agent",
+      "token": "1311",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Stars of Lyra/Astra Yao/image-c0.png",
+      "sha256": "7f4bf653d77741f1f98725cd854148d0e1b1ac747896f82b8ee4383707adf260",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1311_2.png",
+      "kind": "agent",
+      "token": "1311",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Stars of Lyra/Astra Yao/image-c3.png",
+      "sha256": "fd893955df72773ddfc691238f8d2b7dd2e71dc95e47d39aefc8084d519c7a66",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1311_3.png",
+      "kind": "agent",
+      "token": "1311",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Stars of Lyra/Astra Yao/image-c6.png",
+      "sha256": "61befb75483620018909e56ea2c3c5f6c45889e9f382e4ca3ea46d2100b7fe5d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1321_1.png",
+      "kind": "agent",
+      "token": "1321",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Stars of Lyra/Evelyn Chevalier/image-c0.png",
+      "sha256": "d57c2560059ff7d5f5e58d2dc54f94ca259376479e04eedffb94bed3e4c119a9",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1321_2.png",
+      "kind": "agent",
+      "token": "1321",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Stars of Lyra/Evelyn Chevalier/image-c3.png",
+      "sha256": "1bf3ecd55f15d49d105d28e053fb366919d301a0693b0eb93043d79a0559f9ee",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1321_3.png",
+      "kind": "agent",
+      "token": "1321",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Stars of Lyra/Evelyn Chevalier/image-c6.png",
+      "sha256": "ceff58a0d56d2b7b15d59497284fca02c0e0a30b150e7fdf08379316322ef6c8",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1331_1.png",
+      "kind": "agent",
+      "token": "1331",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Mockingbird/Vivian Banshee/image-c0.png",
+      "sha256": "58571eff2ef8e823bf15705de51330175fdf71b1a424be9d6667e6b8685b76d8",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1331_2.png",
+      "kind": "agent",
+      "token": "1331",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Mockingbird/Vivian Banshee/image-c3.png",
+      "sha256": "6a51a19a7deaa9e412d83f69246768b3f74c9509347bb67d8558c6e916bbf082",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1331_3.png",
+      "kind": "agent",
+      "token": "1331",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Mockingbird/Vivian Banshee/image-c6.png",
+      "sha256": "baded3f2e0630f47ca5f600dac6d59f2e43c13a9fd2d3f5e94584ff088ae8915",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1341_1.png",
+      "kind": "agent",
+      "token": "1341",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Zhao/image-c0.png",
+      "sha256": "2df1860451ae8eca664e7492a70613d2933f638477607d30a63fb2716a5df1a5",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1341_2.png",
+      "kind": "agent",
+      "token": "1341",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Zhao/image-c3.png",
+      "sha256": "eb205f2f1ca106a7866e2d17d58c0bbf0204c3bbc162e8d2141b13d32181fa9f",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1341_3.png",
+      "kind": "agent",
+      "token": "1341",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Zhao/image-c6.png",
+      "sha256": "c9f5899456e154188af4fe2d6076e46a96e276e45d0a5649f46d189a7445b1c8",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1351_1.png",
+      "kind": "agent",
+      "token": "1351",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Sons of Calydon/Pulchra Fellini/image-c0.png",
+      "sha256": "c765f043444b08835dded75b0310c881a2298678367436dbac86a8af9316a1e9",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1351_2.png",
+      "kind": "agent",
+      "token": "1351",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Sons of Calydon/Pulchra Fellini/image-c3.png",
+      "sha256": "413dd252ca9d7e6284f227c507ef29ecb73e117e4691dda418e832216182cccf",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1351_3.png",
+      "kind": "agent",
+      "token": "1351",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Sons of Calydon/Pulchra Fellini/image-c6.png",
+      "sha256": "a92460acdb61ea1943c0ae35392ce1402c58d557bed08c010d392d8e647e574a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1361_1.png",
+      "kind": "agent",
+      "token": "1361",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Obol Squad/Trigger/image-c0.png",
+      "sha256": "00ab29debecbee5980bba318b04430f1cab910266c956302f6269ea5f5bf6803",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1361_2.png",
+      "kind": "agent",
+      "token": "1361",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Obol Squad/Trigger/image-c3.png",
+      "sha256": "f7401c4c53d20bd6162e99471fe2c8314603a6ab7dc08d9a90f9ee96274d11ce",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1361_3.png",
+      "kind": "agent",
+      "token": "1361",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Obol Squad/Trigger/image-c6.png",
+      "sha256": "ff6320f1f78f0fe6a4d9dae84a1691073bd1af206fd39401b472386bb4de2f10",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1371_1.png",
+      "kind": "agent",
+      "token": "1371",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Yunkui Summit/Yixuan/image-c0.png",
+      "sha256": "6a2d3814551fea09a14e0678292550a8f1b5c79a7857f4601580262a15c4da5d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1371_2.png",
+      "kind": "agent",
+      "token": "1371",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Yunkui Summit/Yixuan/image-c3.png",
+      "sha256": "04e9e94a4a12d63b2c220c0f2afbeb4c003ce4cf89ef64d28ce22cddf9ebc0cc",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1371_3.png",
+      "kind": "agent",
+      "token": "1371",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Yunkui Summit/Yixuan/image-c6.png",
+      "sha256": "08dbcaf8c1f1397d7332acf279c4212163fed8e7cfb80421c16b0ab7b2ddc641",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1381_1.png",
+      "kind": "agent",
+      "token": "1381",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Obol Squad/Soldier 0 - Anby/image-c0.png",
+      "sha256": "6446e9cb4a17399b511bf3ff36fbc040bbfb767c427f24ef010215e967aabbfd",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1381_2.png",
+      "kind": "agent",
+      "token": "1381",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Obol Squad/Soldier 0 - Anby/image-c3.png",
+      "sha256": "ad65e0acc8bbf637082f1882a78f41b22b4d6afedc4348a7fa757188573ce8a7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1381_3.png",
+      "kind": "agent",
+      "token": "1381",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Obol Squad/Soldier 0 - Anby/image-c6.png",
+      "sha256": "cfa5793f2d30d99b55b7504af1705172ea01aaebbee8ce5c2357f998d4d7b187",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1391_1.png",
+      "kind": "agent",
+      "token": "1391",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Yunkui Summit/Ju Fufu/image-c0.png",
+      "sha256": "ac0e2db012c1dd72d5f69aa4e5acb9c324912a742560cb057bbbe55087fd33ed",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1391_2.png",
+      "kind": "agent",
+      "token": "1391",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Yunkui Summit/Ju Fufu/image-c3.png",
+      "sha256": "31adb410a6690de89527616d7a6ef6d17c347f753fdbbf62d5ee2a3420ea123b",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1391_3.png",
+      "kind": "agent",
+      "token": "1391",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Yunkui Summit/Ju Fufu/image-c6.png",
+      "sha256": "86a6d419ff3598f19391503f7f8059ab0b71a8c2ce7d33a06d9094ac25551296",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1401_1.png",
+      "kind": "agent",
+      "token": "1401",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Spook Shack/Alice Thymefield/image-c0.png",
+      "sha256": "17b76f86cea39628c7d279a6525718f01822049c18623f116bc5c35af4e0f10d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1401_2.png",
+      "kind": "agent",
+      "token": "1401",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Spook Shack/Alice Thymefield/image-c3.png",
+      "sha256": "18fc8dc1db4853c9dfca780b1ffbe16a0540d5c5690cc8c950f1b946b00ffb0c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1401_3.png",
+      "kind": "agent",
+      "token": "1401",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Spook Shack/Alice Thymefield/image-c6.png",
+      "sha256": "38541e4a7b7a2cefe5c7f44ad13fbbb4175f2ca64a546fc26480e2507e6750e3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1411_1.png",
+      "kind": "agent",
+      "token": "1411",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Spook Shack/Ukinami Yuzuha/image-c0.png",
+      "sha256": "ffd590dc51f144247eaaa835784d907de81348c9dbd9774ce884c03aa653b046",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1411_2.png",
+      "kind": "agent",
+      "token": "1411",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Spook Shack/Ukinami Yuzuha/image-c3.png",
+      "sha256": "8cdc3a0a56dc50e164c8a0e7d6b1ca5903e2080b4db0968c10d49b8849d232f2",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1411_3.png",
+      "kind": "agent",
+      "token": "1411",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Spook Shack/Ukinami Yuzuha/image-c6.png",
+      "sha256": "1993a0ef06f8f5b5036bd47bd6b2f97f3bb735bee08b40b0cfa798362148c57d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1421_1.png",
+      "kind": "agent",
+      "token": "1421",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Yunkui Summit/Pan Yinhu/image-c0.png",
+      "sha256": "ff172fcfd265b505ecb79a4691093760cc70aa7b43168b3caef24602e7231b04",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1421_2.png",
+      "kind": "agent",
+      "token": "1421",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Yunkui Summit/Pan Yinhu/image-c3.png",
+      "sha256": "6bf4d511b1d263e8bf2473c799dee5f3ecdf511bd07117f64c1d80203d32ab35",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1421_3.png",
+      "kind": "agent",
+      "token": "1421",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Yunkui Summit/Pan Yinhu/image-c6.png",
+      "sha256": "13c8e2dc07f6dd9d4cead05e47c225488e4a6f78f39210b543974b2a7644d7ba",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1431_1.png",
+      "kind": "agent",
+      "token": "1431",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Yunkui Summit/Ye Shunguang/image-c0.png",
+      "sha256": "ff2d6343046ec9b15c9ddc18889130749f5c86de9e7a6a6b8ae6f33e6e190d7e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1431_2.png",
+      "kind": "agent",
+      "token": "1431",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Yunkui Summit/Ye Shunguang/image-c3.png",
+      "sha256": "3d6d413ab3d18b3f3cba8fc3023b97d618fd8d34a6f77c6162693ee565250d1e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1431_3.png",
+      "kind": "agent",
+      "token": "1431",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Yunkui Summit/Ye Shunguang/image-c6.png",
+      "sha256": "cc10760aea5c3c8683e5dec14e1afac5aec009d23ed0882e3a8147eccdfd8a8f",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1441_1.png",
+      "kind": "agent",
+      "token": "1441",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Spook Shack/Komano Manato/image-c0.png",
+      "sha256": "b43e808789da661b8a77f590abf309e13668866a87a4b262558b249bfa25acde",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1441_2.png",
+      "kind": "agent",
+      "token": "1441",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Spook Shack/Komano Manato/image-c3.png",
+      "sha256": "a84e524f3434e703a40d0642ee0b8703eb80cdb57978e6887d99ae297485bcfe",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1441_3.png",
+      "kind": "agent",
+      "token": "1441",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Spook Shack/Komano Manato/image-c6.png",
+      "sha256": "45681d1f3d1ddaefc5477b5745ed20f7f83d6b1c1791bcdcdc5f0610fa743da5",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1451_1.png",
+      "kind": "agent",
+      "token": "1451",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Spook Shack/Lucia Elowen/image-c0.png",
+      "sha256": "46cde8ffee43a0aa1c65a59fd7a2f72e7e1141cf0675ca3c75f8e9077e9d3fe7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1451_2.png",
+      "kind": "agent",
+      "token": "1451",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Spook Shack/Lucia Elowen/image-c3.png",
+      "sha256": "68dc6dd40ec2ea8a8f861a2169d12c3c289abf032f9b31c4f66e545e229f9ed7",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1451_3.png",
+      "kind": "agent",
+      "token": "1451",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Spook Shack/Lucia Elowen/image-c6.png",
+      "sha256": "7621ba1fc68d1c208e7169f7771216a9814fc7b1a38abab67d61179bdcdc0226",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1461_1.png",
+      "kind": "agent",
+      "token": "1461",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Obol Squad/Seed/image-c0.png",
+      "sha256": "3126b64f24251738862a86f6219b4d9f47a8f7a5e932d266f6fcc5ed24f67a90",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1461_2.png",
+      "kind": "agent",
+      "token": "1461",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Obol Squad/Seed/image-c3.png",
+      "sha256": "a2fca74ecac2892742b0910ed525f0ee98f2c40de4f88b56eb6ddce196a1fa38",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1461_3.png",
+      "kind": "agent",
+      "token": "1461",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Obol Squad/Seed/image-c6.png",
+      "sha256": "bd70683b4de99029a4198f71704aa2f204adf4a758823c3402a7eb92e7ecf6c6",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1471_1.png",
+      "kind": "agent",
+      "token": "1471",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Banyue/image-c0.png",
+      "sha256": "690f6c729b91a91b4c3e388433f62a107f7b416b5ec145cae1a0cceb07faa12a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1471_2.png",
+      "kind": "agent",
+      "token": "1471",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Banyue/image-c3.png",
+      "sha256": "69cecc8a6e9b621fde9e21a22a27cfb2a2ca48b9dc5a4f3e166d7d1162dce025",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1471_3.png",
+      "kind": "agent",
+      "token": "1471",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Banyue/image-c6.png",
+      "sha256": "09e8dd4044938303e517ea9765d7964601fa3b6a48c447ba0c22b6f7bced37fc",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1481_1.png",
+      "kind": "agent",
+      "token": "1481",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Dialyn/image-c0.png",
+      "sha256": "5f4d86124fa4407825e9db6fcaa85a3ec0e25c523af3c975b7ff147981213325",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1481_2.png",
+      "kind": "agent",
+      "token": "1481",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Dialyn/image-c3.png",
+      "sha256": "443dc699d35755cfab1b05be267a4880e30373751aae49d197ad7b13381506e1",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1481_3.png",
+      "kind": "agent",
+      "token": "1481",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Dialyn/image-c6.png",
+      "sha256": "2f68c4dad5f0b3b5f5b565923d1eca22fb489109da6927ef6708ea478e3dbfaa",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1491_1.png",
+      "kind": "agent",
+      "token": "1491",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Angels of Delusion/Sunna/image-c0.png",
+      "sha256": "493b01c89ad0c1002699b2d43c4e7528f872afd0b4e79cdf80a221035c80b965",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1491_2.png",
+      "kind": "agent",
+      "token": "1491",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Angels of Delusion/Sunna/image-c3.png",
+      "sha256": "8c844d7a2cabc7cc333ea2446978ef2fd0ed33229f4eed0fb4db5a80fb1980e2",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1491_3.png",
+      "kind": "agent",
+      "token": "1491",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Angels of Delusion/Sunna/image-c6.png",
+      "sha256": "e1a4f19a3db3c17fd727c1262133b0f3331b69751862d1c9e1be5f6fabd414db",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1501_1.png",
+      "kind": "agent",
+      "token": "1501",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Angels of Delusion/Aria/image-c0.png",
+      "sha256": "967e0b0f18a2973ee12d00b1cd154d8ce96cbc58a4312047651d9ed24d807e0d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1501_2.png",
+      "kind": "agent",
+      "token": "1501",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Angels of Delusion/Aria/image-c3.png",
+      "sha256": "cabd618da41735438e591c1c809de0215f8d370b700f605537820f03e5d8463c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1501_3.png",
+      "kind": "agent",
+      "token": "1501",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Angels of Delusion/Aria/image-c6.png",
+      "sha256": "d0c652333fc3bf49b389a5023b9cd321ac69a486271cbcf31bf08a9edf94da0a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1511_1.png",
+      "kind": "agent",
+      "token": "1511",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Angels of Delusion/Nangong Yu/image-c0.png",
+      "sha256": "6b7b25e34a88afa280f0642d74660217075d3cedc18ada8f1f1297762631c141",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1511_2.png",
+      "kind": "agent",
+      "token": "1511",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Angels of Delusion/Nangong Yu/image-c3.png",
+      "sha256": "b08b4aa786ebb72f0f57078de2dae7d0e242b6bf6532f2e0f497b41aa11dbbea",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1511_3.png",
+      "kind": "agent",
+      "token": "1511",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Angels of Delusion/Nangong Yu/image-c6.png",
+      "sha256": "3ee7ad63733b5db872f3c40d7d3288fb3a24464e2f192e689f7b844e2cbb30fb",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1521_1.png",
+      "kind": "agent",
+      "token": "1521",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Metropolitan Order Division/Cissia/image-c0.png",
+      "sha256": "9b05970ec06def0c33313a36bfb1b63e704a0ff7f281104d148aa73501f70eeb",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1521_2.png",
+      "kind": "agent",
+      "token": "1521",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Metropolitan Order Division/Cissia/image-c3.png",
+      "sha256": "e2db2a462c10145ca7efc490bc21eb178dd520511de35721eec9b0dd61e3457e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1521_3.png",
+      "kind": "agent",
+      "token": "1521",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Metropolitan Order Division/Cissia/image-c6.png",
+      "sha256": "1aa9279c318fd1f922f241ce9aba3bdc03c46ab766cc59d5cad009ea80a80bcc",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1531_1.png",
+      "kind": "agent",
+      "token": "1531",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Cunning Hares/Starlight - Billy Kid/image-c0.png",
+      "sha256": "835fb7c6a5f49bc6ce4bd06056b1ef71e760d011bdf5bd17500e969691ad1c5c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1531_2.png",
+      "kind": "agent",
+      "token": "1531",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Cunning Hares/Starlight - Billy Kid/image-c3.png",
+      "sha256": "3a4aeb5d42168fe67b080ddd838d60e304f786c0d667b569fe3c093c956c7d09",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1531_3.png",
+      "kind": "agent",
+      "token": "1531",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Cunning Hares/Starlight - Billy Kid/image-c6.png",
+      "sha256": "943c4227908d86a2f4c953fca068428c8ac285a5fd193eb49561a07266c89d66",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1541_1.png",
+      "kind": "agent",
+      "token": "1541",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Promeia/image-c0.png",
+      "sha256": "2c1a929e61b251431136904b484746de0edea45ca9f0ed693939f4f6295226b3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1541_2.png",
+      "kind": "agent",
+      "token": "1541",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Promeia/image-c3.png",
+      "sha256": "22bfca442c8b7422a04fc7e847e275cb253183a4fd69718576b287ee14e72b54",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1541_3.png",
+      "kind": "agent",
+      "token": "1541",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Promeia/image-c6.png",
+      "sha256": "f76f74e1cee126576b3f5902f95e93736477e743350e2b58fd5d0356c3e348fb",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1551_Female_1.png",
+      "kind": "agent",
+      "token": "1551_Female",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Phaethon/Pyrois-Belle/image-c0.png",
+      "sha256": "18985bf4e8c509016cdd2c9bf23961b90d856ac6afef221fcf34adcfeebe098b",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1551_Female_2.png",
+      "kind": "agent",
+      "token": "1551_Female",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Phaethon/Pyrois-Belle/image-c3.png",
+      "sha256": "5ec8fda055d21f728fc36b8732370b72c912c4f483155a818d97c8bf4bcbf9a3",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1551_Female_3.png",
+      "kind": "agent",
+      "token": "1551_Female",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Phaethon/Pyrois-Belle/image-c6.png",
+      "sha256": "60ab2cd1a4414579faa5006b7e571a3d01c7a267e6899fd2b15834c31865bcaf",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1551_Male_1.png",
+      "kind": "agent",
+      "token": "1551_Male",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Phaethon/Pyrois-Wise/image-c0.png",
+      "sha256": "3102a8a3b949c2836aecf3f923dc7d790c099cfbfef38f349528030971b01035",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1551_Male_2.png",
+      "kind": "agent",
+      "token": "1551_Male",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Phaethon/Pyrois-Wise/image-c3.png",
+      "sha256": "1c744a46c64b2fd6bdedffb98212bb99a8bb393daa915ff5806930bcd6a1d056",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1551_Male_3.png",
+      "kind": "agent",
+      "token": "1551_Male",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Phaethon/Pyrois-Wise/image-c6.png",
+      "sha256": "029b4376690044a26bdf39dd46b29c21c42713390f89dec1162f1f320bee19d5",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1561_1.png",
+      "kind": "agent",
+      "token": "1561",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/External Strategy Department/Velina Airgid/image-c0.png",
+      "sha256": "5d3ade6783667014c79d20fb334eb32c142e49f27168b2b3e95c1e69a38f3846",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1561_2.png",
+      "kind": "agent",
+      "token": "1561",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/External Strategy Department/Velina Airgid/image-c3.png",
+      "sha256": "e8b237dd7d86555be555482b37de9e94881a5e38632034cbbf4dbbca8639268c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1561_3.png",
+      "kind": "agent",
+      "token": "1561",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/External Strategy Department/Velina Airgid/image-c6.png",
+      "sha256": "74737ef9c724101412913d59ed2e6e268090a6003fd872c096b3147d1e49e014",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1571_1.png",
+      "kind": "agent",
+      "token": "1571",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/External Strategy Department/Norma Hollowell/image-c0.png",
+      "sha256": "6067e482b3029bad5e1660099891af50e4d8859da3dce2908e8c1d7c8b5396ee",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1571_2.png",
+      "kind": "agent",
+      "token": "1571",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/External Strategy Department/Norma Hollowell/image-c3.png",
+      "sha256": "f60b09b68eed930aecdd786018f2f88b024c87f67b928e242164ec21871d3a73",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1571_3.png",
+      "kind": "agent",
+      "token": "1571",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/External Strategy Department/Norma Hollowell/image-c6.png",
+      "sha256": "8a46be41638ce0489f6ae324dd4b7ec51d13417d6b13ef9c6f02a7372df7fa1c",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1581_1.png",
+      "kind": "agent",
+      "token": "1581",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Covenant of Dayat/Remielle Dan/image-c0.png",
+      "sha256": "ea047b9a7cc3956189b248af812ae0783450dbe0b9f80c9a7aa0cfda9670eac9",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1581_2.png",
+      "kind": "agent",
+      "token": "1581",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Covenant of Dayat/Remielle Dan/image-c3.png",
+      "sha256": "5e6f2707dcf689ed2d306507bc064807aa5b449f6b4b4e094ccc42460c7d78af",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1581_3.png",
+      "kind": "agent",
+      "token": "1581",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Covenant of Dayat/Remielle Dan/image-c6.png",
+      "sha256": "263a79cff8c269fe9a6044616cbbb5729061f3b0b27bf55ff8362c9eefe2d054",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1581_Bg_1.png",
+      "kind": "background",
+      "token": "1581_Bg",
+      "variant": "1",
+      "layer": null,
+      "dest": "organized-asset-dump/_backgrounds/remielle_dan_bg_v1.png",
+      "sha256": "ce09b4bdfb39ff4486d2d1a9be93971cd98fbe8e9279c611818b0db9a3c179fc",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1591_1.png",
+      "kind": "agent",
+      "token": "1591",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+      "sha256": "901a86cf61a5f96894d05ed34497d7afd34d36f0296b8ff0463d3147699308ac",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1591_2.png",
+      "kind": "agent",
+      "token": "1591",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Airspace Patrol Department/Sigrid de L'Azur/image-c3.png",
+      "sha256": "5c221e8143f2ee4ae6293ae3bd58b305b353ea2ea27418a4e79dfaa96c6dec04",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1591_3.png",
+      "kind": "agent",
+      "token": "1591",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Airspace Patrol Department/Sigrid de L'Azur/image-c6.png",
+      "sha256": "e186dd6bd36b6de95fc14767a18cfbb28576ee9e1875f795d5b3776f3316a50a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1611_1.png",
+      "kind": "agent",
+      "token": "1611",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Flint Workshop/Claret Flint/image-c0.png",
+      "sha256": "67d7c687e73679e692a1252eb0536c496d0c3700c759db396ef59990001df13a",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1611_2.png",
+      "kind": "agent",
+      "token": "1611",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Flint Workshop/Claret Flint/image-c3.png",
+      "sha256": "2a6ad7eb86040fecc953ca72b39bd8fb09f5121a5cd8e5ebe97873026d525e5f",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1611_3.png",
+      "kind": "agent",
+      "token": "1611",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Flint Workshop/Claret Flint/image-c6.png",
+      "sha256": "5f4bc7693c728d51d5f0c861def33dfe78d7436801005ca524b073cbae8f86da",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1621_1.png",
+      "kind": "agent",
+      "token": "1621",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Flint Workshop/Roxy Ifrita Pryce/image-c0.png",
+      "sha256": "401141e069d27bf56f7c519862dee89ca526758efd0aa44a094565a729e1906e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1621_2.png",
+      "kind": "agent",
+      "token": "1621",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Flint Workshop/Roxy Ifrita Pryce/image-c3.png",
+      "sha256": "022b9302900d0b9c432f9914d4b43c8fe0eb3100f7db8bb9252dd83912434c42",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1621_3.png",
+      "kind": "agent",
+      "token": "1621",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Flint Workshop/Roxy Ifrita Pryce/image-c6.png",
+      "sha256": "3db47208b84fdc0ac5ab1bbbbcf56422dca920c7aafa14ea5181c325329bde76",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1641_1.png",
+      "kind": "agent",
+      "token": "1641",
+      "variant": "1",
+      "layer": "c0",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Phoenix Reffaella/image-c0.png",
+      "sha256": "1cbeef432aa511e5407dc757b347e7081cbcdc64777c37605e7ec57f3ea8cc76",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1641_2.png",
+      "kind": "agent",
+      "token": "1641",
+      "variant": "2",
+      "layer": "c3",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Phoenix Reffaella/image-c3.png",
+      "sha256": "c53e2ef08e5822ed13cd1b80dd8ed0afaada7bfdf4b9e5556c5ab6a37d39fd67",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_1641_3.png",
+      "kind": "agent",
+      "token": "1641",
+      "variant": "3",
+      "layer": "c6",
+      "dest": "organized-asset-dump/Krampus Compliance Authority/Phoenix Reffaella/image-c6.png",
+      "sha256": "7d1c5bb50c36250582507a35340f323e90e7f6e2723190fc0a868ef6d746f804",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_Bg_1.png",
+      "kind": "background",
+      "token": "Bg",
+      "variant": "1",
+      "layer": null,
+      "dest": "organized-asset-dump/_backgrounds/white_bg_v1.png",
+      "sha256": "68b4447804313aefaa807667cbddc4ec8b4412415a469da92a6e605e3b1ed51e",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_Bg_2.png",
+      "kind": "background",
+      "token": "Bg",
+      "variant": "2",
+      "layer": null,
+      "dest": "organized-asset-dump/_backgrounds/white_bg_v2.png",
+      "sha256": "a9838a63e26ca35bdf2ed45de5f9d1e4ac6f343c57b924b2e58c58011564029d",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_Bg_2_Blur.png",
+      "kind": "background",
+      "token": "Bg",
+      "variant": "2",
+      "layer": null,
+      "dest": "organized-asset-dump/_backgrounds/white_bg_v2_blur.png",
+      "sha256": "f505c955cd769243d0dd45908fc415d9572d13c3bbcd2e2ad11e62a7ae28af77",
+      "status": "skipped_identical"
+    },
+    {
+      "source": "asset-dump/Mindscape_Bg_3.png",
+      "kind": "background",
+      "token": "Bg",
+      "variant": "3",
+      "layer": null,
+      "dest": "organized-asset-dump/_backgrounds/white_bg_v3.png",
+      "sha256": "4f41a4ccf6e1faa7b43b744a1fc710e69b23bcf442fa294aa5f6613f1718491d",
+      "status": "skipped_identical"
+    }
+  ],
+  "unresolved_tokens": [],
+  "missing_assets": []
+}

@@ -1,0 +1,9 @@
+name = "“ CLARET FLINT ”"
+faction = "FLINT WORKSHOP"
+color = "#bf0830"
+alt = "#220004"
+gradient-top = "#c5072c"
+gradient-bottom = "#c5072c"
+backgroundVersion = 1
+uppercase = true
+enabled = true

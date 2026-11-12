@@ -69,7 +69,7 @@ Writing an NVIDIA profile requires administrator rights. The setting is stored p
 
 ## Library and first run
 
-The library is organized as `ZZZ Mindscape Cinema Wallpapers\<Faction>\<Agent>\`. Scanning is recursive and case-insensitive; `bin`, `obj`, `.git`, and `node_modules` are skipped. Each image-backed agent folder needs `image-c0.png` + `image-c3.png` + `overlay.jsonc`. Each folder also contains an `image-c6.png`, but this app does not use it. Placeholder folders (through Phoenix Reffaella, 61 released agents) exist with a basic `overlay.jsonc` and empty `color` fields for you to fill. Existing assignments are keyed by the agent folder name and are unchanged by the move. `overlay.shared.jsonc` remains at the library root and is found by upward search from each agent folder.
+The library is organized as `ZZZ Mindscape Cinema Wallpapers\<Faction>\<Agent>\`. Scanning is recursive and case-insensitive; `bin`, `obj`, `.git`, and `node_modules` are skipped. Each image-backed agent folder needs `image-c0.png` + `image-c3.png` + `overlay.toml`. Each folder also contains an `image-c6.png`, but this app does not use it. Placeholder folders (through Phoenix Reffaella, 61 released agents) exist with a basic `overlay.toml` and empty `color` fields for you to fill. Existing assignments are keyed by the agent folder name and are unchanged by the move. `overlay.shared.toml` remains at the library root and is found by upward search from each agent folder.
 
 On first run the app walks up to seven parents from its executable folder looking for `ZZZ Mindscape Cinema Wallpapers`, or a folder whose immediate children contain character pairs. The resolved path is saved.
 
@@ -83,7 +83,7 @@ The override is saved. **Browse...** and **Rescan** are also available in Settin
 
 ## Character text overlay
 
-Each character folder can contain `overlay.jsonc` (or `overlay.json`) beside `image-c0.png` and `image-c3.png`. It draws a name line flush to the bottom edge and a faction line flush to the top edge, both centered on the monitor. The top/bottom text is intentionally overscanned by 2 reference px (scaled by monitor height), so glyphs clip slightly into the top/bottom screen edges and no visible gap remains. Shared text layout lives in `overlay.shared.jsonc` (or `overlay.shared.json`) at the library root, searched upward from each character folder. It holds `nameFontSize`, `factionFontSize`, `fontFamily`, `letterGap`, `nameOffsetY`, and `factionOffsetY`; it is authoritative, so old per-character copies of those keys are ignored. If the shared file is missing, defaults are 72/40/Elephant/0/0/0. Per-character `overlay.jsonc` holds only character-specific keys: `name`, `faction`, `color`/`color-2`/`alt`/`alt-2`, the background-gradient keys `gradient-top`/`gradient-bottom` (alias `gradient-right`) or `gradient-top-left`/`gradient-bottom-left`/`gradient-top-right`/`gradient-bottom-right`, `alt-gradient-direction`, `backgroundStyle`, `uppercase`, `enabled`, `background`, `backgroundTint`, `backgroundTintWidth`, `backgroundVersion`, and `backgroundBlur`. Colors are `#AARRGGBB` or `#RRGGBB`. `nameOffsetY` and `factionOffsetY` are physical screen pixels (positive = down): the shared file currently uses 4 and -7, so the name moves down 4 px after overscan and the faction's final position is `-overscan + factionOffsetY` (about 7/8/9 px into the top edge at 1080/1440/2160). Text is uppercased by default; set `uppercase: false` to keep the configured casing. A single space is inserted automatically after `"` and before `"` when missing. Sizes and gaps are 1080p reference pixels and scale by monitor pixel height / 1080, independent of Windows DPI: 560 renders 560 px at 1080p, about 747 px at 1440p, and 1120 px at 4K. The valid size range is 8-65536 reference pixels. `letterGap: 0` makes adjacent letters touch while digits and punctuation keep normal advance spacing; negative values down to -1000 reference px tighten or overlap letters without changing digit/punctuation advances. Oversized text is rendered at the requested size and cropped to the monitor viewport (name bottom-anchored, faction top-anchored), never scaled down; only malformed values are rejected. At raster time the line is trimmed only on faint top/bottom AA rows below 64 alpha; the full horizontal width is kept, so text stays horizontally centered without a translucent gap.
+Each character folder can contain `overlay.toml` beside `image-c0.png` and `image-c3.png`. It draws a name line flush to the bottom edge and a faction line flush to the top edge, both centered on the monitor. The top/bottom text is intentionally overscanned by 2 reference px (scaled by monitor height), so glyphs clip slightly into the top/bottom screen edges and no visible gap remains. Shared text layout lives in `overlay.shared.toml` at the library root, searched upward from each character folder. It holds `nameFontSize`, `factionFontSize`, `fontFamily`, `letterGap`, `nameOffsetY`, and `factionOffsetY`; it is authoritative, so old per-character copies of those keys are ignored. If the shared file is missing, defaults are 72/40/Elephant/0/0/0. Per-character `overlay.toml` holds only character-specific keys: `name`, `faction`, `color`/`color-2`/`alt`/`alt-2`, the background-gradient keys `gradient-top`/`gradient-bottom` (alias `gradient-right`) or `gradient-top-left`/`gradient-bottom-left`/`gradient-top-right`/`gradient-bottom-right`, `alt-gradient-direction`, `backgroundStyle`, `uppercase`, `enabled`, `background`, `backgroundTint`, `backgroundTintWidth`, `backgroundVersion`, and `backgroundBlur`. The files are TOML: comments start with `#`, and hyphenated keys such as `gradient-top` are bare keys. Colors are `#AARRGGBB` or `#RRGGBB`. `nameOffsetY` and `factionOffsetY` are physical screen pixels (positive = down): the shared file currently uses 4 and -7, so the name moves down 4 px after overscan and the faction's final position is `-overscan + factionOffsetY` (about 7/8/9 px into the top edge at 1080/1440/2160). Text is uppercased by default; set `uppercase = false` to keep the configured casing. A single space is inserted automatically after `“` and before `”` when missing. Sizes and gaps are 1080p reference pixels and scale by monitor pixel height / 1080, independent of Windows DPI: 560 renders 560 px at 1080p, about 747 px at 1440p, and 1120 px at 4K. The valid size range is 8-65536 reference pixels. `letterGap = 0` makes adjacent letters touch while digits and punctuation keep normal advance spacing; negative values down to -1000 reference px tighten or overlap letters without changing digit/punctuation advances. Oversized text is rendered at the requested size and cropped to the monitor viewport (name bottom-anchored, faction top-anchored), never scaled down; only malformed values are rejected. At raster time the line is trimmed only on faint top/bottom AA rows below 64 alpha; the full horizontal width is kept, so text stays horizontally centered without a translucent gap.
 
 The shared file also accepts `scrollSpeed` (shared only; per-character copies are ignored), a number in 1080p reference pixels per second, default 60 and clamped to 0-600. With a positive value the top faction line scrolls right and the bottom name line scrolls left; repeats are separated by the configurable `scrollGap` blank space. `scrollGap` is also shared only, in 1080p reference pixels, default 600 and clamped to 0-4000, and scales by monitor pixel height / 1080. One phase is shared by every monitor and derived from absolute elapsed time, so 60 Hz and 144 Hz displays move identically with no drift. The speed is scaled by monitor pixel height / 1080, so every screen moves at the same visual rate regardless of resolution. In scroll mode the text gradient is anchored to the SCREEN — horizontal gradients run across the monitor width and diagonal gradients across width+height — so the gradient stays still while the glyphs slide through it. `scrollSpeed: 0` restores the static, centred text and keeps the gradient baked into each glyph. When scrolling, each line is rasterized at its FULL width so the entire name/faction passes by (no screen-width cropping). Lines that would exceed the 16384 px texture limit are scaled down to fit and a warning is logged. Static mode keeps the centred, viewport-cropped strip.
 
@@ -98,7 +98,7 @@ The shared file also accepts `scrollSpeed` (shared only; per-character copies ar
 
 **Background**
 
-The overlay still draws a static full-screen `#0d0d0d` background by default, replacing the image/reveal and keeping text on top. Outside the cursor circle it stays black/tinted; the circle cuts through and may reveal a per-character gradient or the old `backgrounds/mindscape_vN.png` texture. Left and right edges tint toward the character's `color`; `backgroundTint` sets the strength (default 0.115) and `backgroundTintWidth` sets the fraction of monitor width per side over which the tint fades inward (default 0.18, clamped 0-0.5). The furthest edge is the character color multiplied by `backgroundTint` over black, fading to `#0d0d0d` inward over `backgroundTintWidth`; for example Ellen's `#fc3576` at 0.115 is about `#1d060e`. `backgroundTint` is the edge-color intensity, not a no-op: `backgroundTint: 0` makes the edge fade to pure black instead of the character color.
+The overlay still draws a static full-screen `#0d0d0d` background by default, replacing the image/reveal and keeping text on top. Outside the cursor circle it stays black/tinted; the circle cuts through and may reveal a per-character gradient or the old `backgrounds/mindscape_vN.png` texture. Left and right edges tint toward the character's `color`; `backgroundTint` sets the strength (default 0.115) and `backgroundTintWidth` sets the fraction of monitor width per side over which the tint fades inward (default 0.18, clamped 0-0.5). The furthest edge is the character color multiplied by `backgroundTint` over black, fading to `#0d0d0d` inward over `backgroundTintWidth`; for example Ellen's `#fc3576` at 0.115 is about `#1d060e`. `backgroundTint` is the edge-color intensity, not a no-op: `backgroundTint = 0` makes the edge fade to pure black instead of the character color.
 
 - `gradient-top` / `gradient-bottom` (alias `gradient-right`): per-character background gradient inside the circle. By default it runs top-left (`gradient-top`) to bottom-right (`gradient-bottom`). If only one of the pair is set, both ends use that color.
 - If all four of `gradient-top-left`, `gradient-bottom-left`, `gradient-top-right`, and `gradient-bottom-right` exist, they are used as a bilinear 4-corner gradient instead.
@@ -154,22 +154,21 @@ Earlier versions saved originals to `%AppData%\ZenlessWallpaper\wallpaper-origin
 | Diagnostics | `%TEMP%\zenless-wallpaper-diagnostics.txt` |
 | Wallpaper map | `%TEMP%\zenless-wallpaper-map.txt` |
 
-Shared text-layout example (`overlay.shared.jsonc` at the library root):
+Shared text-layout example (`overlay.shared.toml` at the library root):
 
-```jsonc
-{
-  "nameFontSize": 330,
-  "factionFontSize": 485,
-  "fontFamily": "Elephant",
-  "letterGap": -7.5,
-  "nameOffsetY": 4,
-  "factionOffsetY": -7,
-  "scrollSpeed": 60,
-  "scrollGap": 600
-}
+```toml
+# Sizes/gaps are 1080p reference px; offsets are physical screen px (positive = down).
+nameFontSize = 330
+factionFontSize = 485
+fontFamily = "Elephant"
+letterGap = -7.5
+nameOffsetY = 4
+factionOffsetY = -7
+scrollSpeed = 60
+scrollGap = 600
 ```
 
-`overlay.shared.jsonc` (or `overlay.shared.json`) and each per-character `overlay.jsonc` (or `overlay.json`) are read-only at runtime: the app never rewrites, creates, or migrates them. Edits apply after Settings **Save & Apply** or tray **Reload**.
+`overlay.shared.toml` and each per-character `overlay.toml` are read-only at runtime: the app never rewrites, creates, or migrates them. Edits apply after Settings **Save & Apply** or tray **Reload**.
 
 Read-only diagnostics:
 

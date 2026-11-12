@@ -1,0 +1,10 @@
+name = "“ ALICE THYMEFIELD ”"
+faction = "SPOOK SHACK"
+color = "#f7d056"
+alt = "#341500"
+alt-2 = "#291a00"
+gradient-top = "#face74"
+gradient-bottom = "#fad569"
+backgroundVersion = 1
+uppercase = true
+enabled = true

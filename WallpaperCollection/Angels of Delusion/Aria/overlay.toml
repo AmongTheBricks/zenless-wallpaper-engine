@@ -1,0 +1,10 @@
+name = "“ ARIA ”"
+faction = "ANGELS OF DELUSION"
+color = "#fe6f95"
+alt = "#1f4d46"
+alt-2 = "#9d1326"
+gradient-top = "#2adcbc"
+gradient-bottom = "#fe678a"
+backgroundVersion = 1
+uppercase = true
+enabled = true

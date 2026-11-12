@@ -43,7 +43,7 @@ public sealed record CharacterEntry(
     /// <summary>True when image-c6.png exists in the folder.</summary>
     public bool HasC6Image { get; init; }
 
-    /// <summary>True when overlay.jsonc or overlay.json exists in the folder.</summary>
+    /// <summary>True when overlay.toml exists in the folder.</summary>
     public bool HasSidecar { get; init; }
 
     /// <summary>

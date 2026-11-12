@@ -1,0 +1,9 @@
+name = "“ ANBY DEMARA ”"
+faction = "GENTLE HOUSE"
+color = "#dcfa23"
+alt = "#1a5001"
+gradient-top = "#cbe000"
+gradient-bottom = "#bef11b"
+backgroundVersion = 3
+uppercase = true
+enabled = true

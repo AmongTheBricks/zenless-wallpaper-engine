@@ -15,9 +15,10 @@ from pathlib import Path
 import numpy as np
 
 from .alpha import opaque_alpha, reconstruct_alpha
+from .detail import DETAIL_SETTINGS, protect_detail
 from .errors import Sr6kConfigError, Sr6kJobError
 from .io_png import read_png_size, read_source, sha256_file, write_png_atomic
-from .resample import resolve_rgb, target_size
+from .resample import luma_srgb, resolve_rgb, target_size
 from .tta import TTA_ORIENTATIONS, tta_upscale
 from .types import JobPlan, ModelSpec
 from .verify import silhouette_metrics
@@ -33,12 +34,13 @@ class PipelineConfig:
     tta: bool = True
     coarse_filter: str = "HAMMING"
     alpha_radius: int = 6
-    alpha_eps: float = 1e-3
+    alpha_eps: float = 4e-3
     band_px: int = 3
     dither: bool = True
     seed: int = 0
     compress_level: int = 1
     polish: bool = False
+    detail_protect: bool = True
 
     def to_manifest_pipeline(self) -> dict:
         return {
@@ -46,11 +48,23 @@ class PipelineConfig:
             "target_height": int(self.target_height),
             "width_rule": "(src_w * target_h * 2 + src_h) // (2 * src_h)",
             "rgb_upscale": "one generative x4 pass per TTA orientation",
+            "detail_protect": {
+                **DETAIL_SETTINGS,
+                "enabled": bool(self.detail_protect),
+            },
             "final_resize": "exact area (box) overlap in linear light",
-            "alpha": (
-                "coarse Pillow F resize + guided-filter band refine; "
-                "never through the model, never linearised"
-            ),
+            "alpha": {
+                "method": (
+                    "coarse Pillow F resize + guided-filter band refine; "
+                    "never through the model, never linearised"
+                ),
+                "guide": "rec709-luma-srgb-final",
+                "guide_fallback": "self-guided only when luma is unavailable",
+                "coarse_filter": str(self.coarse_filter),
+                "radius": int(self.alpha_radius),
+                "eps": float(self.alpha_eps),
+                "band_px": int(self.band_px),
+            },
             "tta": bool(self.tta),
             "tta_orientations": list(TTA_ORIENTATIONS) if self.tta else ["id"],
             "tile": int(self.tile),
@@ -127,6 +141,15 @@ def plan_jobs(
                 )
             src_w, src_h = read_png_size(src)
             tgt_w, tgt_h = target_size(src_w, src_h, target_height)
+            if 4 * src_h < target_height or 4 * src_w < tgt_w:
+                raise Sr6kConfigError(
+                    f"target {tgt_w}x{tgt_h} exceeds native x4 upscale of "
+                    f"{src_w}x{src_h} ({4 * src_w}x{4 * src_h}) for {src}",
+                    hints=[
+                        f"lower --target-height below {4 * src_h}",
+                        "the generative pass always runs at native x4",
+                    ],
+                )
             est_evals = 8 if cfg.tta else 1
             for model in models:
                 out = out_root / character / layer / f"{model.name}.png"
@@ -202,7 +225,7 @@ def estimate_resources(job: JobPlan) -> dict:
     tgt_w, tgt_h = job.target_size
     mp_src = (src_w * src_h) / 1e6
     mp_out = (tgt_w * tgt_h) / 1e6
-    seconds = (0.45 * mp_src + 0.05) * job.est_evals + 0.20 * mp_out + 0.4
+    seconds = (16.0 * mp_src + 0.5) * job.est_evals + 0.20 * mp_out + 0.4
     peak_mb = (
         mp_out * 3 * 4 * 3  # rgb + x4 TTA accumulator (rough)
         + mp_out * 4 * 8  # float64 alpha/guided temporaries
@@ -264,6 +287,20 @@ def run_job(
             f"x{scale} of source {src.size[0]}x{src.size[1]}"
         )
 
+    detail_settings = {**DETAIL_SETTINGS, "enabled": bool(cfg.detail_protect)}
+    detail_mask_fraction = 0.0
+    blur_ratio: float | None = None
+    detail_extra: dict = {}
+    if cfg.detail_protect:
+        model_rgb, detail_stats = protect_detail(model_rgb, src.rgb)
+        detail_settings = detail_stats["settings"]
+        detail_mask_fraction = float(detail_stats["detail_mask_fraction"])
+        blur_ratio = float(detail_stats["blur_ratio"])
+        detail_extra = {
+            "mask_mean": float(detail_stats["mask_mean"]),
+            "p95_variance": float(detail_stats["p95_variance"]),
+        }
+
     rgb = resolve_rgb(model_rgb, out_w, out_h)
     if rgb.shape != (out_h, out_w, 3):
         raise Sr6kJobError(
@@ -282,9 +319,11 @@ def run_job(
             "refined_pixels": 0,
             "exterior_max": 0.0,
             "interior_min": 1.0,
+            "guide": "skipped",
             "skipped": "fully_opaque",
         }
     else:
+        guide_luma = luma_srgb(rgb).astype(np.float32)
         alpha, band, alpha_meta = reconstruct_alpha(
             src.alpha,
             out_w,
@@ -294,6 +333,7 @@ def run_job(
             eps=cfg.alpha_eps,
             band_px=cfg.band_px,
             guide=guide_flag,
+            guide_luma=guide_luma,
         )
 
     alpha_u8 = np.clip(np.rint(alpha * 255.0), 0, 255).astype(np.uint8)
@@ -336,6 +376,10 @@ def run_job(
         "bytes": int(os.path.getsize(job.out_path)),
         "metrics": metrics,
         "alpha_meta": alpha_meta,
+        "detail_protect": detail_settings,
+        "detail_mask_fraction": detail_mask_fraction,
+        "blur_ratio": blur_ratio,
+        "detail_extra": detail_extra,
         "error": None,
     }
     return entry

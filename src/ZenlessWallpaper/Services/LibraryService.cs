@@ -39,7 +39,7 @@ internal sealed class LibraryService
 
     /// <summary>
     /// Recursively finds character folders containing both image-c0.png and
-    /// image-c3.png, or an overlay.jsonc/overlay.json sidecar. Folders with
+    /// image-c3.png, or an overlay.toml sidecar. Folders with
     /// only an overlay sidecar still qualify, but report no images.
     /// </summary>
     public IReadOnlyList<CharacterEntry> Scan(string? root)
@@ -407,8 +407,7 @@ internal sealed class LibraryService
     {
         try
         {
-            return File.Exists(Path.Combine(directory, CharacterOverlayConfig.SidecarJsoncName))
-                || File.Exists(Path.Combine(directory, CharacterOverlayConfig.SidecarJsonName));
+            return File.Exists(Path.Combine(directory, CharacterOverlayConfig.SidecarTomlName));
         }
         catch (Exception exception) when (
             exception is UnauthorizedAccessException

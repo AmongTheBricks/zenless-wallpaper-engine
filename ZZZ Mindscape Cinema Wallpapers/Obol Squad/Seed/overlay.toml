@@ -1,0 +1,9 @@
+name = "“ SEED ”"
+faction = "OBOL SQUAD"
+color = "#f3c728"
+alt = "#3b2403"
+gradient-top = "#f6c02b"
+gradient-bottom = "#face27"
+backgroundVersion = 1
+uppercase = true
+enabled = true

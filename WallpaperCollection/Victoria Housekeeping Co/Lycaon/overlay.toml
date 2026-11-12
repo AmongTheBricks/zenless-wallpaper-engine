@@ -1,0 +1,9 @@
+name = "“ VON LYCAON ”"
+faction = "VICTORIA HOUSEKEEPING CO."
+color = "#a7acc7"
+alt = "#1b2c51"
+gradient-top = "#a8c4d7"
+gradient-bottom = "#96aad6"
+backgroundVersion = 2
+uppercase = true
+enabled = true

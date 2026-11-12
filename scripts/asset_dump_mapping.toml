@@ -1,0 +1,303 @@
+# scripts/asset_dump_mapping.toml
+# Maps ZZZ Mindscape dump tokens to the wallpaper library layout used by
+# scripts/parse_asset_dump.py: a token becomes <Faction>/<Character>/ with the
+# image-c0.png, image-c3.png and image-c6.png layers, while "Bg" plates are
+# normalized into a flat <output>/_backgrounds/ folder. Add new agents under
+# [characters.<token>] with a faction and character name.
+
+version = 1
+
+# Output filename; {layer} is replaced by the variant layer below.
+output_filename = "image-{layer}.png"
+
+# Glob patterns matched against dump filenames. Matches are never copied
+# and are always reported with status "ignored" and a reason.
+# Empty: every dump PNG is now consumed as an agent layer or a background.
+ignore = []
+
+[variants]
+# Dump filename variant suffix -> output layer suffix.
+1 = "c0"
+2 = "c3"
+3 = "c6"
+
+# Background plates. Dump files whose stem contains a "Bg" segment are
+# normalized into a flat <output>/<folder>/ directory instead of a
+# faction/character directory.
+[backgrounds]
+folder = "_backgrounds"
+# Templates. Placeholders: {variant} {owner} {character} {character_slug}
+global_filename = "white_bg_v{variant}{suffix}.png"
+owned_filename = "{character_slug}_bg_v{variant}{suffix}.png"
+
+# Non-numeric trailing segments (e.g. _Blur) -> filename suffix.
+[backgrounds.variant_suffixes]
+Blur = "_blur"
+
+# ---- Airspace Patrol Department ----
+[characters.1591]
+faction = "Airspace Patrol Department"
+character = "Sigrid de L'Azur"
+
+# ---- Angels of Delusion ----
+[characters.1491]
+faction = "Angels of Delusion"
+character = "Sunna"
+
+[characters.1501]
+faction = "Angels of Delusion"
+character = "Aria"
+
+[characters.1511]
+faction = "Angels of Delusion"
+character = "Nangong Yu"
+
+# ---- Belobog Heavy Industries ----
+[characters.1101]
+faction = "Belobog Heavy Industries"
+character = "Koleda"
+
+[characters.1111]
+faction = "Belobog Heavy Industries"
+character = "Anton"
+
+[characters.1121]
+faction = "Belobog Heavy Industries"
+character = "Ben"
+
+[characters.1181]
+faction = "Belobog Heavy Industries"
+character = "Grace"
+
+# ---- Covenant of Dayat ----
+[characters.1581]
+faction = "Covenant of Dayat"
+character = "Remielle Dan"
+
+# ---- Criminal Investigation Special Response Team ----
+[characters.1241]
+faction = "Criminal Investigation Special Response Team"
+character = "Zhu Yuan"
+
+[characters.1251]
+faction = "Criminal Investigation Special Response Team"
+character = "Qingyi"
+
+[characters.1261]
+faction = "Criminal Investigation Special Response Team"
+character = "Jane Doe"
+
+[characters.1271]
+faction = "Criminal Investigation Special Response Team"
+character = "Seth Lowell"
+
+# ---- Cunning Hares ----
+[characters.1011]
+faction = "Cunning Hares"
+character = "Anby"
+
+[characters.1021]
+faction = "Cunning Hares"
+character = "Nekomata"
+
+[characters.1031]
+faction = "Cunning Hares"
+character = "Nicole"
+
+[characters.1081]
+faction = "Cunning Hares"
+character = "Billy"
+
+[characters.1531]
+faction = "Cunning Hares"
+character = "Starlight - Billy Kid"
+
+# ---- External Strategy Department ----
+[characters.1561]
+faction = "External Strategy Department"
+character = "Velina Airgid"
+
+[characters.1571]
+faction = "External Strategy Department"
+character = "Norma Hollowell"
+
+# ---- Flint Workshop ----
+[characters.1611]
+faction = "Flint Workshop"
+character = "Claret Flint"
+
+[characters.1621]
+faction = "Flint Workshop"
+character = "Roxy Ifrita Pryce"
+
+# ---- Hollow Special Operations Section 6 ----
+[characters.1091]
+faction = "Hollow Special Operations Section 6"
+character = "Hoshimi Miyabi"
+
+[characters.1131]
+faction = "Hollow Special Operations Section 6"
+character = "Soukaku"
+
+[characters.1201]
+faction = "Hollow Special Operations Section 6"
+character = "Asaba Harumasa"
+
+[characters.1221]
+faction = "Hollow Special Operations Section 6"
+character = "Tsukishiro Yanagi"
+
+# ---- Krampus Compliance Authority ----
+[characters.1341]
+faction = "Krampus Compliance Authority"
+character = "Zhao"
+
+[characters.1471]
+faction = "Krampus Compliance Authority"
+character = "Banyue"
+
+[characters.1481]
+faction = "Krampus Compliance Authority"
+character = "Dialyn"
+
+[characters.1541]
+faction = "Krampus Compliance Authority"
+character = "Promeia"
+
+[characters.1641]
+faction = "Krampus Compliance Authority"
+character = "Phoenix Reffaella"
+
+# ---- Metropolitan Order Division ----
+[characters.1521]
+faction = "Metropolitan Order Division"
+character = "Cissia"
+
+# ---- Mockingbird ----
+[characters.1291]
+faction = "Mockingbird"
+character = "Hugo Vlad"
+
+[characters.1331]
+faction = "Mockingbird"
+character = "Vivian Banshee"
+
+# ---- Obol Squad ----
+[characters.1041]
+faction = "Obol Squad"
+character = "Soldier 11"
+
+[characters.1301]
+faction = "Obol Squad"
+character = "Orphie Magnusson & Magus"
+
+[characters.1361]
+faction = "Obol Squad"
+character = "Trigger"
+
+[characters.1381]
+faction = "Obol Squad"
+character = "Soldier 0 - Anby"
+
+[characters.1461]
+faction = "Obol Squad"
+character = "Seed"
+
+# ---- Phaethon ----
+# The two Pyrois sets are separate agents: Wise (male) and Belle (female).
+[characters.1551_Male]
+faction = "Phaethon"
+character = "Pyrois-Wise"
+
+[characters.1551_Female]
+faction = "Phaethon"
+character = "Pyrois-Belle"
+
+# ---- Sons of Calydon ----
+[characters.1071]
+faction = "Sons of Calydon"
+character = "Caesar King"
+
+[characters.1151]
+faction = "Sons of Calydon"
+character = "Lucy"
+
+[characters.1161]
+faction = "Sons of Calydon"
+character = "Lighter"
+
+[characters.1171]
+faction = "Sons of Calydon"
+character = "Burnice White"
+
+[characters.1281]
+faction = "Sons of Calydon"
+character = "Piper"
+
+[characters.1351]
+faction = "Sons of Calydon"
+character = "Pulchra Fellini"
+
+# ---- Spook Shack ----
+[characters.1051]
+faction = "Spook Shack"
+character = "Yidhari Murphy"
+
+[characters.1401]
+faction = "Spook Shack"
+character = "Alice Thymefield"
+
+[characters.1411]
+faction = "Spook Shack"
+character = "Ukinami Yuzuha"
+
+[characters.1441]
+faction = "Spook Shack"
+character = "Komano Manato"
+
+[characters.1451]
+faction = "Spook Shack"
+character = "Lucia Elowen"
+
+# ---- Stars of Lyra ----
+[characters.1311]
+faction = "Stars of Lyra"
+character = "Astra Yao"
+
+[characters.1321]
+faction = "Stars of Lyra"
+character = "Evelyn Chevalier"
+
+# ---- Victoria Housekeeping Co ----
+[characters.1061]
+faction = "Victoria Housekeeping Co"
+character = "Corin"
+
+[characters.1141]
+faction = "Victoria Housekeeping Co"
+character = "Lycaon"
+
+[characters.1191]
+faction = "Victoria Housekeeping Co"
+character = "Ellen"
+
+[characters.1211]
+faction = "Victoria Housekeeping Co"
+character = "Rina"
+
+# ---- Yunkui Summit ----
+[characters.1371]
+faction = "Yunkui Summit"
+character = "Yixuan"
+
+[characters.1391]
+faction = "Yunkui Summit"
+character = "Ju Fufu"
+
+[characters.1421]
+faction = "Yunkui Summit"
+character = "Pan Yinhu"
+
+[characters.1431]
+faction = "Yunkui Summit"
+character = "Ye Shunguang"

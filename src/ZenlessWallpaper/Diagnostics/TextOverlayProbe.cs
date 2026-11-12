@@ -74,7 +74,7 @@ internal static class TextOverlayProbe
                     hadIssue = true;
                     report.AppendLine(
                         configWarning is null
-                            ? "Warning: no overlay.jsonc/overlay.json; using defaults."
+                            ? "Warning: no overlay.toml; using defaults."
                             : $"Warning: {configWarning}");
                 }
                 else if (!string.IsNullOrWhiteSpace(configWarning))

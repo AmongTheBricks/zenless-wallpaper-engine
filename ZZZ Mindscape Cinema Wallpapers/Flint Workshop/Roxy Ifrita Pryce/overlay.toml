@@ -1,0 +1,9 @@
+name = "“ ROXY IFRITA PRYCE ”"
+faction = "FLINT WORKSHOP"
+color = "#c71039"
+alt = "#31000d"
+gradient-top = "#c71035"
+gradient-bottom = "#c7102d"
+backgroundVersion = 1
+uppercase = true
+enabled = true

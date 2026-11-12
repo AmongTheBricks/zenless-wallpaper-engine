@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import sys
@@ -63,17 +64,30 @@ def build_parser() -> argparse.ArgumentParser:
     parser.set_defaults(tta=True)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-sheets", action="store_true")
-    parser.add_argument("--probe", action="store_true")
-    parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--sheet-height", type=int, default=480)
+    parser.add_argument("--crops", dest="crops", action="store_true")
+    parser.add_argument("--no-crops", dest="crops", action="store_false")
+    parser.set_defaults(crops=True)
+    parser.add_argument("--crop-size", type=int, default=1024)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--sheets-only", action="store_true")
+    modes.add_argument("--dry-run", action="store_true")
+    modes.add_argument("--probe", action="store_true")
+    modes.add_argument("--verify-only", action="store_true")
     parser.add_argument("--metrics", choices=("none", "reference"), default="none")
     parser.add_argument(
         "--coarse-filter", choices=("HAMMING", "LANCZOS"), default="HAMMING"
     )
     parser.add_argument("--alpha-radius", type=int, default=6)
-    parser.add_argument("--alpha-eps", type=float, default=1e-3)
+    parser.add_argument("--alpha-eps", type=float, default=4e-3)
     parser.add_argument("--band-px", type=int, default=3)
+    parser.add_argument(
+        "--detail-protect",
+        choices=("on", "off"),
+        default="on",
+        help="blend model output toward interpolation in intentionally soft areas",
+    )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--ncnn-exe", default=None)
     parser.add_argument("--device", default=None)
@@ -94,6 +108,36 @@ def _print_error(exc: Sr6kError) -> None:
 
 def _models_dir() -> Path:
     return _MODELS_DIR
+
+
+def _requested_models(args) -> tuple[list[str], list[str]]:
+    """Default models plus any discovered anime x4 weight (comparison run)."""
+    explicit = _split(args.models)
+    notes: list[str] = []
+    if explicit:
+        return explicit, notes
+    requested = list(DEFAULT_MODELS)
+    try:
+        from .upscaler import discover_models
+
+        discovered = discover_models(_models_dir())
+    except Exception:
+        discovered = []
+    for spec in discovered:
+        name = spec.name
+        if (
+            "anime" in name.lower()
+            and int(getattr(spec, "scale", 0) or 0) == 4
+            and name not in requested
+        ):
+            requested.append(name)
+            notes.append(f"added discovered anime x4 model {name}")
+    if len(requested) == 1:
+        notes.append(
+            "only one x4 weight discovered; running a single model "
+            f"({requested[0]})"
+        )
+    return requested, notes
 
 
 def _assert_output_not_protected(output_root: Path, source_root: Path) -> None:
@@ -228,15 +272,23 @@ def _plan_lines(jobs, cfg: PipelineConfig) -> None:
 
 def _do_probe(args) -> int:
     from .envprobe import probe, require_backend
+    from .upscaler import resolve_models
 
     report = probe(models_dir=str(_models_dir()), ncnn_exe=args.ncnn_exe)
     for line in report.summary_lines():
         print(line)
     try:
+        requested, notes = _requested_models(args)
+        for note in notes:
+            print(f"note: {note}")
+        if _split(args.models):
+            resolve_models(requested, _models_dir())
         backend = require_backend(report)
         print(f"backend choice    : {backend}")
     except Sr6kEnvError as exc:
-        print(f"backend choice    : unavailable ({exc.message})")
+        print("backend choice    : unavailable")
+        _print_error(exc)
+        return 3
     return 0
 
 
@@ -245,8 +297,10 @@ def _do_dry_run(args, cfg: PipelineConfig) -> int:
 
     characters = _split(args.characters)
     layers = _split(args.layers)
-    requested = _split(args.models) or list(DEFAULT_MODELS)
+    requested, notes = _requested_models(args)
     specs = resolve_models(requested, _models_dir())
+    for note in notes:
+        print(f"note: {note}")
     output_root = Path(args.output)
     jobs = plan_jobs(
         characters=characters,
@@ -307,6 +361,242 @@ def _do_verify_only(args) -> int:
     for problem in problems:
         print(f"  problem: {problem}")
     return 0 if not problems else 1
+
+
+def _rel_path(output_root: Path, path: str | Path | None) -> str | None:
+    if path is None:
+        return None
+    text = str(path)
+    if not text:
+        return None
+    return os.path.relpath(text, str(output_root)).replace(os.sep, "/")
+
+
+def _scoring_planes(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
+    """Alpha + Rec.709 luma (8-bit) of a rendered output, for crop scoring."""
+    from PIL import Image
+
+    with Image.open(path) as im:
+        rgba = np.asarray(im.convert("RGBA"), dtype=np.uint8)
+    alpha_u8 = np.ascontiguousarray(rgba[:, :, 3])
+    luma = rgba[:, :, 0].astype(np.float32) * np.float32(0.2126)
+    luma += rgba[:, :, 1].astype(np.float32) * np.float32(0.7152)
+    luma += rgba[:, :, 2].astype(np.float32) * np.float32(0.0722)
+    luma_u8 = np.clip(np.rint(luma), 0, 255).astype(np.uint8)
+    return alpha_u8, np.ascontiguousarray(luma_u8)
+
+
+def _make_compare(
+    output_root: Path,
+    character: str,
+    layer: str,
+    source_path: Path,
+    outputs: list[tuple[str, str]],
+    *,
+    sheet_height: int,
+    crop_size: int,
+    want_sheet: bool,
+    want_crops: bool,
+) -> tuple[dict, list[str]]:
+    """Build the ``compare`` manifest block for one (character, layer).
+
+    Failures are collected in ``problems`` and never raised.  Crop windows are
+    scored against the first rendered output so they describe the actual final
+    pixels (6K), then sliced at native resolution from every input; the source
+    slice is clamped to its own bounds.
+    """
+    from .sheets import make_contact_sheet, pick_regions, write_crops
+
+    problems: list[str] = []
+    compare: dict = {
+        "index": None,
+        "sheet_height": int(sheet_height),
+        "crops": [],
+        "crop_size": int(crop_size),
+    }
+
+    if want_sheet:
+        sheet_path, sheet_problems = make_contact_sheet(
+            output_root,
+            character,
+            layer,
+            str(source_path),
+            outputs,
+            height=int(sheet_height),
+        )
+        problems.extend(sheet_problems)
+        compare["index"] = _rel_path(output_root, sheet_path)
+        if sheet_path:
+            print(f"sheet: {sheet_path}")
+        for problem in sheet_problems:
+            print(f"  warning: {problem}")
+
+    if not want_crops:
+        return compare, problems
+
+    regions: list[dict] = []
+    written: list[str] = []
+    if not outputs:
+        problems.append(
+            f"no output files available for {character}/{layer}; crops skipped"
+        )
+    else:
+        try:
+            alpha_u8, luma_u8 = _scoring_planes(outputs[0][1])
+            regions = pick_regions(alpha_u8, luma_u8, int(crop_size))
+        except Exception as exc:
+            problems.append(
+                f"crop region selection failed for {character}/{layer}: {exc}"
+            )
+        if regions:
+            try:
+                written, crop_problems = write_crops(
+                    output_root,
+                    character,
+                    layer,
+                    str(source_path),
+                    outputs,
+                    regions,
+                    int(crop_size),
+                )
+                problems.extend(crop_problems)
+            except Exception as exc:
+                problems.append(
+                    f"crop generation failed for {character}/{layer}: {exc}"
+                )
+
+    if regions:
+        crops_meta: list[dict] = []
+        for region in regions:
+            match = next(
+                (
+                    path
+                    for path in written
+                    if f"__{region['name']}__" in os.path.basename(path)
+                ),
+                None,
+            )
+            crops_meta.append(
+                {
+                    "name": region["name"],
+                    "x": int(region["x"]),
+                    "y": int(region["y"]),
+                    "size": int(region["size"]),
+                    "path": _rel_path(output_root, match),
+                }
+            )
+        compare["crops"] = crops_meta
+
+    region_text = (
+        " ".join(f"{r['name']}@{r['x']},{r['y']}" for r in regions) or "none"
+    )
+    print(
+        f"crops: {character}/{layer} -> {len(written)} files, "
+        f"regions={region_text}"
+    )
+    return compare, problems
+
+
+def _do_sheets_only(args) -> int:
+    """Regenerate index sheets + crops from existing outputs (no backend)."""
+    output_root = Path(args.output)
+    if not output_root.is_dir():
+        raise Sr6kConfigError(
+            f"output root does not exist: {output_root}",
+            hints=["run the pipeline first, or point --output at an existing run"],
+        )
+    manifest_path = output_root / "manifest.json"
+    manifest = load_manifest(manifest_path)
+    if manifest is None:
+        raise Sr6kConfigError(
+            f"no readable manifest at {manifest_path}",
+            hints=["run the pipeline first, or point --output at an existing run"],
+        )
+    layers = manifest.get("layers") or []
+    if not layers:
+        raise Sr6kConfigError(
+            f"manifest has no layer entries: {manifest_path}",
+            hints=["run the pipeline first"],
+        )
+
+    source_paths = {
+        (entry.get("character"), entry.get("layer")): entry.get("path")
+        for entry in manifest.get("sources", [])
+    }
+    grouped: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    entries_by_key: dict[tuple[str, str], list[dict]] = {}
+    problems: list[str] = []
+
+    for entry in layers:
+        if entry.get("error"):
+            continue
+        key = (str(entry.get("character")), str(entry.get("layer")))
+        rel = entry.get("path")
+        if not rel:
+            problems.append(f"layer entry without an output path: {key[0]}/{key[1]}")
+            continue
+        entries_by_key.setdefault(key, []).append(entry)
+        out_path = output_root / str(rel)
+        if not out_path.is_file():
+            problems.append(
+                f"missing output for {key[0]}/{key[1]}/{entry.get('model')}: "
+                f"{out_path}"
+            )
+            continue
+        grouped.setdefault(key, []).append((str(entry.get("model")), str(out_path)))
+
+    for (character, layer), outputs in grouped.items():
+        candidates: list[Path] = []
+        src_rel = source_paths.get((character, layer))
+        if src_rel:
+            candidates.append(output_root / str(src_rel))
+        recorded = entries_by_key[(character, layer)][0].get("source")
+        if recorded:
+            candidates.append(Path(str(recorded)))
+        source_path = next((c for c in candidates if c.is_file()), None)
+        if source_path is None:
+            problems.append(
+                f"missing source for {character}/{layer}; sheet/crops skipped"
+            )
+            compare = {
+                "index": None,
+                "sheet_height": int(args.sheet_height),
+                "crops": [],
+                "crop_size": int(args.crop_size),
+            }
+        else:
+            compare, compare_problems = _make_compare(
+                output_root,
+                character,
+                layer,
+                source_path,
+                outputs,
+                sheet_height=int(args.sheet_height),
+                crop_size=int(args.crop_size),
+                want_sheet=True,
+                want_crops=bool(args.crops),
+            )
+            problems.extend(compare_problems)
+        for layer_entry in entries_by_key[(character, layer)]:
+            layer_entry["compare"] = compare
+
+    verification = manifest.setdefault("verification", {})
+    merged = list(verification.get("problems") or [])
+    for problem in problems:
+        if problem not in merged:
+            merged.append(problem)
+    verification["problems"] = merged
+    verification["ok"] = bool(manifest.get("layers")) and not merged
+    verification.setdefault("widths", {})
+    write_manifest_atomic(manifest_path, manifest)
+
+    for problem in problems:
+        print(f"  problem: {problem}")
+    print(
+        f"sheets-only: {len(grouped)} layer group(s), {len(problems)} problem(s), "
+        f"output={output_root}"
+    )
+    return 0
 
 
 def _reference_metrics(entry: dict, output_root: Path, src_rgb) -> None:
@@ -378,12 +668,11 @@ def _verification(args, jobs, manifest: dict, output_root: Path) -> dict:
 def _run_real(args, cfg: PipelineConfig) -> int:
     from .envprobe import probe, require_backend
     from .io_png import copy_source
-    from .sheets import make_contact_sheet
     from .upscaler import make_backend, resolve_models
 
     characters = _split(args.characters)
     layers = _split(args.layers)
-    requested = _split(args.models) or list(DEFAULT_MODELS)
+    requested, notes = _requested_models(args)
     output_root = Path(args.output)
     source_root = Path(args.source_root)
     _assert_output_not_protected(output_root, source_root)
@@ -392,6 +681,9 @@ def _run_real(args, cfg: PipelineConfig) -> int:
     for line in report.summary_lines():
         print(line)
     require_backend(report)
+
+    for note in notes:
+        print(f"note: {note}")
 
     specs = resolve_models(requested, _models_dir())
     missing = [s for s in specs if not s.weights or not Path(s.weights).is_file()]
@@ -479,7 +771,7 @@ def _run_real(args, cfg: PipelineConfig) -> int:
         total = len(jobs)
         job_error_messages: list[str] = []
         for index, job in enumerate(jobs, start=1):
-            out_abs = output_root / job.out_path
+            out_abs = Path(job.out_path)
             prior = prior_entries.get((job.character, job.layer, job.model))
             if not args.force and prior and not prior.get("error"):
                 if existing_output_valid(
@@ -536,6 +828,8 @@ def _run_real(args, cfg: PipelineConfig) -> int:
                     f"evals={entry['evals']} {entry['seconds']:.1f}s "
                     f"sha256={entry['sha256'][:16]}"
                 )
+            except Sr6kConfigError:
+                raise
             except Sr6kError as exc:
                 job_errors += 1
                 job_error_messages.append(exc.render())
@@ -565,7 +859,13 @@ def _run_real(args, cfg: PipelineConfig) -> int:
                 continue
 
             _refresh_models(manifest)
-            manifest["wall_seconds"] = round(time.perf_counter() - wall_start, 3)
+            manifest["wall_seconds"] = round(
+                max(
+                    float(manifest.get("wall_seconds") or 0.0),
+                    time.perf_counter() - wall_start,
+                ),
+                3,
+            )
             write_manifest_atomic(output_root / "manifest.json", manifest)
             append_run_log(
                 output_root / "run.log",
@@ -573,38 +873,70 @@ def _run_real(args, cfg: PipelineConfig) -> int:
                 f"{entry['seconds']:.1f}s {entry['sha256']}",
             )
 
-        if not args.no_sheets:
+        if not args.no_sheets or args.crops:
             grouped: dict[tuple[str, str], list[tuple[str, str]]] = {}
             for job in jobs:
                 entry = prior_entries.get((job.character, job.layer, job.model))
                 if not entry or entry.get("error"):
                     continue
                 grouped.setdefault((job.character, job.layer), []).append(
-                    (job.model, str(output_root / job.out_path))
+                    (job.model, job.out_path)
                 )
             for (character, layer), outputs in grouped.items():
                 src = Path(args.source_root) / args.family / character / (
                     f"image-{layer}.png"
                 )
-                sheet_path, problems = make_contact_sheet(
+                compare, compare_problems = _make_compare(
                     output_root,
                     character,
                     layer,
-                    str(src),
+                    src,
                     outputs,
+                    sheet_height=int(args.sheet_height),
+                    crop_size=int(args.crop_size),
+                    want_sheet=not args.no_sheets,
+                    want_crops=bool(args.crops),
                 )
-                run_problems.extend(problems)
-                if sheet_path:
-                    print(f"sheet: {sheet_path}")
-                for problem in problems:
+                run_problems.extend(compare_problems)
+                for problem in compare_problems:
                     print(f"  warning: {problem}")
+                for layer_entry in manifest.get("layers", []):
+                    if (
+                        layer_entry.get("character") == character
+                        and layer_entry.get("layer") == layer
+                        and not layer_entry.get("error")
+                    ):
+                        layer_entry["compare"] = compare
 
-        manifest["wall_seconds"] = round(time.perf_counter() - wall_start, 3)
+        manifest["wall_seconds"] = round(
+            max(
+                float(manifest.get("wall_seconds") or 0.0),
+                sum(
+                    float(entry.get("seconds") or 0.0)
+                    for entry in manifest.get("layers", [])
+                    if not entry.get("error")
+                ),
+                time.perf_counter() - wall_start,
+            ),
+            3,
+        )
         _refresh_models(manifest)
         manifest["verification"] = _verification(
             args, jobs, manifest, output_root
         )
-        manifest["generated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        if run_problems:
+            verification = manifest["verification"]
+            problems = list(verification.get("problems") or [])
+            for problem in run_problems:
+                if problem not in problems:
+                    problems.append(problem)
+            verification["problems"] = problems
+            verification["ok"] = False
+        manifest["generated_at"] = (
+            datetime.datetime.now(datetime.timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+        )
         write_manifest_atomic(output_root / "manifest.json", manifest)
 
         verification = manifest["verification"]
@@ -628,6 +960,8 @@ def _run_real(args, cfg: PipelineConfig) -> int:
 
 
 def _run(args) -> int:
+    if args.sheets_only:
+        return _do_sheets_only(args)
     cfg = PipelineConfig(
         target_height=int(args.target_height),
         tile=int(args.tile),
@@ -641,6 +975,7 @@ def _run(args) -> int:
         seed=int(args.seed),
         compress_level=1,
         polish=False,
+        detail_protect=(str(args.detail_protect) == "on"),
     )
     if args.probe:
         return _do_probe(args)

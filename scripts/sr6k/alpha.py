@@ -128,10 +128,16 @@ def reconstruct_alpha(
     eps: float = 1e-3,
     band_px: int = 3,
     guide: bool = True,
+    guide_luma: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
     """Coarse -> band -> guided refine -> blend -> clamp -> reassert.
 
-    Returns ``(alpha, band, meta)``.  Alpha stays in display space throughout.
+    ``guide_luma`` is the display-referred (sRGB encoded, never linearised)
+    Rec.709 luma of the final resolved RGB, at ``out_w x out_h``.  When it is
+    ``None`` the filter falls back to self-guidance by the coarse alpha.  Alpha
+    itself stays in display space throughout.
+
+    Returns ``(alpha, band, meta)``.
     """
     key = _check_filter(coarse_filter)
     coarse = coarse_alpha(src_alpha, out_w, out_h, coarse_filter=key)
@@ -139,7 +145,9 @@ def reconstruct_alpha(
     band_pixels = int(np.count_nonzero(band))
 
     refined_pixels = 0
+    guide_mode = "disabled"
     if band_pixels == 0:
+        guide_mode = "no-band"
         blended = coarse
     elif not guide:
         blended = coarse
@@ -153,7 +161,20 @@ def reconstruct_alpha(
         x1 = min(w, int(xs.max()) + pad + 1)
         del ys, xs
         crop = np.ascontiguousarray(coarse[y0:y1, x0:x1])
-        refined_crop = guided_filter(crop, crop, radius=radius, eps=eps)
+        if guide_luma is not None:
+            gl = np.asarray(guide_luma, dtype=np.float32)
+            if gl.shape != (out_h, out_w):
+                raise Sr6kJobError(
+                    f"guide_luma shape {gl.shape} != {(out_h, out_w)}"
+                )
+            if not np.all(np.isfinite(gl)):
+                raise Sr6kJobError("guide_luma contains non-finite values")
+            guide_crop = np.ascontiguousarray(gl[y0:y1, x0:x1])
+            refined_crop = guided_filter(guide_crop, crop, radius=radius, eps=eps)
+            guide_mode = "rec709-luma-srgb-final"
+        else:
+            refined_crop = guided_filter(crop, crop, radius=radius, eps=eps)
+            guide_mode = "self"
         blended = np.array(coarse, dtype=np.float32, copy=True)
         sub_band = band[y0:y1, x0:x1]
         sub = blended[y0:y1, x0:x1]
@@ -181,5 +202,6 @@ def reconstruct_alpha(
         "refined_pixels": int(refined_pixels),
         "exterior_max": exterior_max,
         "interior_min": interior_min,
+        "guide": guide_mode,
     }
     return alpha, band, meta

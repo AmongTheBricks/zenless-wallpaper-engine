@@ -46,6 +46,17 @@ def read_source(path: str | os.PathLike[str]) -> LoadedImage:
                     hints=["re-export the source image from the game assets"],
                 )
 
+            if mode in ("I", "I;16", "I;16B", "I;16L", "I;16N", "F") or mode.startswith(
+                "I;16"
+            ):
+                raise Sr6kJobError(
+                    f"unsupported non-8-bit PNG mode {mode!r} for {p}",
+                    hints=[
+                        "sr6k only accepts 8-bit PNGs (RGB/RGBA/LA/L/P/PA + tRNS)",
+                        "down-convert to 8 bits before running the pipeline",
+                    ],
+                )
+
             had_alpha = False
             icc = info.get("icc_profile")
             if isinstance(icc, str):
@@ -58,19 +69,20 @@ def read_source(path: str | os.PathLike[str]) -> LoadedImage:
                 rgb_u8 = rgba[:, :, :3]
                 alpha_u8 = rgba[:, :, 3]
                 had_alpha = True
-            elif mode == "RGB":
-                rgb_u8 = np.asarray(im.convert("RGB"), dtype=np.uint8)
-                alpha_u8 = np.full(size[::-1], 255, dtype=np.uint8)
-            elif mode == "LA":
-                la = np.asarray(im.convert("LA"), dtype=np.uint8)
-                lum = la[:, :, 0]
-                rgb_u8 = np.repeat(lum[:, :, None], 3, axis=2)
-                alpha_u8 = la[:, :, 1]
-                had_alpha = True
-            elif mode in ("L", "1"):
-                lum = np.asarray(im.convert("L"), dtype=np.uint8)
-                rgb_u8 = np.repeat(lum[:, :, None], 3, axis=2)
-                alpha_u8 = np.full(size[::-1], 255, dtype=np.uint8)
+            elif mode in ("RGB", "LA", "L", "1"):
+                has_transparency = "transparency" in info
+                if mode == "LA" or has_transparency:
+                    rgba = np.asarray(im.convert("RGBA"), dtype=np.uint8)
+                    rgb_u8 = rgba[:, :, :3]
+                    alpha_u8 = rgba[:, :, 3]
+                    had_alpha = True
+                elif mode == "RGB":
+                    rgb_u8 = np.asarray(im.convert("RGB"), dtype=np.uint8)
+                    alpha_u8 = np.full(size[::-1], 255, dtype=np.uint8)
+                else:
+                    lum = np.asarray(im.convert("L"), dtype=np.uint8)
+                    rgb_u8 = np.repeat(lum[:, :, None], 3, axis=2)
+                    alpha_u8 = np.full(size[::-1], 255, dtype=np.uint8)
             elif mode in ("P", "PA"):
                 has_transparency = mode == "PA" or "transparency" in info
                 had_alpha = bool(has_transparency)
@@ -82,7 +94,7 @@ def read_source(path: str | os.PathLike[str]) -> LoadedImage:
                     rgb_u8 = np.asarray(im.convert("RGB"), dtype=np.uint8)
                     alpha_u8 = np.full(size[::-1], 255, dtype=np.uint8)
             else:
-                # Defensive fallback for I/F/CMYK etc.: go through Pillow.
+                # Defensive fallback for CMYK etc.: go through Pillow.
                 try:
                     rgba = np.asarray(im.convert("RGBA"), dtype=np.uint8)
                 except Exception as exc:  # pragma: no cover - exotic mode

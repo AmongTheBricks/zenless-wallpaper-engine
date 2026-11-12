@@ -1,0 +1,9 @@
+name = "“ QINGYI ”"
+faction = "CRIMINAL INVESTIGATION SPECIAL RESPONSE TEAM"
+color = "#2dcf9d"
+alt = "#003a2f"
+gradient-top = "#2dcf9d"
+gradient-bottom = "#25cfab"
+backgroundVersion = 1
+uppercase = true
+enabled = true

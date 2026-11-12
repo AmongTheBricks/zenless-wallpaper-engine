@@ -6,7 +6,7 @@ must stay cheap: no torch / realesrgan / cv2 import at package import time.
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 PIPELINE_ID = "sr6k-test1"
 SOURCE_FAMILY = "Cunning Hares"
 DEFAULT_TARGET_HEIGHT = 3456

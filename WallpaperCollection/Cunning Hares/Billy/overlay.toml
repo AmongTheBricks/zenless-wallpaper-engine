@@ -1,0 +1,9 @@
+name = "“ BILLY KID ”"
+faction = "GENTLE HOUSE"
+color = "#c71c1c"
+alt = "#63180e"
+gradient-top = "#ee261c"
+gradient-bottom = "#e83a14"
+backgroundVersion = 3
+uppercase = true
+enabled = true

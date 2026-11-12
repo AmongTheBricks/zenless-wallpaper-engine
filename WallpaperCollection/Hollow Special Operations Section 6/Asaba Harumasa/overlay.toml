@@ -1,0 +1,10 @@
+name = "“ ASABA HARUMASA ”"
+faction = "HOLLOW SPECIAL OPERATIONS SECTION 6"
+color = "#ffcc00"
+alt = "#341300"
+alt-2 = "#2f1d00"
+gradient-top = "#ffe200"
+gradient-bottom = "#ffe200"
+backgroundVersion = 1
+uppercase = true
+enabled = true

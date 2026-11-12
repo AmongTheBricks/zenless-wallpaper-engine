@@ -1,13 +1,12 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using Tomlyn;
 
 namespace ZenlessWallpaper.Overlay;
 
 /// <summary>
-/// Per-character text overlay settings loaded from <c>overlay.jsonc</c> (or
-/// <c>overlay.json</c>) next to the character images. Font sizes and letter
+/// Per-character text overlay settings loaded from <c>overlay.toml</c> next to
+/// the character images. Font sizes and letter
 /// gaps are 1080p reference pixels: they are scaled by
 /// <c>monitorPixelHeight / 1080</c>, independent of Windows DPI.
 /// </summary>
@@ -42,10 +41,8 @@ internal sealed record CharacterOverlayConfig(
     double ScrollSpeedRefPxPerSec,
     double ScrollGapRefPx)
 {
-    internal const string SidecarJsoncName = "overlay.jsonc";
-    internal const string SidecarJsonName = "overlay.json";
-    internal const string SharedJsoncName = "overlay.shared.jsonc";
-    internal const string SharedJsonName = "overlay.shared.json";
+    internal const string SidecarTomlName = "overlay.toml";
+    internal const string SharedTomlName = "overlay.shared.toml";
     internal const long MaxSidecarBytes = 256 * 1024;
 
     private const double DefaultNameFontSize = 72.0;
@@ -78,14 +75,6 @@ internal sealed record CharacterOverlayConfig(
     internal const double DefaultScrollGapRefPx = 600.0;
     private const double MinScrollGapRefPx = 0.0;
     private const double MaxScrollGapRefPx = 4000.0;
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
 
     internal static CharacterOverlayConfig Default(
         string fallbackName,
@@ -162,15 +151,10 @@ internal sealed record CharacterOverlayConfig(
             string? path = null;
             try
             {
-                var jsoncPath = Path.Combine(current.FullName, SharedJsoncName);
-                var jsonPath = Path.Combine(current.FullName, SharedJsonName);
-                if (File.Exists(jsoncPath))
+                var tomlPath = Path.Combine(current.FullName, SharedTomlName);
+                if (File.Exists(tomlPath))
                 {
-                    path = jsoncPath;
-                }
-                else if (File.Exists(jsonPath))
-                {
-                    path = jsonPath;
+                    path = tomlPath;
                 }
             }
             catch (Exception exception) when (
@@ -226,10 +210,10 @@ internal sealed record CharacterOverlayConfig(
             return null;
         }
 
-        string json;
+        string toml;
         try
         {
-            json = File.ReadAllText(path, Encoding.UTF8);
+            toml = File.ReadAllText(path, Encoding.UTF8);
         }
         catch (Exception exception) when (
             exception is IOException
@@ -242,20 +226,14 @@ internal sealed record CharacterOverlayConfig(
             return null;
         }
 
-        SharedOverlayDocument? document;
+        SharedOverlayDocument document;
         try
         {
-            document = JsonSerializer.Deserialize<SharedOverlayDocument>(json, JsonOptions);
+            document = OverlayTomlReader.ReadShared(toml);
         }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is TomlException or FormatException)
         {
             warning = BuildWarning(path, exception);
-            return null;
-        }
-
-        if (document is null)
-        {
-            warning = $"Shared overlay sidecar '{path}' contains JSON null. Using defaults.";
             return null;
         }
 
@@ -303,9 +281,9 @@ internal sealed record CharacterOverlayConfig(
     }
 
     /// <summary>
-    /// Loads <c>overlay.jsonc</c> then <c>overlay.json</c>. Never throws; a
-    /// missing sidecar yields defaults with no warning, and an unreadable or
-    /// malformed sidecar yields defaults plus a single warning.
+    /// Loads <c>overlay.toml</c>. Never throws; a missing sidecar yields
+    /// defaults with no warning, and an unreadable or malformed sidecar yields
+    /// defaults plus a single warning.
     /// </summary>
     /// <returns>True when a sidecar was found and parsed successfully.</returns>
     internal static bool TryLoad(
@@ -326,16 +304,11 @@ internal sealed record CharacterOverlayConfig(
             }
 
             string? path = null;
-            var jsoncPath = Path.Combine(characterDirectory, SidecarJsoncName);
-            var jsonPath = Path.Combine(characterDirectory, SidecarJsonName);
+            var tomlPath = Path.Combine(characterDirectory, SidecarTomlName);
 
-            if (File.Exists(jsoncPath))
+            if (File.Exists(tomlPath))
             {
-                path = jsoncPath;
-            }
-            else if (File.Exists(jsonPath))
-            {
-                path = jsonPath;
+                path = tomlPath;
             }
 
             if (path is null)
@@ -368,10 +341,10 @@ internal sealed record CharacterOverlayConfig(
                 return false;
             }
 
-            string json;
+            string toml;
             try
             {
-                json = File.ReadAllText(path, Encoding.UTF8);
+                toml = File.ReadAllText(path, Encoding.UTF8);
             }
             catch (Exception exception) when (
                 exception is IOException
@@ -384,22 +357,14 @@ internal sealed record CharacterOverlayConfig(
                 return false;
             }
 
-            OverlayDocument? document;
+            OverlayDocument document;
             try
             {
-                document = JsonSerializer.Deserialize<OverlayDocument>(json, JsonOptions);
+                document = OverlayTomlReader.ReadOverlay(toml);
             }
-            catch (JsonException exception)
+            catch (Exception exception) when (exception is TomlException or FormatException)
             {
                 warning = AddWarning(sharedWarning, BuildWarning(path, exception));
-                return false;
-            }
-
-            if (document is null)
-            {
-                warning = AddWarning(
-                    sharedWarning,
-                    $"Overlay sidecar '{path}' contains JSON null. Using defaults.");
                 return false;
             }
 
@@ -742,7 +707,7 @@ internal sealed record CharacterOverlayConfig(
 
     /// <summary>
     /// Resolved shared text-layout values from the library-root
-    /// <c>overlay.shared.jsonc</c>.
+    /// <c>overlay.shared.toml</c>.
     /// </summary>
     internal sealed record SharedOverlayConfig(
         double NameFontSize,
@@ -753,87 +718,74 @@ internal sealed record CharacterOverlayConfig(
         double FactionOffsetY,
         double ScrollSpeedRefPxPerSec,
         double ScrollGapRefPx);
+}
 
-    /// <summary>
-    /// Flat DTO so absent keys remain distinguishable from explicit values.
-    /// Unknown keys are ignored by System.Text.Json.
-    /// </summary>
-    private sealed class OverlayDocument
-    {
-        public string? Name { get; set; }
+/// <summary>
+/// Flat DTO so absent keys remain distinguishable from explicit values.
+/// Unknown keys are ignored by the TOML reader.
+/// </summary>
+internal sealed class OverlayDocument
+{
+    public string? Name { get; set; }
 
-        public string? Faction { get; set; }
+    public string? Faction { get; set; }
 
-        public string? Color { get; set; }
+    public string? Color { get; set; }
 
-        public bool? Enabled { get; set; }
+    public bool? Enabled { get; set; }
 
-        public bool? Uppercase { get; set; }
+    public bool? Uppercase { get; set; }
 
-        public bool? Background { get; set; }
+    public bool? Background { get; set; }
 
-        public double? BackgroundTint { get; set; }
+    public double? BackgroundTint { get; set; }
 
-        public double? BackgroundTintWidth { get; set; }
+    public double? BackgroundTintWidth { get; set; }
 
-        public int? BackgroundVersion { get; set; }
+    public int? BackgroundVersion { get; set; }
 
-        public double? BackgroundBlur { get; set; }
+    public double? BackgroundBlur { get; set; }
 
-        [JsonPropertyName("color-2")]
-        public string? Color2 { get; set; }
+    public string? Color2 { get; set; }
 
-        public string? Alt { get; set; }
+    public string? Alt { get; set; }
 
-        [JsonPropertyName("alt-2")]
-        public string? Alt2 { get; set; }
+    public string? Alt2 { get; set; }
 
-        [JsonPropertyName("gradient-top")]
-        public string? GradientTop { get; set; }
+    public string? GradientTop { get; set; }
 
-        [JsonPropertyName("gradient-bottom")]
-        public string? GradientBottom { get; set; }
+    public string? GradientBottom { get; set; }
 
-        [JsonPropertyName("gradient-right")]
-        public string? GradientRight { get; set; }
+    public string? GradientRight { get; set; }
 
-        [JsonPropertyName("gradient-top-left")]
-        public string? GradientTopLeft { get; set; }
+    public string? GradientTopLeft { get; set; }
 
-        [JsonPropertyName("gradient-bottom-left")]
-        public string? GradientBottomLeft { get; set; }
+    public string? GradientBottomLeft { get; set; }
 
-        [JsonPropertyName("gradient-top-right")]
-        public string? GradientTopRight { get; set; }
+    public string? GradientTopRight { get; set; }
 
-        [JsonPropertyName("gradient-bottom-right")]
-        public string? GradientBottomRight { get; set; }
+    public string? GradientBottomRight { get; set; }
 
-        [JsonPropertyName("alt-gradient-direction")]
-        public string? AltGradientDirection { get; set; }
+    public string? AltGradientDirection { get; set; }
 
-        [JsonPropertyName("background-style")]
-        public string? BackgroundStyle { get; set; }
-    }
+    public string? BackgroundStyle { get; set; }
+}
 
-    private sealed class SharedOverlayDocument
-    {
-        public double? NameFontSize { get; set; }
+internal sealed class SharedOverlayDocument
+{
+    public double? NameFontSize { get; set; }
 
-        public double? FactionFontSize { get; set; }
+    public double? FactionFontSize { get; set; }
 
-        public string? FontFamily { get; set; }
+    public string? FontFamily { get; set; }
 
-        public double? LetterGap { get; set; }
+    public double? LetterGap { get; set; }
 
-        public double? NameOffsetY { get; set; }
+    public double? NameOffsetY { get; set; }
 
-        public double? FactionOffsetY { get; set; }
+    public double? FactionOffsetY { get; set; }
 
-        [JsonPropertyName("scrollSpeed")]
-        public double? ScrollSpeed { get; set; }
+    public double? ScrollSpeed { get; set; }
 
-        [JsonPropertyName("scrollGap")]
-        public double? ScrollGap { get; set; }
-    }
+    public double? ScrollGap { get; set; }
 }

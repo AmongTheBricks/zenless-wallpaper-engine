@@ -508,7 +508,7 @@ internal sealed class RevealManager : IDisposable
         }
 
         // scrollSpeed is a shared (library-root) key. Reading it from any
-        // character folder reaches the same overlay.shared.jsonc.
+        // character folder reaches the same overlay.shared.toml.
         var scrollSpeed = CharacterOverlayConfig.DefaultScrollSpeedRefPxPerSec;
         if (characters.Count > 0
             && CharacterOverlayConfig.TryLoadShared(

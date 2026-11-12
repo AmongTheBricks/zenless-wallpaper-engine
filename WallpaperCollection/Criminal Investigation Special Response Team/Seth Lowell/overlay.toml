@@ -1,0 +1,9 @@
+name = "“ SETH LOWELL ”"
+faction = "CRIMINAL INVESTIGATION SPECIAL RESPONSE TEAM"
+color = "#568aec"
+alt = "#070d61"
+gradient-top = "#4b9ce4"
+gradient-bottom = "#4479e4"
+backgroundVersion = 1
+uppercase = true
+enabled = true

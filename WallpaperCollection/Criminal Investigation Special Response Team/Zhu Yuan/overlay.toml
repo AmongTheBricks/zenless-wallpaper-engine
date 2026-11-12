@@ -1,0 +1,9 @@
+name = "“ ZHU YUAN ”"
+faction = "CRIMINAL INVESTIGATION SPECIAL RESPONSE TEAM"
+color = "#004dd4"
+alt = "#021d77"
+gradient-top = "#0095d4"
+gradient-bottom = "#006ed4"
+backgroundVersion = 1
+uppercase = true
+enabled = true

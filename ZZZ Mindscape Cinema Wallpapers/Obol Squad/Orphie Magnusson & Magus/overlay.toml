@@ -1,0 +1,9 @@
+name = "“ ORPHIE MAGNUSSON & MAGUS ”"
+faction = "OBOL SQUAD"
+color = "#e72d50"
+alt = "#340419"
+gradient-top = "#e41c4b"
+gradient-bottom = "#ea1b47"
+backgroundVersion = 1
+uppercase = true
+enabled = true

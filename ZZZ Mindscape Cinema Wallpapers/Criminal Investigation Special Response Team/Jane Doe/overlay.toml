@@ -1,0 +1,9 @@
+name = "“ JANE DOE ”"
+faction = "CRIMINAL INVESTIGATION SPECIAL RESPONSE TEAM"
+color = "#fd3476"
+alt = "#340104"
+gradient-top = "#f13471"
+gradient-bottom = "#f13859"
+backgroundVersion = 1
+uppercase = true
+enabled = true

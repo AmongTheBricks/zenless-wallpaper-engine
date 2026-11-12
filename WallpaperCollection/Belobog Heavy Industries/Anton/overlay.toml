@@ -1,0 +1,9 @@
+name = "“ ANTON IVANOV ”"
+faction = "BELOBOG HEAVY INDUSTRIES"
+color = "#ff5a00"
+alt = "#661b00"
+gradient-top = "#da4506"
+gradient-bottom = "#dc610e"
+backgroundVersion = 3
+uppercase = true
+enabled = true

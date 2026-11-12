@@ -13,9 +13,9 @@ logs/
 *.log
 
 # --- Third-party art assets (extracted game art; not ours to redistribute) ---
-# Ignore every PNG; game wallpapers live under the library, backgrounds and asset_dump.
+# Ignore every PNG; game wallpapers live under the library, backgrounds and asset-dump.
 *.png
 *.PNG
 # The asset dump is entirely third-party; keep the folder out of git.
-asset_dump/
+asset-dump/
 # Keep app-owned icons/images tracked (add explicit negations only if such files exist):
