@@ -45,6 +45,21 @@ dist\ZenlessWallpaper.exe
 
 `publish.cmd` deletes `dist` before each run. Any first argument other than `selfcontained` is ignored, so the default framework-dependent publish is used.
 
+## Planned work
+
+**Left to do:**
+
+- Code cleanup.
+- Clean up this README. It has grown large and dense; tighten wording, split long paragraphs, and remove repetition.
+- Separate the GUI from the backend. This is probably mostly done already, but it has not been fully verified.
+- Linux support.
+- A single script to process every image (upscale + align).
+- Image alignment for upcoming characters: Severian, Sunbringer, Robin, and Kafka.
+
+**Nice to have:**
+
+- Port the GUI to HTML/CSS as a web app for easy portability.
+
 ## Usage
 
 - Double-click the tray icon, or right-click → **Settings**.
@@ -201,20 +216,6 @@ The first two print COM availability, current/saved position and background colo
 - The watchdog z-order check is pure/passive every 2 seconds. A repair (re-host and optional WorkerW push) happens only after 3 consecutive failed checks and a 30-second cooldown, so a healthy desktop stack is never touched. `WM_SPAWN_WORKER` is sent only when discovery finds no usable WorkerW at all.
 - Windows owns the wallpaper and this app never changes it; the wallpaper stays visible whenever no overlay is hosted.
 - Source PNG files are never modified.
-
-## Planned work
-
-**Left to do:**
-
-- Code cleanup.
-- Separate the GUI from the backend. This is probably mostly done already, but it has not been fully verified.
-- Linux support.
-- A single script to process every image (upscale + align).
-- Image alignment for upcoming characters: Severian, Sunbringer, Robin, and Kafka.
-
-**Nice to have:**
-
-- Port the GUI to HTML/CSS as a web app for easy portability.
 
 ## Troubleshooting
 
