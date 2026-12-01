@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Zenless Wallpapers ZW monogram">
+  <title>06 Circular Badge — faceted disc</title>
+  <polygon fill="#0A0A0C" points="256,4 382,37 471,126 504,252 471,378 382,467 256,500 130,467 41,378 8,252 41,126 130,37"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="butt" stroke-linejoin="bevel" transform="translate(256 258) scale(.83) translate(-256 -256) translate(17 0) skewX(-4)">
+    <polyline points="136,74 356,74 116,208 336,208" stroke-width="56"/>
+    <polyline points="100,286 182,440 264,352 346,440 428,286" stroke-width="60"/>
+  </g>
+</svg>

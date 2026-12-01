@@ -1,0 +1,608 @@
+# Sub-pixel layer alignment saved by scripts/layer_viewer.py.
+# Offsets are in output pixels; scale is a multiplier.
+
+[[layer]]
+path = "Airspace Patrol Department/Sigrid de L'Azur/image-c6.png"
+dx = 2.3
+dy = 11.9
+scale = 0.99600998
+
+[[layer]]
+path = "Angels of Delusion/Aria/image-c3.png"
+dx = -79.6
+dy = -0.3
+scale = 1.0
+
+[[layer]]
+path = "Angels of Delusion/Aria/image-c6.png"
+dx = -4.0
+dy = -4.7
+scale = 1.0
+
+[[layer]]
+path = "Angels of Delusion/Nangong Yu/image-c6.png"
+dx = 4.0
+dy = 9.7
+scale = 0.994003083
+
+[[layer]]
+path = "Angels of Delusion/Sunna/image-c6.png"
+dx = 1.9
+dy = 8.6
+scale = 0.995002554
+
+[[layer]]
+path = "Belobog Heavy Industries/Anton/image-c6.png"
+dx = -2.8
+dy = -0.7
+scale = 1.0
+
+[[layer]]
+path = "Belobog Heavy Industries/Ben/image-c3.png"
+dx = -1266.8
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Belobog Heavy Industries/Ben/image-c6.png"
+dx = -182.8
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Belobog Heavy Industries/Grace/image-c3.png"
+dx = 0.0
+dy = 3.8
+scale = 1.0
+
+[[layer]]
+path = "Belobog Heavy Industries/Grace/image-c6.png"
+dx = 349.1
+dy = -2.1
+scale = 1.0
+
+[[layer]]
+path = "Belobog Heavy Industries/Koleda/image-c3.png"
+dx = -0.3
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Covenant of Dayat/Remielle Dan/image-c3.png"
+dx = -118.0
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Covenant of Dayat/Remielle Dan/image-c6.png"
+dx = -8.0
+dy = 6.4
+scale = 1.0
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Jane Doe/image-c3.png"
+dx = -2511.3
+dy = -0.9
+scale = 1.0
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Jane Doe/image-c6.png"
+dx = 1.4
+dy = -1.0
+scale = 1.0
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Qingyi/image-c0.png"
+dx = 0.0
+dy = 0.0
+scale = 0.99930025
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Qingyi/image-c3.png"
+dx = 1.9
+dy = 1.2
+scale = 1.0
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Qingyi/image-c6.png"
+dx = -2547.1
+dy = 1.6
+scale = 1.0
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Seth Lowell/image-c0.png"
+dx = -2436.0
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Seth Lowell/image-c6.png"
+dx = 2.6
+dy = 2.4
+scale = 0.999700046
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Zhu Yuan/image-c3.png"
+dx = -1689.2
+dy = -1.6
+scale = 0.999700046
+
+[[layer]]
+path = "Criminal Investigation Special Response Team/Zhu Yuan/image-c6.png"
+dx = 142.0
+dy = -1.0
+scale = 0.999700046
+
+[[layer]]
+path = "Cunning Hares/Anby/image-c0.png"
+dx = 3053.5
+dy = 2.9
+scale = 1.0
+
+[[layer]]
+path = "Cunning Hares/Anby/image-c6.png"
+dx = -4.3
+dy = 3.8
+scale = 0.999500127
+
+[[layer]]
+path = "Cunning Hares/Billy/image-c3.png"
+dx = 2072.5
+dy = 1.94289029e-16
+scale = 1.0
+
+[[layer]]
+path = "Cunning Hares/Billy/image-c6.png"
+dx = -1.8
+dy = 1.8
+scale = 0.999500127
+
+[[layer]]
+path = "Cunning Hares/Nekomata/image-c0.png"
+dx = 14.8
+dy = 4.7
+scale = 0.994008053
+
+[[layer]]
+path = "Cunning Hares/Nekomata/image-c3.png"
+dx = -1185.6
+dy = -4.0
+scale = 1.0
+
+[[layer]]
+path = "Cunning Hares/Nekomata/image-c6.png"
+dx = 28.6
+dy = -8.4
+scale = 0.999000505
+
+[[layer]]
+path = "Cunning Hares/Starlight - Billy Kid/image-c3.png"
+dx = 73.0
+dy = 0.6
+scale = 1.0
+
+[[layer]]
+path = "Cunning Hares/Starlight - Billy Kid/image-c6.png"
+dx = -0.2
+dy = 1.1
+scale = 1.0
+
+[[layer]]
+path = "External Strategy Department/Norma Hollowell/image-c6.png"
+dx = -1.0
+dy = 7.5
+scale = 0.998002009
+
+[[layer]]
+path = "External Strategy Department/Velina Airgid/image-c3.png"
+dx = 2.4
+dy = 0.9
+scale = 1.0
+
+[[layer]]
+path = "External Strategy Department/Velina Airgid/image-c6.png"
+dx = 0.6
+dy = 8.0
+scale = 0.995998049
+
+[[layer]]
+path = "Flint Workshop/Claret Flint/image-c3.png"
+dx = -59.4
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Flint Workshop/Claret Flint/image-c6.png"
+dx = -0.3
+dy = 7.5
+scale = 0.996000041
+
+[[layer]]
+path = "Flint Workshop/Roxy Ifrita Pryce/image-c6.png"
+dx = -1.0
+dy = 11.7
+scale = 0.994503191
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Asaba Harumasa/image-c6.png"
+dx = 135.2
+dy = 0.0
+scale = 0.999000505
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c3.png"
+dx = -748.6
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c6.png"
+dx = -751.7
+dy = 7.6
+scale = 0.998002009
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Soukaku/image-c3.png"
+dx = 3.7
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Soukaku/image-c6.png"
+dx = -395.6
+dy = 3.7
+scale = 0.999000505
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c3.png"
+dx = 3.7
+dy = -1.4
+scale = 0.998919589
+
+[[layer]]
+path = "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c6.png"
+dx = 0.7
+dy = 9.9
+scale = 0.996000041
+
+[[layer]]
+path = "Krampus Compliance Authority/Banyue/image-c6.png"
+dx = -0.4
+dy = 0.4
+scale = 1.0
+
+[[layer]]
+path = "Krampus Compliance Authority/Dialyn/image-c3.png"
+dx = -55.3
+dy = 0.4
+scale = 1.0
+
+[[layer]]
+path = "Krampus Compliance Authority/Dialyn/image-c6.png"
+dx = 295.1
+dy = 0.6
+scale = 1.0
+
+[[layer]]
+path = "Krampus Compliance Authority/Phoenix Reffaella/image-c6.png"
+dx = -0.2
+dy = 28.0
+scale = 0.978003638
+
+[[layer]]
+path = "Krampus Compliance Authority/Promeia/image-c6.png"
+dx = 2.8
+dy = 0.4
+scale = 0.997000522
+
+[[layer]]
+path = "Krampus Compliance Authority/Zhao/image-c6.png"
+dx = 1.5
+dy = 0.3
+scale = 0.997044391
+
+[[layer]]
+path = "Metropolitan Order Division/Cissia/image-c3.png"
+dx = 4.0
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Metropolitan Order Division/Cissia/image-c6.png"
+dx = 60.1
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Mockingbird/Hugo Vlad/image-c3.png"
+dx = -859.0
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Mockingbird/Hugo Vlad/image-c6.png"
+dx = 2.1
+dy = 13.4
+scale = 0.994000102
+
+[[layer]]
+path = "Mockingbird/Vivian Banshee/image-c3.png"
+dx = 1098.7
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Mockingbird/Vivian Banshee/image-c6.png"
+dx = -1.4
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Obol Squad/Orphie Magnusson & Magus/image-c3.png"
+dx = 302.5
+dy = 0.7
+scale = 1.0
+
+[[layer]]
+path = "Obol Squad/Orphie Magnusson & Magus/image-c6.png"
+dx = -2.0
+dy = 14.8
+scale = 0.99200021
+
+[[layer]]
+path = "Obol Squad/Seed/image-c6.png"
+dx = 2.0
+dy = 8.4
+scale = 0.994000101
+
+[[layer]]
+path = "Obol Squad/Soldier 0 - Anby/image-c6.png"
+dx = -4.0
+dy = -1.0
+scale = 1.0
+
+[[layer]]
+path = "Obol Squad/Soldier 11/image-c3.png"
+dx = 1420.0
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Obol Squad/Soldier 11/image-c6.png"
+dx = 1969.6
+dy = -0.1
+scale = 0.999500127
+
+[[layer]]
+path = "Obol Squad/Trigger/image-c6.png"
+dx = 1.9
+dy = 0.0
+scale = 0.998820702
+
+[[layer]]
+path = "Phaethon/Pyrois-Belle/image-c6.png"
+dx = -0.6
+dy = -1.3
+scale = 1.0
+
+[[layer]]
+path = "Phaethon/Pyrois-Wise/image-c6.png"
+dx = -0.9
+dy = -0.3
+scale = 0.999000505
+
+[[layer]]
+path = "Sons of Calydon/Lighter/image-c6.png"
+dx = 1.6
+dy = 0.6
+scale = 0.999900005
+
+[[layer]]
+path = "Sons of Calydon/Lucy/image-c0.png"
+dx = 1.2
+dy = -1.4
+scale = 1.0
+
+[[layer]]
+path = "Sons of Calydon/Lucy/image-c3.png"
+dx = -5.1
+dy = 1.0
+scale = 1.0
+
+[[layer]]
+path = "Sons of Calydon/Lucy/image-c6.png"
+dx = 174.9
+dy = 0.6
+scale = 1.0
+
+[[layer]]
+path = "Sons of Calydon/Piper/image-c3.png"
+dx = -1601.4
+dy = 2.1
+scale = 1.0
+
+[[layer]]
+path = "Sons of Calydon/Piper/image-c6.png"
+dx = -1599.5
+dy = 7.0
+scale = 0.998000013
+
+[[layer]]
+path = "Sons of Calydon/Pulchra Fellini/image-c0.png"
+dx = 13.1
+dy = 0.5
+scale = 0.998000013
+
+[[layer]]
+path = "Sons of Calydon/Pulchra Fellini/image-c3.png"
+dx = 9.9
+dy = -2.3
+scale = 1.0
+
+[[layer]]
+path = "Sons of Calydon/Pulchra Fellini/image-c6.png"
+dx = 9.6
+dy = -2.3
+scale = 1.0
+
+[[layer]]
+path = "Spook Shack/Alice Thymefield/image-c0.png"
+dx = 1233.0
+dy = -0.4
+scale = 1.0
+
+[[layer]]
+path = "Spook Shack/Alice Thymefield/image-c6.png"
+dx = -0.1
+dy = -0.3
+scale = 1.0
+
+[[layer]]
+path = "Spook Shack/Komano Manato/image-c3.png"
+dx = -67.6
+dy = -0.4
+scale = 1.0
+
+[[layer]]
+path = "Spook Shack/Komano Manato/image-c6.png"
+dx = -67.8
+dy = -3.8
+scale = 0.998999506
+
+[[layer]]
+path = "Spook Shack/Lucia Elowen/image-c3.png"
+dx = 5.0
+dy = -5.0
+scale = 1.0
+
+[[layer]]
+path = "Spook Shack/Lucia Elowen/image-c6.png"
+dx = -1731.7
+dy = 0.0
+scale = 0.998000013
+
+[[layer]]
+path = "Spook Shack/Ukinami Yuzuha/image-c6.png"
+dx = -1143.3
+dy = 8.0
+scale = 0.995000564
+
+[[layer]]
+path = "Spook Shack/Yidhari Murphy/image-c3.png"
+dx = -115.9
+dy = -0.8
+scale = 1.0
+
+[[layer]]
+path = "Spook Shack/Yidhari Murphy/image-c6.png"
+dx = -2.0
+dy = 2.3
+scale = 0.997000522
+
+[[layer]]
+path = "Stars of Lyra/Astra Yao/image-c3.png"
+dx = 123.0
+dy = 0.0
+scale = 1.0
+
+[[layer]]
+path = "Stars of Lyra/Astra Yao/image-c6.png"
+dx = 94.8
+dy = 10.0
+scale = 0.995559909
+
+[[layer]]
+path = "Stars of Lyra/Evelyn Chevalier/image-c3.png"
+dx = 1081.8
+dy = 5.8
+scale = 0.997000522
+
+[[layer]]
+path = "Stars of Lyra/Evelyn Chevalier/image-c6.png"
+dx = 10.1
+dy = 3.1
+scale = 0.997000522
+
+[[layer]]
+path = "Victoria Housekeeping Co/Corin/image-c3.png"
+dx = 1582.8
+dy = -0.8
+scale = 1.0
+
+[[layer]]
+path = "Victoria Housekeeping Co/Corin/image-c6.png"
+dx = 1580.8
+dy = 0.9
+scale = 1.0
+
+[[layer]]
+path = "Victoria Housekeeping Co/Ellen/image-c3.png"
+dx = 6.9388939e-16
+dy = 0.9
+scale = 1.0
+
+[[layer]]
+path = "Victoria Housekeeping Co/Ellen/image-c6.png"
+dx = -64.3
+dy = 2.9
+scale = 0.999400183
+
+[[layer]]
+path = "Victoria Housekeeping Co/Lycaon/image-c3.png"
+dx = -69.9
+dy = 9.3
+scale = 1.0
+
+[[layer]]
+path = "Victoria Housekeeping Co/Lycaon/image-c6.png"
+dx = -13.4
+dy = 13.8
+scale = 0.998500133
+
+[[layer]]
+path = "Victoria Housekeeping Co/Rina/image-c3.png"
+dx = -0.4
+dy = -2.0
+scale = 1.0
+
+[[layer]]
+path = "Victoria Housekeeping Co/Rina/image-c6.png"
+dx = -1873.7
+dy = 41.0
+scale = 0.98200006
+
+[[layer]]
+path = "Yunkui Summit/Ju Fufu/image-c0.png"
+dx = 1700.7
+dy = 19.2
+scale = 0.994723994
+
+[[layer]]
+path = "Yunkui Summit/Pan Yinhu/image-c0.png"
+dx = 27.3
+dy = 3.4
+scale = 0.996000041
+
+[[layer]]
+path = "Yunkui Summit/Pan Yinhu/image-c3.png"
+dx = 1081.6
+dy = 7.4
+scale = 1.0
+
+[[layer]]
+path = "Yunkui Summit/Pan Yinhu/image-c6.png"
+dx = 8.9
+dy = 9.0
+scale = 0.998000013
+
+[[layer]]
+path = "Yunkui Summit/Yixuan/image-c3.png"
+dx = 6.0
+dy = 5.5
+scale = 1.0
+
+[[layer]]
+path = "Yunkui Summit/Yixuan/image-c6.png"
+dx = 1480.0
+dy = 6.0
+scale = 1.0

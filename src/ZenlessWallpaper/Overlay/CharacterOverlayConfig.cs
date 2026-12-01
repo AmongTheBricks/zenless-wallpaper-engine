@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Tomlyn;
+using ZenlessWallpaper.Models;
 
 namespace ZenlessWallpaper.Overlay;
 
@@ -45,15 +46,17 @@ internal sealed record CharacterOverlayConfig(
     internal const string SharedTomlName = "overlay.shared.toml";
     internal const long MaxSidecarBytes = 256 * 1024;
 
-    private const double DefaultNameFontSize = 72.0;
-    private const double DefaultFactionFontSize = 40.0;
-    private const string DefaultFontFamily = "Elephant";
+    // Shared text-layout defaults live on SharedOverlaySettings so the
+    // read/write paths and the settings UI cannot drift.
+    private const double DefaultNameFontSize = SharedOverlaySettings.DefaultNameFontSize;
+    private const double DefaultFactionFontSize = SharedOverlaySettings.DefaultFactionFontSize;
+    private const string DefaultFontFamily = SharedOverlaySettings.DefaultFontFamily;
     private const uint DefaultColor = 0xFFFFFFFF;
-    private const double DefaultLetterGap = 0.0;
-    private const double MinFontSize = 8.0;
-    private const double MaxFontSize = 65536.0;
-    private const double MinLetterGap = -1000.0;
-    private const double MaxLetterGap = 20.0;
+    private const double DefaultLetterGap = SharedOverlaySettings.DefaultLetterGap;
+    internal const double MinFontSize = SharedOverlaySettings.MinFontSize;
+    internal const double MaxFontSize = SharedOverlaySettings.MaxFontSize;
+    internal const double MinLetterGap = SharedOverlaySettings.MinLetterGap;
+    internal const double MaxLetterGap = SharedOverlaySettings.MaxLetterGap;
     private const double DefaultBackgroundTint = 0.115;
     private const double DefaultBackgroundTintWidth = 0.18;
     private const double MinBackgroundTint = 0.0;
@@ -63,18 +66,32 @@ internal sealed record CharacterOverlayConfig(
     private const double DefaultBackgroundBlur = 1.5;
     private const double MinBackgroundBlur = 0.0;
     private const double MaxBackgroundBlur = 20.0;
-    private const double DefaultNameOffsetY = 0.0;
-    private const double MinNameOffsetY = -1000.0;
-    private const double MaxNameOffsetY = 1000.0;
-    private const double DefaultFactionOffsetY = 0.0;
-    private const double MinFactionOffsetY = -1000.0;
-    private const double MaxFactionOffsetY = 1000.0;
+    private const double DefaultNameOffsetY = SharedOverlaySettings.DefaultOffsetY;
+    internal const double MinNameOffsetY = SharedOverlaySettings.MinOffsetY;
+    internal const double MaxNameOffsetY = SharedOverlaySettings.MaxOffsetY;
+    private const double DefaultFactionOffsetY = SharedOverlaySettings.DefaultOffsetY;
+    internal const double MinFactionOffsetY = SharedOverlaySettings.MinOffsetY;
+    internal const double MaxFactionOffsetY = SharedOverlaySettings.MaxOffsetY;
     internal const double DefaultScrollSpeedRefPxPerSec = 60.0;
     private const double MinScrollSpeedRefPxPerSec = 0.0;
     private const double MaxScrollSpeedRefPxPerSec = 600.0;
     internal const double DefaultScrollGapRefPx = 600.0;
     private const double MinScrollGapRefPx = 0.0;
     private const double MaxScrollGapRefPx = 4000.0;
+
+    /// <summary>
+    /// The shared layout a character falls back to when no
+    /// <c>overlay.shared.toml</c> is present.
+    /// </summary>
+    internal static readonly SharedOverlayConfig DefaultSharedConfig = new(
+        DefaultNameFontSize,
+        DefaultFactionFontSize,
+        DefaultFontFamily,
+        DefaultLetterGap,
+        DefaultNameOffsetY,
+        DefaultFactionOffsetY,
+        DefaultScrollSpeedRefPxPerSec,
+        DefaultScrollGapRefPx);
 
     internal static CharacterOverlayConfig Default(
         string fallbackName,
@@ -290,9 +307,23 @@ internal sealed record CharacterOverlayConfig(
         string characterDirectory,
         string fallbackName,
         out CharacterOverlayConfig config,
-        out string? warning)
+        out string? warning,
+        SharedOverlayConfig? sharedOverride = null)
     {
-        TryLoadShared(characterDirectory, out var shared, out var sharedWarning);
+        SharedOverlayConfig? shared;
+        string? sharedWarning;
+        if (sharedOverride is null)
+        {
+            TryLoadShared(characterDirectory, out shared, out sharedWarning);
+        }
+        else
+        {
+            // The caller already resolved overlay.shared.toml for this apply
+            // (one read for every monitor instead of one read per monitor).
+            shared = sharedOverride;
+            sharedWarning = null;
+        }
+
         config = Default(fallbackName, shared);
         warning = sharedWarning;
 

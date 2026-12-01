@@ -5,14 +5,16 @@ namespace ZenlessWallpaper.Services;
 /// <summary>
 /// Two-second UI-thread watchdog. The supplied callback returns true when it
 /// performed a recovery, which is used for logging and debounce decisions.
+/// Async checks are single-flight: a slow tick never overlaps the next one.
 /// </summary>
 internal sealed class WatchdogService : IDisposable
 {
     private readonly DispatcherTimer _timer;
-    private readonly Func<bool> _check;
+    private readonly Func<Task<bool>> _check;
+    private int _inFlight;
     private bool _disposed;
 
-    public WatchdogService(Func<bool> check)
+    public WatchdogService(Func<Task<bool>> check)
     {
         _check = check ?? throw new ArgumentNullException(nameof(check));
         _timer = new DispatcherTimer(DispatcherPriority.Background)
@@ -47,15 +49,31 @@ internal sealed class WatchdogService : IDisposable
         _timer.Tick -= OnTick;
     }
 
-    private void OnTick(object? sender, EventArgs args)
+    private async void OnTick(object? sender, EventArgs args)
     {
+        await RunTickAsync();
+    }
+
+    internal async Task RunTickAsync()
+    {
+        // A monitor query / async recovery can take longer than 2 s. Skip the
+        // tick instead of stacking overlapping checks.
+        if (Interlocked.CompareExchange(ref _inFlight, 1, 0) != 0)
+        {
+            return;
+        }
+
         try
         {
-            _check();
+            await _check();
         }
         catch (Exception exception)
         {
             LogService.Exception("Watchdog check failed", exception);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _inFlight, 0);
         }
     }
 }

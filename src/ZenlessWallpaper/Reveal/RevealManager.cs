@@ -35,9 +35,30 @@ internal sealed class RevealManager : IDisposable
     private const double ResumeFadeSeconds = 0.18;
     private const double CharacterFadeSeconds = 0.22;
 
+    // Physical reveal metrics: 1u = 1 cm. Pixels-per-unit comes from the
+    // monitor's true diagonal pixel density, clamped to a sane range so a bad
+    // diagonal falls back to a 96-DPI-like scale instead of a giant circle.
+    internal const double CentimetersPerInch = 2.54;
+    internal const double MinPixelsPerUnit = 5.0;
+    internal const double MaxPixelsPerUnit = 400.0;
+
+    // A monitor/character that keeps failing to build is retried at most every
+    // few minutes instead of rebuilding D3D11 devices on every watchdog tick.
+    private const int MaxConsecutiveApplyFailures = 3;
+    private static readonly TimeSpan ApplyFailureBackoff = TimeSpan.FromMinutes(5);
+    internal static bool IsApplyFailureBackoffReached(int consecutiveFailures) =>
+        consecutiveFailures >= MaxConsecutiveApplyFailures;
+
     private readonly CursorService _cursorService = new();
-    private readonly DispatcherTimer _timer;
+    private readonly Func<WorkerWDiscovery> _discoverDesktop;
+    private DispatcherTimer _timer = null!;
+    private readonly Dispatcher _dispatcher;
+    private readonly Thread _overlayThread;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+
+    // All overlay state below belongs to the dedicated overlay STA thread.
+    // Public/synchronous entry points marshal through _dispatcher.
+    private bool _isVisible;
 
     // Owned decode caches. The overlay reads them through the static hooks so
     // background preloads (StaImageLoader) and synchronous fallbacks share the
@@ -87,31 +108,270 @@ internal sealed class RevealManager : IDisposable
     private double _targetY;
     private bool _settled = true;
     private double _lastTickSeconds;
-    private float _radiusPx;
-    private float _featherPx;
-    private float _globalScale = 1.0f;
     private IntPtr _progman;
     private IntPtr _defView;
+    private IntPtr _defViewHost;
     private IntPtr _workerW;
     private int _zOrderFailStreak;
     private DateTime _lastZOrderRepairUtc = DateTime.MinValue;
+    private DateTime _lastColdDiscoveryUtc = DateTime.MinValue;
     private DCompRevealOverlay? _lastFaultLoggedOverlay;
     private string? _lastTickError;
-    private bool _disposed;
+    private int _applyInFlight;
+    private string? _applyFailureStateKey;
+    private readonly Dictionary<string, ApplyFailureState> _applyFailures =
+        new(StringComparer.OrdinalIgnoreCase);
+    private int _disposeState;
+    private volatile bool _disposed;
+    private int _overlayCount;
 
     public RevealManager()
+        : this(null)
     {
+    }
+
+    internal RevealManager(Func<WorkerWDiscovery>? discoverDesktop)
+    {
+        _discoverDesktop = discoverDesktop ?? (() => new WorkerWService().Discover());
         DCompRevealOverlay.ImageCache = _imageCache;
         DCompRevealOverlay.TextCache = _textCache;
 
-        _timer = new DispatcherTimer(DispatcherPriority.Input)
+        // DComp/D3D11 hosting, text rasterization and the render timer all live
+        // on this dedicated STA thread. The WPF UI dispatcher must stay free so
+        // settings clicks never queue behind a 240 Hz overlay tick.
+        var ready = new TaskCompletionSource<Dispatcher>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _overlayThread = new Thread(() =>
         {
-            Interval = TimeSpan.FromSeconds(1.0 / DefaultRefreshHz),
+            try
+            {
+                var dispatcher = Dispatcher.CurrentDispatcher;
+                dispatcher.UnhandledException += OnOverlayDispatcherUnhandledException;
+                dispatcher.ShutdownStarted += (_, _) => DisposeOnOverlayThread();
+
+                _timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher)
+                {
+                    Interval = TimeSpan.FromSeconds(1.0 / DefaultRefreshHz),
+                };
+                _timer.Tick += OnTick;
+
+                ready.TrySetResult(dispatcher);
+                Dispatcher.Run();
+            }
+            catch (Exception exception)
+            {
+                ready.TrySetException(exception);
+                LogService.Exception("Reveal overlay host thread failed", exception);
+            }
+        })
+        {
+            Name = "RevealOverlayHost",
+            IsBackground = true,
         };
-        _timer.Tick += OnTick;
+        _overlayThread.SetApartmentState(ApartmentState.STA);
+        _overlayThread.Start();
+
+        _dispatcher = ready.Task.GetAwaiter().GetResult();
     }
 
-    public bool IsVisible => _overlays.Count > 0;
+    public bool IsVisible => Volatile.Read(ref _isVisible);
+
+    private bool IsOnOverlayThread => Thread.CurrentThread == _overlayThread;
+
+    /// <summary>
+    /// Runs <paramref name="action"/> on the overlay STA dispatcher and returns
+    /// its result. Called from the overlay thread it runs inline.
+    /// </summary>
+    private T InvokeOnOverlay<T>(Func<T> action)
+    {
+        if (IsOnOverlayThread)
+        {
+            return action();
+        }
+
+        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished)
+        {
+            throw new InvalidOperationException("The reveal overlay dispatcher has shut down.");
+        }
+
+        return _dispatcher.Invoke(action, DispatcherPriority.Normal);
+    }
+
+    /// <summary>
+    /// Queues <paramref name="action"/> on the overlay STA dispatcher. Normal
+    /// priority keeps an apply ahead of the render timer so a 240 Hz tick can
+    /// never starve a settings change.
+    /// </summary>
+    private Task<T> InvokeOnOverlayAsync<T>(Func<T> action, CancellationToken ct = default)
+    {
+        if (ct.IsCancellationRequested)
+        {
+            return Task.FromCanceled<T>(ct);
+        }
+
+        if (IsOnOverlayThread)
+        {
+            try
+            {
+                return Task.FromResult(action());
+            }
+            catch (OperationCanceledException exception)
+            {
+                return Task.FromCanceled<T>(CancellationTokenFor(exception, ct));
+            }
+            catch (Exception exception)
+            {
+                return Task.FromException<T>(exception);
+            }
+        }
+
+        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished)
+        {
+            return Task.FromCanceled<T>(new CancellationToken(canceled: true));
+        }
+
+        var completion = new TaskCompletionSource<T>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        DispatcherOperation operation;
+        try
+        {
+            operation = _dispatcher.BeginInvoke(
+                DispatcherPriority.Normal,
+                new Action(() =>
+                {
+                    if (ct.IsCancellationRequested)
+                    {
+                        completion.TrySetCanceled(ct);
+                        return;
+                    }
+
+                    try
+                    {
+                        completion.TrySetResult(action());
+                    }
+                    catch (OperationCanceledException exception)
+                    {
+                        if (exception.CancellationToken.IsCancellationRequested)
+                        {
+                            completion.TrySetCanceled(exception.CancellationToken);
+                        }
+                        else if (ct.IsCancellationRequested)
+                        {
+                            completion.TrySetCanceled(ct);
+                        }
+                        else
+                        {
+                            completion.TrySetCanceled();
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        completion.TrySetException(exception);
+                    }
+                }));
+        }
+        catch (Exception exception)
+        {
+            completion.TrySetException(exception);
+            return completion.Task;
+        }
+
+        if (ct.CanBeCanceled)
+        {
+            operation.Aborted += (_, _) => completion.TrySetCanceled();
+
+            var registration = ct.Register(
+                () =>
+                {
+                    var aborted = false;
+                    try
+                    {
+                        aborted = operation.Abort();
+                    }
+                    catch
+                    {
+                        // An already-executing operation cannot be aborted.
+                    }
+
+                    // When Abort() returns false the queued delegate is already
+                    // running (or finished) and owns the completion; canceling
+                    // here would report Cancelled while ApplyCore still runs.
+                    if (aborted)
+                    {
+                        completion.TrySetCanceled(ct);
+                    }
+                });
+
+            _ = completion.Task.ContinueWith(
+                _ => registration.Dispose(),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
+        return completion.Task;
+    }
+
+    /// <summary>
+    /// Picks a token for a cancelled task. <see cref="Task.FromCanceled{T}"/>
+    /// requires an already-canceled token, so an exception token that is merely
+    /// cancelable (or <paramref name="fallbackToken"/> that was never canceled)
+    /// falls back to a synthetic canceled token.
+    /// </summary>
+    private static CancellationToken CancellationTokenFor(
+        OperationCanceledException exception,
+        CancellationToken fallbackToken)
+    {
+        if (exception.CancellationToken.IsCancellationRequested)
+        {
+            return exception.CancellationToken;
+        }
+
+        return fallbackToken.IsCancellationRequested
+            ? fallbackToken
+            : new CancellationToken(canceled: true);
+    }
+
+    private void OnOverlayDispatcherUnhandledException(
+        object? sender,
+        DispatcherUnhandledExceptionEventArgs args)
+    {
+        if (args.Exception is { } exception)
+        {
+            LogService.Exception("Reveal overlay dispatcher unhandled exception", exception);
+            args.Handled = !LogService.IsFatal(exception);
+            return;
+        }
+
+        LogService.Error("Reveal overlay dispatcher unhandled exception: unknown (null exception).");
+        args.Handled = true;
+    }
+
+    private void DisposeOnOverlayThread()
+    {
+        if (_timer is not null)
+        {
+            StopTimer();
+            _timer.Tick -= OnTick;
+        }
+
+        DisposeOverlays();
+    }
+
+    private void UpdateVisibility()
+    {
+        Volatile.Write(ref _overlayCount, _overlays.Count);
+        Volatile.Write(ref _isVisible, _overlays.Count > 0);
+    }
+
+    /// <summary>
+    /// True while an async apply is decoding/building overlays. The watchdog
+    /// must not start a synchronous recovery apply during that window: it would
+    /// bump the epoch and cancel the in-flight preload.
+    /// </summary>
+    internal bool IsApplyInFlight => Volatile.Read(ref _applyInFlight) > 0;
 
     /// <summary>
     /// Sets the shared scroll speed in 1080p reference px/s. The phase is
@@ -173,31 +433,62 @@ internal sealed class RevealManager : IDisposable
         return (dx * dx) + (dy * dy) <= reach * reach;
     }
 
-    internal static float ResolveGlobalScale(IReadOnlyList<MonitorInfo> monitors)
+    internal static double ResolvePixelsPerUnit(MonitorInfo? monitor, double diagonalInches)
     {
-        if (monitors is null || monitors.Count == 0)
+        if (monitor is null
+            || monitor.Bounds.Width <= 0
+            || monitor.Bounds.Height <= 0)
         {
-            return 1.0f;
+            return AppConfig.DipsPerCm;
         }
 
-        MonitorInfo? primary = null;
-        foreach (var monitor in monitors)
+        var safeInches = double.IsFinite(diagonalInches) && diagonalInches > 0
+            ? Math.Clamp(
+                diagonalInches,
+                AppConfig.MinMonitorDiagonalInches,
+                AppConfig.MaxMonitorDiagonalInches)
+            : AppConfig.DefaultMonitorDiagonalInches;
+
+        var width = (double)monitor.Bounds.Width;
+        var height = (double)monitor.Bounds.Height;
+        var diagonalPx = Math.Sqrt((width * width) + (height * height));
+        var pixelsPerUnit = diagonalPx / (safeInches * CentimetersPerInch);
+        if (!double.IsFinite(pixelsPerUnit) || pixelsPerUnit <= 0.0)
         {
-            if (monitor.IsPrimary)
-            {
-                primary = monitor;
-                break;
-            }
+            return AppConfig.DipsPerCm;
         }
 
-        var chosen = primary ?? monitors[0];
-        var scale = chosen is null ? 1.0 : chosen.DpiX / 96.0;
-        if (!double.IsFinite(scale) || scale <= 0.0)
+        return Math.Clamp(pixelsPerUnit, MinPixelsPerUnit, MaxPixelsPerUnit);
+    }
+
+    /// <summary>
+    /// Converts the physical-unit radius/feather for one monitor into true
+    /// screen pixels. The radius always stays at least one pixel larger than
+    /// the feather so the shader never divides by a zero-width edge.
+    /// </summary>
+    internal static (float RadiusPx, float FeatherPx) ResolveCircleMetrics(
+        MonitorInfo? monitor,
+        double radiusUnits,
+        double edgeBlurUnits,
+        double diagonalInches)
+    {
+        var pixelsPerUnit = ResolvePixelsPerUnit(monitor, diagonalInches);
+
+        var safeRadiusUnits = double.IsFinite(radiusUnits)
+            ? Math.Clamp(radiusUnits, AppConfig.MinRadiusUnits, AppConfig.MaxRadiusUnits)
+            : AppConfig.DefaultRadiusUnits;
+        var safeBlurUnits = double.IsFinite(edgeBlurUnits)
+            ? Math.Clamp(edgeBlurUnits, AppConfig.MinEdgeBlurUnits, AppConfig.MaxEdgeBlurUnits)
+            : AppConfig.DefaultEdgeBlurUnits;
+
+        var featherPx = Math.Max(0f, (float)(safeBlurUnits * pixelsPerUnit));
+        var radiusPx = Math.Max(0.5f, (float)(safeRadiusUnits * pixelsPerUnit));
+        if (radiusPx <= featherPx)
         {
-            scale = 1.0;
+            radiusPx = featherPx + 1f;
         }
 
-        return (float)Math.Clamp(scale, 0.5, 4.0);
+        return (radiusPx, featherPx);
     }
 
     /// <summary>
@@ -267,14 +558,224 @@ internal sealed class RevealManager : IDisposable
         return DefaultRefreshHz;
     }
 
-    internal bool Apply(
+    internal RevealApplyResult Apply(
         AppConfig config,
         IReadOnlyList<CharacterEntry> characters,
         IReadOnlyList<MonitorInfo> monitors)
     {
-        // A synchronous apply supersedes any in-flight async preload.
-        _epoch++;
-        return ApplyCore(config, characters, monitors, PreloadedAssets.Empty);
+        if (Volatile.Read(ref _disposeState) != 0)
+        {
+            return new RevealApplyResult(
+                Cancelled: true,
+                Success: false,
+                BuiltCount: Volatile.Read(ref _overlayCount),
+                ExpectedCount: 0,
+                ErrorMessage: "The reveal manager was disposed.");
+        }
+
+        try
+        {
+            return InvokeOnOverlay(
+                () =>
+                {
+                    // A synchronous apply supersedes any in-flight async preload.
+                    Interlocked.Increment(ref _epoch);
+                    return ApplyCore(
+                        config.Clone(),
+                        characters,
+                        monitors,
+                        PreloadedAssets.Empty);
+                });
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Reveal apply dispatch failed", exception);
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: Volatile.Read(ref _overlayCount),
+                ExpectedCount: CountExpectedOverlays(config, characters, monitors),
+                ErrorMessage: $"Reveal apply dispatch failed: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Number of monitors whose assignment resolves to a loaded character.
+    /// This is the denominator of an apply's coverage.
+    /// </summary>
+    internal static int CountExpectedOverlays(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        if (config?.Assignments is null
+            || characters is null
+            || characters.Count == 0
+            || monitors is null)
+        {
+            return 0;
+        }
+
+        var characterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var character in characters)
+        {
+            if (!string.IsNullOrWhiteSpace(character.Name))
+            {
+                characterNames.Add(character.Name);
+            }
+        }
+
+        var count = 0;
+        foreach (var monitor in monitors)
+        {
+            if (config.Assignments.TryGetValue(monitor.DeviceName, out var characterName)
+                && !string.IsNullOrWhiteSpace(characterName)
+                && characterNames.Contains(characterName))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Number of monitors with a non-blank assignment, regardless of whether the
+    /// assigned character is currently loaded.
+    /// </summary>
+    internal static int CountNonBlankAssignments(
+        AppConfig config,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        if (config?.Assignments is null || monitors is null)
+        {
+            return 0;
+        }
+
+        var count = 0;
+        foreach (var monitor in monitors)
+        {
+            if (config.Assignments.TryGetValue(monitor.DeviceName, out var characterName)
+                && !string.IsNullOrWhiteSpace(characterName))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// True when the config has at least one non-blank assignment for any
+    /// monitor (including a monitor that is no longer attached).
+    /// </summary>
+    internal static bool HasNonBlankAssignment(AppConfig config)
+    {
+        if (config?.Assignments is null)
+        {
+            return false;
+        }
+
+        foreach (var characterName in config.Assignments.Values)
+        {
+            if (!string.IsNullOrWhiteSpace(characterName))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when an assigned character on any monitor has no live, non-faulted
+    /// overlay. The watchdog uses this instead of a bare visibility check so a
+    /// partially covered or evicted monitor is retried.
+    /// </summary>
+    internal bool NeedsRecovery(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        if (Volatile.Read(ref _disposeState) != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            return InvokeOnOverlay(() => NeedsRecoveryCore(config, characters, monitors));
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Reveal recovery check dispatch failed", exception);
+            return false;
+        }
+    }
+
+    internal Task<bool> NeedsRecoveryAsync(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors,
+        CancellationToken ct = default)
+    {
+        if (Volatile.Read(ref _disposeState) != 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return InvokeOnOverlayAsync(
+            () => NeedsRecoveryCore(config, characters, monitors),
+            ct);
+    }
+
+    private bool NeedsRecoveryCore(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        if (config.Assignments is null
+            || characters is null
+            || characters.Count == 0
+            || monitors is null)
+        {
+            return false;
+        }
+
+        var characterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var character in characters)
+        {
+            if (!string.IsNullOrWhiteSpace(character.Name))
+            {
+                characterNames.Add(character.Name);
+            }
+        }
+
+        var live = new Dictionary<string, MonitorOverlay>(StringComparer.OrdinalIgnoreCase);
+        foreach (var overlay in _overlays)
+        {
+            live[overlay.Monitor.DeviceName] = overlay;
+        }
+
+        foreach (var monitor in monitors)
+        {
+            if (!config.Assignments.TryGetValue(monitor.DeviceName, out var characterName)
+                || string.IsNullOrWhiteSpace(characterName)
+                || !characterNames.Contains(characterName))
+            {
+                continue;
+            }
+
+            if (!live.TryGetValue(monitor.DeviceName, out var overlay)
+                || overlay.Overlay.Faulted
+                || overlay.Overlay.Handle == IntPtr.Zero
+                || !NativeMethods.IsWindow(overlay.Overlay.Handle))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -286,6 +787,31 @@ internal sealed class RevealManager : IDisposable
         AppConfig config,
         IReadOnlyList<CharacterEntry> characters,
         IReadOnlyList<MonitorInfo> monitors)
+    {
+        IReadOnlyDictionary<string, LiveOverlayDescriptor> live;
+        try
+        {
+            live = InvokeOnOverlay(CaptureLiveOverlays);
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Capturing live overlay state for planning failed", exception);
+            live = new Dictionary<string, LiveOverlayDescriptor>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        return PlanChanges(config, characters, monitors, live);
+    }
+
+    /// <summary>
+    /// Pure planning over an immutable live-overlay snapshot. Runs on a worker
+    /// thread during <see cref="ApplyAsync"/>, so TOML reads and File.Exists
+    /// never block the UI or the overlay thread.
+    /// </summary>
+    internal RevealChangePlan PlanChanges(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors,
+        IReadOnlyDictionary<string, LiveOverlayDescriptor>? live)
     {
         var changes = new List<MonitorChangePlan>();
         if (characters is null || characters.Count == 0 || monitors is null)
@@ -299,12 +825,6 @@ internal sealed class RevealManager : IDisposable
             characterMap[character.Name] = character;
         }
 
-        var existing = new Dictionary<string, MonitorOverlay>(StringComparer.OrdinalIgnoreCase);
-        foreach (var previous in _overlays)
-        {
-            existing[previous.Monitor.DeviceName] = previous;
-        }
-
         foreach (var monitor in monitors)
         {
             if (config.Assignments is null
@@ -315,25 +835,64 @@ internal sealed class RevealManager : IDisposable
                 continue;
             }
 
-            var c6 = config.C6Style is not null
-                && config.C6Style.TryGetValue(monitor.DeviceName, out var flag)
-                && flag;
+            var frontLayer = config.GetFrontLayer(monitor.DeviceName);
+            var backLayer = config.GetBackLayer(monitor.DeviceName);
 
-            var previous = existing.GetValueOrDefault(monitor.DeviceName);
-            if (IsMonitorUnchanged(previous, monitor, character, c6))
+            var previous = live?.GetValueOrDefault(monitor.DeviceName);
+            if (IsMonitorUnchanged(previous, monitor, character, frontLayer, backLayer))
             {
                 // The live overlay is reused as-is; nothing to decode.
                 continue;
             }
-
-            var imagePaths = DCompRevealOverlay.ResolveAssetPaths(
-                new DCompRevealOverlay.AssetRequest(character, c6));
 
             _ = CharacterOverlayConfig.TryLoad(
                 character.FolderPath,
                 character.Name,
                 out var overlayConfig,
                 out _);
+
+            var wantsC6 = frontLayer == LayerVariant.C6 || backLayer == LayerVariant.C6;
+            IReadOnlyList<string> imagePaths;
+            if (CanUpdateLayersInPlace(previous, monitor, character))
+            {
+                // Same window/device/character: the c0/c3/background textures
+                // are already resident. Only a not-yet-uploaded C6 sprite or
+                // mindscape background needs decoding.
+                var inPlacePaths = new List<string>(2);
+                if (wantsC6 && previous is not null)
+                {
+                    if (!previous.HasC6Loaded)
+                    {
+                        var c6ImagePath = string.IsNullOrWhiteSpace(character.C6ImagePath)
+                            ? null
+                            : ImageDecoder.NormalizePath(character.C6ImagePath);
+                        if (c6ImagePath is not null && File.Exists(c6ImagePath))
+                        {
+                            inPlacePaths.Add(c6ImagePath);
+                        }
+                    }
+
+                    if (!previous.HasMindscapeLoaded && overlayConfig.Enabled)
+                    {
+                        var version = Math.Clamp(overlayConfig.BackgroundVersion, 1, 3);
+                        var mindscapePath = DCompRevealOverlay.ResolveMindscapePath(
+                            character.FolderPath,
+                            version);
+                        if (mindscapePath is not null)
+                        {
+                            inPlacePaths.Add(ImageDecoder.NormalizePath(mindscapePath));
+                        }
+                    }
+                }
+
+                imagePaths = inPlacePaths;
+            }
+            else
+            {
+                imagePaths = DCompRevealOverlay.ResolveAssetPaths(
+                    new DCompRevealOverlay.AssetRequest(character, frontLayer, backLayer));
+            }
+
             var textKey = DCompRevealOverlay.BuildTextKey(
                 character.FolderPath,
                 overlayConfig,
@@ -348,7 +907,8 @@ internal sealed class RevealManager : IDisposable
             changes.Add(new MonitorChangePlan(
                 monitor,
                 character,
-                c6,
+                frontLayer,
+                backLayer,
                 imagePaths,
                 textKey,
                 textScale));
@@ -358,12 +918,66 @@ internal sealed class RevealManager : IDisposable
     }
 
     /// <summary>
-    /// Preloads every image the pending changes need on the dedicated STA
-    /// decoder thread, then applies on the UI thread. Returns false when the
-    /// request was superseded, cancelled or the manager was disposed; the
-    /// overlay-count from <see cref="ApplyCore"/> is not the success signal.
+    /// True when the live overlay can switch layers without rebuilding its
+    /// window, device, composition tree or desktop hosting.
     /// </summary>
-    internal async Task<bool> ApplyAsync(
+    private static bool CanUpdateLayersInPlace(
+        LiveOverlayDescriptor? previous,
+        MonitorInfo monitor,
+        CharacterEntry character)
+    {
+        return previous is not null
+            && previous.Monitor.Bounds == monitor.Bounds
+            && previous.Monitor.AdapterLuid == monitor.AdapterLuid
+            && SameCharacter(previous.Character, character)
+            && !previous.Faulted;
+    }
+
+    private IReadOnlyDictionary<string, LiveOverlayDescriptor> CaptureLiveOverlays()
+    {
+        var live = new Dictionary<string, LiveOverlayDescriptor>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var overlay in _overlays)
+        {
+            live[overlay.Monitor.DeviceName] = new LiveOverlayDescriptor(
+                overlay.Monitor,
+                overlay.Character,
+                overlay.FrontLayer,
+                overlay.BackLayer,
+                overlay.Overlay.Faulted,
+                overlay.Overlay.HasC6Loaded,
+                overlay.Overlay.HasMindscapeLoaded);
+        }
+
+        return live;
+    }
+
+    /// <summary>
+    /// Preloads every image the pending changes need on the dedicated STA
+    /// decoder thread, then applies on the dedicated overlay STA thread.
+    /// Cancellation/disposal is reported through
+    /// <see cref="RevealApplyResult.Cancelled"/>; the overlay count from
+    /// <see cref="ApplyCore"/> is not the success signal.
+    /// </summary>
+    internal async Task<RevealApplyResult> ApplyAsync(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors,
+        long generation,
+        CancellationToken ct)
+    {
+        Interlocked.Increment(ref _applyInFlight);
+        try
+        {
+            return await ApplyAsyncCore(config, characters, monitors, generation, ct);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _applyInFlight);
+        }
+    }
+
+    private async Task<RevealApplyResult> ApplyAsyncCore(
         AppConfig config,
         IReadOnlyList<CharacterEntry> characters,
         IReadOnlyList<MonitorInfo> monitors,
@@ -372,13 +986,66 @@ internal sealed class RevealManager : IDisposable
     {
         if (_disposed)
         {
-            return false;
+            return new RevealApplyResult(
+                Cancelled: true,
+                Success: false,
+                BuiltCount: Volatile.Read(ref _overlayCount),
+                ExpectedCount: CountExpectedOverlays(config, characters, monitors),
+                ErrorMessage: "The reveal manager was disposed.");
         }
 
-        var epoch = ++_epoch;
-        _lastAsyncGeneration = generation;
+        var configSnapshot = config.Clone();
+        var epoch = Interlocked.Increment(ref _epoch);
+        Interlocked.Exchange(ref _lastAsyncGeneration, generation);
 
-        var plan = PlanChanges(config, characters, monitors);
+        if (ct.IsCancellationRequested)
+        {
+            return CancelledResult(configSnapshot, characters, monitors, "Superseded by a newer apply.");
+        }
+
+        IReadOnlyDictionary<string, LiveOverlayDescriptor> live;
+        try
+        {
+            live = await InvokeOnOverlayAsync(CaptureLiveOverlays, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult(configSnapshot, characters, monitors, "Superseded by a newer apply.");
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Capturing live overlay state failed", exception);
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: Volatile.Read(ref _overlayCount),
+                ExpectedCount: CountExpectedOverlays(configSnapshot, characters, monitors),
+                ErrorMessage: $"Reveal apply failed: {exception.Message}");
+        }
+
+        RevealChangePlan plan;
+        try
+        {
+            // TOML reads and File.Exists probes run off the UI and overlay
+            // threads; only the immutable descriptor snapshot crosses back.
+            plan = await Task.Run(
+                () => PlanChanges(configSnapshot, characters, monitors, live),
+                ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult(configSnapshot, characters, monitors, "Superseded by a newer apply.");
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Planning the reveal apply failed", exception);
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: Volatile.Read(ref _overlayCount),
+                ExpectedCount: CountExpectedOverlays(configSnapshot, characters, monitors),
+                ErrorMessage: $"Reveal apply failed: {exception.Message}");
+        }
 
         // Union the paths across every changed monitor. DecodeManyAsync skips
         // paths that are already in the shared cache.
@@ -398,31 +1065,76 @@ internal sealed class RevealManager : IDisposable
         IReadOnlyDictionary<string, DecodedImage>? decoded = null;
         if (paths.Count > 0)
         {
-            // Intentionally not ConfigureAwait(false): the continuation must
-            // resume on the UI dispatcher to touch the overlays.
-            decoded = await StaImageLoader.Shared.DecodeManyAsync(paths, _imageCache, ct);
+            try
+            {
+                decoded = await StaImageLoader.Shared.DecodeManyAsync(paths, _imageCache, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return CancelledResult(configSnapshot, characters, monitors, "Superseded by a newer apply.");
+            }
         }
 
         if (_disposed
-            || epoch != _epoch
-            || generation != _lastAsyncGeneration
+            || epoch != Interlocked.Read(ref _epoch)
+            || generation != Interlocked.Read(ref _lastAsyncGeneration)
             || ct.IsCancellationRequested)
         {
             // A newer apply (or shutdown) won; never touch the overlays.
-            return false;
+            return CancelledResult(configSnapshot, characters, monitors, "Superseded by a newer apply.");
         }
 
         var preloaded = decoded is null
             ? PreloadedAssets.Empty
             : PreloadedAssets.FromImages(decoded);
 
-        // Always run the core, even when no character/C6 changed, so slider-only
-        // edits still rebuild metrics/render state.
-        ApplyCore(config, characters, monitors, preloaded);
-        return true;
+        try
+        {
+            return await InvokeOnOverlayAsync(
+                () =>
+                {
+                    // Re-check on the owner thread: a newer apply may have
+                    // started while this continuation was queued, and a cancel
+                    // that arrived too late to abort the queued operation must
+                    // still never reach ApplyCore.
+                    if (_disposed
+                        || epoch != Interlocked.Read(ref _epoch)
+                        || ct.IsCancellationRequested)
+                    {
+                        return CancelledResult(
+                            configSnapshot,
+                            characters,
+                            monitors,
+                            "Superseded by a newer apply.");
+                    }
+
+                    // Always run the core, even when no character/C6 changed, so
+                    // slider-only edits still rebuild metrics/render state.
+                    return ApplyCore(configSnapshot, characters, monitors, preloaded);
+                },
+                ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return CancelledResult(configSnapshot, characters, monitors, "Superseded by a newer apply.");
+        }
     }
 
-    internal bool ApplyCore(
+    private RevealApplyResult CancelledResult(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors,
+        string message)
+    {
+        return new RevealApplyResult(
+            Cancelled: true,
+            Success: false,
+            BuiltCount: Volatile.Read(ref _overlayCount),
+            ExpectedCount: CountExpectedOverlays(config, characters, monitors),
+            ErrorMessage: message);
+    }
+
+    internal RevealApplyResult ApplyCore(
         AppConfig config,
         IReadOnlyList<CharacterEntry> characters,
         IReadOnlyList<MonitorInfo> monitors,
@@ -432,66 +1144,104 @@ internal sealed class RevealManager : IDisposable
         {
             DisposeOverlays();
             StopTimer();
-            return false;
+            return new RevealApplyResult(
+                Cancelled: true,
+                Success: false,
+                BuiltCount: 0,
+                ExpectedCount: 0,
+                ErrorMessage: "The reveal manager was disposed.");
         }
 
-        // A new apply supersedes any in-flight crossfade: snap the pending
-        // fade to completion so there is only ever one transition per monitor.
-        CompleteTransitionsImmediately();
+        // Failure streaks only carry over while the same config, characters and
+        // monitors are being applied; any change starts from a clean slate.
+        ResetFailureStreaksIfInputsChanged(config, characters, monitors);
 
-        var hasAssignments = false;
-        if (config.Assignments is not null)
+        var expectedCount = CountExpectedOverlays(config, characters, monitors);
+        if (expectedCount == 0)
         {
-            foreach (var pair in config.Assignments)
+            var assignmentCount = CountNonBlankAssignments(config, monitors);
+            var assignmentsExist = assignmentCount > 0
+                || ((monitors is null || monitors.Count == 0)
+                    && HasNonBlankAssignment(config));
+
+            if (!assignmentsExist)
             {
-                if (!string.IsNullOrWhiteSpace(pair.Value))
-                {
-                    hasAssignments = true;
-                    break;
-                }
+                // Intentional "turn the reveal off" signal: the user cleared
+                // every monitor assignment.
+                StopTimer();
+                DisposeOverlays();
+                LogService.Info("Reveal overlays cleared (no monitor assignments).");
+                return new RevealApplyResult(
+                    Cancelled: false,
+                    Success: true,
+                    BuiltCount: 0,
+                    ExpectedCount: 0,
+                    ErrorMessage: null);
             }
-        }
 
-        if (!hasAssignments || characters is null || characters.Count == 0)
-        {
-            // Intentional "turn the reveal off" signal (for example, the
-            // wallpaper-failure path passes an empty character array).
-            StopTimer();
-            DisposeOverlays();
-            LogService.Info("Reveal overlays cleared (no assignments or no characters).");
-            return false;
+            // Assignments exist but nothing resolved (characters failed to load
+            // or no monitors were enumerated). Keep whatever overlays are live
+            // instead of tearing them down and reporting a false success.
+            var unresolvedMessage = monitors is null || monitors.Count == 0
+                ? "No monitors were enumerated; preserving the existing reveal overlays."
+                : $"None of the {assignmentCount} monitor assignment(s) resolved to a loaded " +
+                    "character; preserving the existing reveal overlays.";
+
+            LogService.Warn(unresolvedMessage);
+
+            if (_overlays.Count > 0 && !_timer.IsEnabled)
+            {
+                StartTimer();
+            }
+
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: _overlays.Count,
+                ExpectedCount: 0,
+                ErrorMessage: unresolvedMessage);
         }
 
         WorkerWDiscovery discovery;
         try
         {
-            discovery = new WorkerWService().Discover();
+            discovery = _discoverDesktop();
         }
         catch (Exception exception)
         {
             LogService.Exception("Desktop discovery failed during reveal apply", exception);
-            return _overlays.Count > 0;
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: _overlays.Count,
+                ExpectedCount: expectedCount,
+                ErrorMessage: $"Desktop discovery failed: {exception.Message}");
         }
 
-        if (!discovery.HostingFeasible)
+        if (!discovery.HostingFeasible || discovery.DefViewChild == IntPtr.Zero)
         {
             LogService.Warn(
                 "Desktop hosting is unavailable; DComp overlays were not created. " +
                 "The real-wallpaper base remains visible.");
-            return _overlays.Count > 0;
+
+            // HostInDesktop needs the DefView child for both the sibling and
+            // WorkerW paths; building without it would fault every overlay.
+            var hostError = discovery.DefViewChild == IntPtr.Zero
+                ? "SHELLDLL_DefView was not found; the overlay could not be attached below the desktop icons."
+                : "Desktop hosting is unavailable; the overlay could not be attached below the desktop icons.";
+
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: _overlays.Count,
+                ExpectedCount: expectedCount,
+                ErrorMessage: hostError);
         }
 
-        _globalScale = ResolveGlobalScale(monitors);
         var trailSpeed = double.IsFinite(config.TrailSpeed)
             ? config.TrailSpeed
             : AppConfig.DefaultTrailSpeed;
         _springOmega = Math.Clamp(SpringOmega * trailSpeed, MinOmega, MaxOmega);
-        _radiusPx = Math.Max(0.5f, (float)(config.RadiusDips * _globalScale));
-        _featherPx = (float)(config.EdgeBlurDips * _globalScale);
-        if (_radiusPx <= _featherPx)
-        {
-            _radiusPx = _featherPx + 1f;
-        }
 
         _cursorService.TryGetPosition(out var cursorX, out var cursorY);
         _posX = _targetX = cursorX;
@@ -507,20 +1257,58 @@ internal sealed class RevealManager : IDisposable
             characterMap[character.Name] = character;
         }
 
-        // scrollSpeed is a shared (library-root) key. Reading it from any
-        // character folder reaches the same overlay.shared.toml.
-        var scrollSpeed = CharacterOverlayConfig.DefaultScrollSpeedRefPxPerSec;
-        if (characters.Count > 0
-            && CharacterOverlayConfig.TryLoadShared(
-                characters[0].FolderPath,
-                out var sharedOverlay,
-                out _)
-            && sharedOverlay is not null)
+        // The shared layout lives at the library root, but nested libraries can
+        // use different overlay.shared.toml files, so resolve it per character
+        // (cached by parent directory) instead of reusing characters[0]'s copy.
+        var sharedCache = new Dictionary<string, CharacterOverlayConfig.SharedOverlayConfig>(
+            StringComparer.OrdinalIgnoreCase);
+
+        CharacterOverlayConfig.SharedOverlayConfig ResolveCharacterShared(
+            CharacterEntry character)
         {
-            scrollSpeed = sharedOverlay.ScrollSpeedRefPxPerSec;
+            string key;
+            try
+            {
+                key = Path.GetDirectoryName(character.FolderPath) ?? character.FolderPath;
+            }
+            catch (Exception exception) when (
+                exception is ArgumentException
+                    or NotSupportedException
+                    or PathTooLongException)
+            {
+                key = character.FolderPath;
+            }
+
+            if (string.IsNullOrEmpty(key))
+            {
+                key = character.FolderPath;
+            }
+
+            if (sharedCache.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
+
+            var resolved = CharacterOverlayConfig.DefaultSharedConfig;
+            if (CharacterOverlayConfig.TryLoadShared(
+                    character.FolderPath,
+                    out var sharedOverlay,
+                    out _)
+                && sharedOverlay is not null)
+            {
+                resolved = sharedOverlay;
+            }
+
+            sharedCache[key] = resolved;
+            return resolved;
         }
 
-        SetScrollSpeed(scrollSpeed);
+        // Scroll speed is a single manager-wide value, so it follows the first
+        // character's shared config; per-monitor text uses its own.
+        var primaryShared = characters.Count > 0
+            ? ResolveCharacterShared(characters[0])
+            : CharacterOverlayConfig.DefaultSharedConfig;
+        SetScrollSpeed(primaryShared.ScrollSpeedRefPxPerSec);
 
         var existing = new Dictionary<string, MonitorOverlay>(StringComparer.OrdinalIgnoreCase);
         foreach (var previous in _overlays)
@@ -531,6 +1319,7 @@ internal sealed class RevealManager : IDisposable
         var reused = new HashSet<MonitorOverlay>();
         var built = new List<MonitorOverlay>();
         var newTransitions = new List<OverlayTransition>();
+        var revealMetrics = new List<string>();
 
         try
         {
@@ -544,26 +1333,88 @@ internal sealed class RevealManager : IDisposable
                     continue;
                 }
 
-                var c6 = config.C6Style is not null
-                    && config.C6Style.TryGetValue(monitor.DeviceName, out var flag)
-                    && flag;
+                var frontLayer = config.GetFrontLayer(monitor.DeviceName);
+                var backLayer = config.GetBackLayer(monitor.DeviceName);
+                var characterShared = ResolveCharacterShared(character);
+                var diagonalInches = config.GetMonitorDiagonalInches(monitor.DeviceName);
+                var (radiusPx, featherPx) = ResolveCircleMetrics(
+                    monitor,
+                    config.RadiusUnits,
+                    config.EdgeBlurUnits,
+                    diagonalInches);
+                revealMetrics.Add(
+                    $"{monitor.DeviceName}:diag={diagonalInches:0.##}in," +
+                    $"pxPerUnit={ResolvePixelsPerUnit(monitor, diagonalInches):0.#}," +
+                    $"reveal={radiusPx:0.#}/{featherPx:0.#}px");
 
+                var failureKey = BuildMonitorFailureKey(monitor, character, frontLayer, backLayer);
                 var previous = existing.GetValueOrDefault(monitor.DeviceName);
-                var sameMonitor = previous is not null && previous.Monitor.Bounds == monitor.Bounds;
-
-                if (sameMonitor && previous is not null)
+                if (ShouldSkipForFailureBackoff(failureKey, monitor, character))
                 {
-                    if (IsCharacterStateUnchanged(previous, character, c6))
+                    // Keep whatever overlay is still live for this monitor while
+                    // the failing rebuild is backed off, instead of disposing it.
+                    // The kept overlay must still follow slider and monitor-size
+                    // edits, otherwise those changes silently do nothing until
+                    // the backoff expires.
+                    if (previous is not null)
                     {
-                        // Unchanged monitor: reuse the live overlay as before.
-                        previous.Overlay.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
-                        previous.Overlay.SetCircleMetrics(_radiusPx, _featherPx);
+                        previous.Monitor = monitor;
+                        previous.RadiusPx = radiusPx;
+                        previous.FeatherPx = featherPx;
+                        previous.Overlay.SetCircleMetrics(radiusPx, featherPx);
+
                         var intersecting = CircleIntersectsMonitor(
                             _posX,
                             _posY,
                             monitor,
-                            _radiusPx,
-                            _featherPx);
+                            radiusPx,
+                            featherPx);
+
+                        if (!previous.Overlay.Faulted)
+                        {
+                            var localX = (float)(_posX - monitor.Bounds.Left);
+                            var localY = (float)(_posY - monitor.Bounds.Top);
+                            if (previous.Overlay.Render(
+                                    localX,
+                                    localY,
+                                    intersecting ? 1f : 0f,
+                                    (float)CurrentScrollPhaseRefPx()))
+                            {
+                                previous.LastRenderedIntersecting = intersecting;
+                            }
+                        }
+
+                        built.Add(previous);
+                        reused.Add(previous);
+                    }
+
+                    continue;
+                }
+
+                var sameMonitor = previous is not null
+                    && previous.Monitor.Bounds == monitor.Bounds
+                    && previous.Monitor.AdapterLuid == monitor.AdapterLuid;
+
+                if (sameMonitor && previous is not null)
+                {
+                    if (IsCharacterStateUnchanged(previous, character, frontLayer, backLayer))
+                    {
+                        // Unchanged monitor: reuse the live overlay as before.
+                        // RefreshHz/HMonitor can change without affecting bounds or
+                        // the character, so adopt the new info before the render so
+                        // RefreshOverlayState -> ResolveRefreshHz picks it up.
+                        previous.Monitor = monitor;
+                        previous.RadiusPx = radiusPx;
+                        previous.FeatherPx = featherPx;
+                        previous.Overlay.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
+                        previous.Overlay.SetCircleMetrics(radiusPx, featherPx);
+                        RefreshSharedOverlay(previous, character, characterShared);
+                        var intersecting = CircleIntersectsMonitor(
+                            _posX,
+                            _posY,
+                            monitor,
+                            radiusPx,
+                            featherPx);
                         var localX = (float)(_posX - monitor.Bounds.Left);
                         var localY = (float)(_posY - monitor.Bounds.Top);
                         if (!previous.Overlay.Render(
@@ -581,21 +1432,129 @@ internal sealed class RevealManager : IDisposable
                             previous.LastRenderedIntersecting = intersecting;
                             built.Add(previous);
                             reused.Add(previous);
+                            RecordApplySuccess(failureKey);
                             continue;
                         }
                     }
-                    else
+                    else if (SameCharacter(previous.Character, character)
+                        && !previous.Overlay.Faulted)
                     {
-                        // Character/C6 changed on the same bounds. Capture the
-                        // old overlay's current frame and seed it into the new
-                        // overlay, which then crossfades in-surface instead of
-                        // stacking two desktop windows.
+                        // Same window/device/character, only the layer selection
+                        // changed. Crossfade on the GPU from the live blended
+                        // pixels and switch textures in place: no new HWND,
+                        // D3D11 device, DComp tree or desktop discovery.
+                        var capturedRadiusPx = previous.RadiusPx > 0f
+                            ? previous.RadiusPx
+                            : radiusPx;
+                        var capturedFeatherPx = previous.FeatherPx > 0f
+                            ? previous.FeatherPx
+                            : featherPx;
                         var intersecting = CircleIntersectsMonitor(
                             _posX,
                             _posY,
                             monitor,
-                            _radiusPx,
-                            _featherPx);
+                            capturedRadiusPx,
+                            capturedFeatherPx);
+                        var localX = (float)(_posX - monitor.Bounds.Left);
+                        var localY = (float)(_posY - monitor.Bounds.Top);
+                        var scrollPhase = (float)CurrentScrollPhaseRefPx();
+
+                        var captured = previous.Overlay.CaptureTransitionFrameOnGpu(
+                            localX,
+                            localY,
+                            intersecting ? 1f : 0f,
+                            scrollPhase);
+
+                        if (!captured)
+                        {
+                            // Never keep a stale mid-fade blend when the GPU
+                            // capture failed: show the new layers fully.
+                            previous.Overlay.ClearTransitionFrame();
+                        }
+
+                        var layersSet = previous.Overlay.SetLayers(
+                            character,
+                            frontLayer,
+                            backLayer,
+                            preloaded);
+
+                        var rendered = false;
+                        if (layersSet)
+                        {
+                            previous.Overlay.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
+                            previous.Overlay.SetCircleMetrics(radiusPx, featherPx);
+                            RefreshSharedOverlay(previous, character, characterShared);
+                            previous.RadiusPx = radiusPx;
+                            previous.FeatherPx = featherPx;
+                            intersecting = CircleIntersectsMonitor(
+                                _posX,
+                                _posY,
+                                monitor,
+                                radiusPx,
+                                featherPx);
+                            rendered = previous.Overlay.Render(
+                                localX,
+                                localY,
+                                intersecting ? 1f : 0f,
+                                scrollPhase);
+                        }
+
+                        if (rendered)
+                        {
+                            previous.Monitor = monitor;
+                            previous.Character = character;
+                            previous.FrontLayer = frontLayer;
+                            previous.BackLayer = backLayer;
+                            previous.LastRenderedIntersecting = intersecting;
+                            built.Add(previous);
+                            reused.Add(previous);
+                            RecordApplySuccess(failureKey);
+
+                            // Replace any fade already running on this overlay:
+                            // the captured frame is the live blended image, so a
+                            // rapid C0 -> C3 -> C6 sequence never snaps.
+                            for (var index = _transitions.Count - 1; index >= 0; index--)
+                            {
+                                if (ReferenceEquals(_transitions[index].New, previous))
+                                {
+                                    _transitions.RemoveAt(index);
+                                }
+                            }
+
+                            if (captured)
+                            {
+                                newTransitions.Add(new OverlayTransition
+                                {
+                                    New = previous,
+                                    StartSeconds = _clock.Elapsed.TotalSeconds,
+                                });
+                            }
+
+                            continue;
+                        }
+
+                        // The GPU capture or in-place switch failed; rebuild
+                        // fresh below so the monitor never stays broken.
+                        previous = null;
+                    }
+                    else
+                    {
+                        // A different character on the same bounds. Capture the
+                        // old overlay's current frame and seed it into the new
+                        // overlay, which then crossfades in-surface instead of
+                        // stacking two desktop windows.
+                        var capturedRadiusPx = previous.RadiusPx > 0f
+                            ? previous.RadiusPx
+                            : radiusPx;
+                        var capturedFeatherPx = previous.FeatherPx > 0f
+                            ? previous.FeatherPx
+                            : featherPx;
+                        var intersecting = CircleIntersectsMonitor(
+                            _posX,
+                            _posY,
+                            monitor,
+                            capturedRadiusPx,
+                            capturedFeatherPx);
                         var localX = (float)(_posX - monitor.Bounds.Left);
                         var localY = (float)(_posY - monitor.Bounds.Top);
                         var scrollPhase = (float)CurrentScrollPhaseRefPx();
@@ -608,7 +1567,15 @@ internal sealed class RevealManager : IDisposable
                         var crossfade = new DCompRevealOverlay();
                         try
                         {
-                            if (!crossfade.Ensure(monitor, character, config.RadiusDips, c6, preloaded))
+                            if (!crossfade.Ensure(
+                                    monitor,
+                                    character,
+                                    config.RadiusUnits,
+                                    frontLayer,
+                                    backLayer,
+                                    preloaded,
+                                    diagonalInches,
+                                    config.EdgeBlurUnits))
                             {
                                 LogService.Warn(
                                     $"DComp crossfade overlay creation failed on {monitor.DeviceName} " +
@@ -619,7 +1586,13 @@ internal sealed class RevealManager : IDisposable
                             else
                             {
                                 crossfade.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
-                                crossfade.SetCircleMetrics(_radiusPx, _featherPx);
+                                crossfade.SetCircleMetrics(radiusPx, featherPx);
+                                intersecting = CircleIntersectsMonitor(
+                                    _posX,
+                                    _posY,
+                                    monitor,
+                                    radiusPx,
+                                    featherPx);
 
                                 // When the capture uploads, the new overlay
                                 // starts at blend 0 and shows the old frame.
@@ -643,10 +1616,15 @@ internal sealed class RevealManager : IDisposable
                                 {
                                     var crossfadeOverlay = new MonitorOverlay(monitor, character, crossfade)
                                     {
-                                        C6Style = c6,
+                                        FrontLayer = frontLayer,
+                                        BackLayer = backLayer,
                                         LastRenderedIntersecting = intersecting,
+                                        RadiusPx = radiusPx,
+                                        FeatherPx = featherPx,
+                                        AppliedSharedOverlay = characterShared,
                                     };
                                     built.Add(crossfadeOverlay);
+                                    RecordApplySuccess(failureKey);
 
                                     if (seeded)
                                     {
@@ -679,23 +1657,32 @@ internal sealed class RevealManager : IDisposable
                 var overlay = new DCompRevealOverlay();
                 try
                 {
-                    if (!overlay.Ensure(monitor, character, config.RadiusDips, c6, preloaded))
+                    if (!overlay.Ensure(
+                            monitor,
+                            character,
+                            config.RadiusUnits,
+                            frontLayer,
+                            backLayer,
+                            preloaded,
+                            diagonalInches,
+                            config.EdgeBlurUnits))
                     {
                         LogService.Warn(
                             $"DComp overlay hosting failed on {monitor.DeviceName} " +
                             $"({character.Name}); leaving that monitor on the real wallpaper.");
+                        RecordApplyFailure(failureKey, monitor, character);
                         overlay.Dispose();
                         continue;
                     }
 
                     overlay.SetScrollSpeed((float)_scrollSpeedRefPxPerSec);
-                    overlay.SetCircleMetrics(_radiusPx, _featherPx);
+                    overlay.SetCircleMetrics(radiusPx, featherPx);
                     var intersecting = CircleIntersectsMonitor(
                         _posX,
                         _posY,
                         monitor,
-                        _radiusPx,
-                        _featherPx);
+                        radiusPx,
+                        featherPx);
                     var localX = (float)(_posX - monitor.Bounds.Left);
                     var localY = (float)(_posY - monitor.Bounds.Top);
                     var rendered = overlay.Render(
@@ -711,35 +1698,60 @@ internal sealed class RevealManager : IDisposable
                         LogService.Warn(
                             $"DComp overlay hosting failed on {monitor.DeviceName} " +
                             $"({character.Name}); leaving that monitor on the real wallpaper.");
+                        RecordApplyFailure(failureKey, monitor, character);
                         overlay.Dispose();
                         continue;
                     }
 
                     built.Add(new MonitorOverlay(monitor, character, overlay)
                     {
-                        C6Style = c6,
+                        FrontLayer = frontLayer,
+                        BackLayer = backLayer,
                         LastRenderedIntersecting = intersecting,
+                        RadiusPx = radiusPx,
+                        FeatherPx = featherPx,
+                        AppliedSharedOverlay = characterShared,
                     });
+                    RecordApplySuccess(failureKey);
                 }
                 catch (Exception exception)
                 {
                     LogService.Exception(
                         $"Creating a DComp overlay on {monitor.DeviceName} failed",
                         exception);
+                    RecordApplyFailure(failureKey, monitor, character);
                     overlay.Dispose();
                 }
             }
 
+            // A new apply supersedes any in-flight crossfade: snap the pending
+            // fade to completion now that every in-place switch has captured
+            // its blended frame. Doing this after the loop keeps rapid
+            // C0 -> C3 -> C6 clicks crossfading from live pixels.
+            CompleteTransitionsImmediately();
+
             if (built.Count == 0)
             {
                 LogService.Warn(
-                    "Reveal apply produced no overlays (assignments resolve to no loaded " +
-                    "characters); keeping the previous overlays.");
-                return _overlays.Count > 0;
+                    $"Reveal apply produced no overlays for {expectedCount} assigned " +
+                    "monitor(s); keeping the previous overlays until the watchdog retries.");
+                if (_overlays.Count > 0 && !_timer.IsEnabled)
+                {
+                    StartTimer();
+                }
+
+                return new RevealApplyResult(
+                    Cancelled: false,
+                    Success: false,
+                    BuiltCount: 0,
+                    ExpectedCount: expectedCount,
+                    ErrorMessage:
+                        $"Reveal overlays were not built for any of the {expectedCount} assigned monitor(s).");
             }
 
             var old = _overlays;
             _overlays = built;
+            UpdateVisibility();
 
             foreach (var previous in old)
             {
@@ -760,20 +1772,32 @@ internal sealed class RevealManager : IDisposable
 
             try
             {
-                var fresh = new WorkerWService().Discover();
+                // Every overlay was reused in place, so the discovery from the
+                // start of this apply is still the current desktop stack.
+                var fresh = reused.Count == built.Count ? discovery : _discoverDesktop();
                 _progman = fresh.Progman;
                 _defView = fresh.DefViewChild;
+                _defViewHost = fresh.DefViewHost;
                 _workerW = fresh.WorkerW;
 
-                if (_progman != IntPtr.Zero
-                    && _defView != IntPtr.Zero
-                    && _workerW != IntPtr.Zero)
+                var expectedHost = DCompRevealOverlay.ResolveExpectedHost(
+                    _progman,
+                    _workerW,
+                    _defViewHost);
+
+                if (expectedHost != IntPtr.Zero
+                    && _defView != IntPtr.Zero)
                 {
                     foreach (var overlay in _overlays)
                     {
-                        if (!overlay.Overlay.IsInDesktopStack(_progman, _defView, _workerW))
+                        if (!DCompRevealOverlay.IsInDesktopStack(
+                                overlay.Overlay.Handle,
+                                _progman,
+                                _defView,
+                                _workerW,
+                                _defViewHost))
                         {
-                            overlay.Overlay.RehostUnderDefView(_progman, _defView);
+                            overlay.Overlay.RehostUnderDefView(expectedHost, _defView);
                         }
                     }
                 }
@@ -806,13 +1830,26 @@ internal sealed class RevealManager : IDisposable
 
             LogService.Info(
                 $"DComp desktop overlays applied: {_overlays.Count} monitor(s), " +
-                $"radius={_radiusPx:0.#} px, feather={_featherPx:0.#} px, " +
-                $"edgeBlur={config.EdgeBlurDips:0.#} DIP, " +
-                $"scale={_globalScale:0.##}, omega={_springOmega:0.##}, " +
+                $"radius={config.RadiusUnits:0.#}u, edgeBlur={config.EdgeBlurUnits:0.##}u, " +
+                $"omega={_springOmega:0.##}, " +
                 $"reused={reused.Count}, fading={newTransitions.Count}, " +
-                $"refresh={_resolvedRefreshHz}Hz.");
+                $"refresh={_resolvedRefreshHz}Hz; " +
+                $"monitors=[{string.Join(" | ", revealMetrics)}].");
 
-            return _overlays.Count > 0;
+            var coverageWarning = _overlays.Count < expectedCount
+                ? $"Reveal overlays cover {_overlays.Count} of {expectedCount} assigned monitor(s)."
+                : null;
+            if (coverageWarning is not null)
+            {
+                LogService.Warn(coverageWarning);
+            }
+
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: true,
+                BuiltCount: _overlays.Count,
+                ExpectedCount: expectedCount,
+                ErrorMessage: coverageWarning);
         }
         catch (Exception exception)
         {
@@ -840,43 +1877,125 @@ internal sealed class RevealManager : IDisposable
                 StartTimer();
             }
 
-            return _overlays.Count > 0;
+            return new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: _overlays.Count,
+                ExpectedCount: expectedCount,
+                ErrorMessage: $"Reveal apply failed: {exception.Message}");
         }
     }
 
     internal bool EnsureDesktopZOrder()
+    {
+        if (Volatile.Read(ref _disposeState) != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            return InvokeOnOverlay(EnsureDesktopZOrderCore);
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Desktop z-order check dispatch failed", exception);
+            return false;
+        }
+    }
+
+    internal Task<bool> EnsureDesktopZOrderAsync(CancellationToken ct = default)
+    {
+        if (Volatile.Read(ref _disposeState) != 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return InvokeOnOverlayAsync(EnsureDesktopZOrderCore, ct);
+    }
+
+    private bool EnsureDesktopZOrderCore()
     {
         if (_overlays.Count == 0)
         {
             return false;
         }
 
-        if (_progman == IntPtr.Zero
-            || _defView == IntPtr.Zero
-            || _workerW == IntPtr.Zero
-            || !NativeMethods.IsWindow(_progman)
-            || !NativeMethods.IsWindow(_defView)
-            || !NativeMethods.IsWindow(_workerW))
+        var now = DateTime.UtcNow;
+        var progmanOk = _progman != IntPtr.Zero && NativeMethods.IsWindow(_progman);
+        var defViewOk = _defView != IntPtr.Zero && NativeMethods.IsWindow(_defView);
+        var workerWOk = _workerW != IntPtr.Zero && NativeMethods.IsWindow(_workerW);
+
+        // A WorkerW handle that died must not make the whole stack look broken
+        // while DefView is still valid: the Progman fallback checks the part of
+        // the stack that still exists.
+        if (!workerWOk)
         {
-            // Cold path: exactly one discovery. Discover itself only sends
-            // WM_SPAWN_WORKER when no usable host exists at all.
-            try
+            _workerW = IntPtr.Zero;
+        }
+
+        var needDiscovery = !progmanOk
+            || !defViewOk
+            || _workerW == IntPtr.Zero;
+
+        if (needDiscovery)
+        {
+            // Discover sends WM_SPAWN_WORKER whenever WorkerW is missing, so a
+            // 2 s watchdog tick must not call it every time. A dead Progman or
+            // DefView cannot be verified without discovery; the healthy Progman
+            // fallback re-checks at a slow cadence so a WorkerW Explorer spawns
+            // later is still picked up.
+            if (now - _lastColdDiscoveryUtc < TimeSpan.FromSeconds(30))
             {
-                var cold = new WorkerWService().Discover();
-                _progman = cold.Progman;
-                _defView = cold.DefViewChild;
-                _workerW = cold.WorkerW;
-                if (!cold.HostingFeasible)
+                if (!progmanOk || !defViewOk)
                 {
                     return false;
                 }
             }
-            catch (Exception exception)
+            else
             {
-                LogService.Warn(
-                    $"Desktop z-order cold discovery failed: " +
-                    $"{exception.GetType().Name}: {exception.Message}");
-                return false;
+                _lastColdDiscoveryUtc = now;
+
+                // In the healthy Progman fallback a full Discover() would send
+                // WM_SPAWN_WORKER again, making Explorer reshuffle the desktop
+                // every 30 s. Only run it once a top-level WorkerW actually
+                // exists; otherwise the cached fallback stack stands.
+                if (_workerW == IntPtr.Zero
+                    && progmanOk
+                    && defViewOk
+                    && !NativeMethods.IsWindow(NativeMethods.FindWindow("WorkerW", null)))
+                {
+                    return false;
+                }
+
+                try
+                {
+                    var cold = _discoverDesktop();
+                    _progman = cold.Progman;
+                    _defView = cold.DefViewChild;
+                    _defViewHost = cold.DefViewHost;
+                    _workerW = cold.WorkerW;
+
+                    progmanOk = _progman != IntPtr.Zero && NativeMethods.IsWindow(_progman);
+                    defViewOk = _defView != IntPtr.Zero && NativeMethods.IsWindow(_defView);
+                    workerWOk = _workerW != IntPtr.Zero && NativeMethods.IsWindow(_workerW);
+                    if (!workerWOk)
+                    {
+                        _workerW = IntPtr.Zero;
+                    }
+
+                    if (!progmanOk || !defViewOk)
+                    {
+                        return false;
+                    }
+                }
+                catch (Exception exception)
+                {
+                    LogService.Warn(
+                        $"Desktop z-order cold discovery failed: " +
+                        $"{exception.GetType().Name}: {exception.Message}");
+                    return false;
+                }
             }
         }
 
@@ -886,11 +2005,17 @@ internal sealed class RevealManager : IDisposable
 
         // Steady-state validation is pure Win32: no discovery, no spawn, no
         // SetParent/SetWindowPos and no rendering. This is the path taken on
-        // every watchdog tick while the desktop is healthy.
+        // every watchdog tick while the desktop is healthy, including the
+        // Progman fallback where WorkerW is legitimately absent.
         var allInStack = true;
         foreach (var overlay in all)
         {
-            if (!overlay.Overlay.IsInDesktopStack(_progman, _defView, _workerW))
+            if (!DCompRevealOverlay.IsInDesktopStack(
+                    overlay.Overlay.Handle,
+                    _progman,
+                    _defView,
+                    _workerW,
+                    _defViewHost))
             {
                 allInStack = false;
                 break;
@@ -904,16 +2029,57 @@ internal sealed class RevealManager : IDisposable
         }
 
         _zOrderFailStreak++;
-        var now = DateTime.UtcNow;
         if (_zOrderFailStreak < 3
             || now - _lastZOrderRepairUtc < TimeSpan.FromSeconds(30))
         {
             return false;
         }
 
+        // Every repair attempt consumes the cadence budget, including the paths
+        // below that bail out early, so a permanently failing discovery cannot
+        // spin every watchdog tick.
+        _lastZOrderRepairUtc = now;
+        _lastColdDiscoveryUtc = now;
+
+        var cachedHost = DCompRevealOverlay.ResolveExpectedHost(
+            _progman,
+            _workerW,
+            _defViewHost);
+
+        if (_workerW == IntPtr.Zero)
+        {
+            // Progman fallback: repair with the cached handles. No discovery,
+            // no spawn message and no repeated "WorkerW discovered" log.
+            var rehosted = 0;
+            foreach (var overlay in all)
+            {
+                if (!DCompRevealOverlay.IsInDesktopStack(
+                        overlay.Overlay.Handle,
+                        _progman,
+                        _defView,
+                        IntPtr.Zero,
+                        _defViewHost)
+                    && overlay.Overlay.RehostUnderDefView(cachedHost, _defView))
+                {
+                    rehosted++;
+                }
+            }
+
+            _zOrderFailStreak = 0;
+            if (rehosted > 0)
+            {
+                LogService.Warn(
+                    $"Desktop z-order repaired (Progman fallback): overlays={_overlays.Count}, " +
+                    $"rehosted={rehosted}, progman=0x{_progman.ToInt64():X}, " +
+                    $"defView=0x{_defView.ToInt64():X}.");
+            }
+
+            return rehosted > 0;
+        }
+
         try
         {
-            var discovery = new WorkerWService().Discover();
+            var discovery = _discoverDesktop();
             if (!discovery.HostingFeasible)
             {
                 LogService.Warn(
@@ -921,16 +2087,23 @@ internal sealed class RevealManager : IDisposable
                 return false;
             }
 
+            var discoveryHost = DCompRevealOverlay.ResolveExpectedHost(
+                discovery.Progman,
+                discovery.WorkerW,
+                discovery.DefViewHost);
+
             var rehosted = 0;
             foreach (var overlay in all)
             {
-                if (!overlay.Overlay.IsInDesktopStack(
+                if (!DCompRevealOverlay.IsInDesktopStack(
+                        overlay.Overlay.Handle,
                         discovery.Progman,
                         discovery.DefViewChild,
-                        discovery.WorkerW))
+                        discovery.WorkerW,
+                        discovery.DefViewHost))
                 {
                     if (overlay.Overlay.RehostUnderDefView(
-                            discovery.Progman,
+                            discoveryHost,
                             discovery.DefViewChild))
                     {
                         rehosted++;
@@ -940,16 +2113,16 @@ internal sealed class RevealManager : IDisposable
 
             _progman = discovery.Progman;
             _defView = discovery.DefViewChild;
+            _defViewHost = discovery.DefViewHost;
             _workerW = discovery.WorkerW;
 
             PushWorkerWToBottomIfNeeded();
 
-            _lastZOrderRepairUtc = now;
             _zOrderFailStreak = 0;
             LogService.Warn(
                 $"Desktop z-order repaired: overlays={_overlays.Count}, rehosted={rehosted}, " +
                 $"progman=0x{_progman.ToInt64():X}, defView=0x{_defView.ToInt64():X}, " +
-                $"workerW=0x{_workerW.ToInt64():X}.");
+                $"host=0x{discoveryHost.ToInt64():X}, workerW=0x{_workerW.ToInt64():X}.");
             return true;
         }
         catch (Exception exception)
@@ -962,17 +2135,33 @@ internal sealed class RevealManager : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposeState, 1) != 0)
         {
             return;
         }
 
         // Invalidate any in-flight async preload before tearing overlays down.
-        _epoch++;
+        Interlocked.Increment(ref _epoch);
         _disposed = true;
-        StopTimer();
-        _timer.Tick -= OnTick;
-        DisposeOverlays();
+
+        try
+        {
+            if (IsOnOverlayThread)
+            {
+                DisposeOnOverlayThread();
+                _dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
+                return;
+            }
+
+            _dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
+            _overlayThread.Join(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception exception)
+        {
+            LogService.Warn(
+                $"Reveal overlay host shutdown failed: " +
+                $"{exception.GetType().Name}: {exception.Message}");
+        }
     }
 
     private void OnTick(object? sender, EventArgs e)
@@ -1051,8 +2240,8 @@ internal sealed class RevealManager : IDisposable
                         _posX,
                         _posY,
                         overlay.Monitor,
-                        _radiusPx,
-                        _featherPx);
+                        overlay.RadiusPx,
+                        overlay.FeatherPx);
                     _needsCircle[index] = _intersecting[index]
                         && (moved || overlay.LastRenderedIntersecting != true);
 
@@ -1217,7 +2406,7 @@ internal sealed class RevealManager : IDisposable
     /// <summary>
     /// Removes every overlay that latched a device/render fault. Items are
     /// collected first so the collection is never mutated while enumerating.
-    /// Runs on the UI thread alongside Apply, so no extra locking is needed.
+    /// Runs on the overlay STA thread alongside Apply, so no extra locking is needed.
     /// </summary>
     private int EvictFaultedOverlays()
     {
@@ -1267,6 +2456,7 @@ internal sealed class RevealManager : IDisposable
             }
         }
 
+        UpdateVisibility();
         RefreshOverlayState();
         PruneTransitions();
 
@@ -1348,8 +2538,8 @@ internal sealed class RevealManager : IDisposable
                 _posX,
                 _posY,
                 monitor,
-                _radiusPx,
-                _featherPx);
+                _overlays[index].RadiusPx,
+                _overlays[index].FeatherPx);
         }
 
         ApplyRefreshInterval(
@@ -1374,9 +2564,10 @@ internal sealed class RevealManager : IDisposable
         {
             var monitor = _overlays[index].Monitor;
             var paused = false;
+            string? trigger = null;
             try
             {
-                paused = _fullscreenService.IsFullscreenOn(monitor, out _);
+                paused = _fullscreenService.IsFullscreenOn(monitor, out trigger);
             }
             catch (Exception ex)
             {
@@ -1395,7 +2586,9 @@ internal sealed class RevealManager : IDisposable
                 _resumeFadePending[index] = false;
                 _resumeFadeStartSeconds[index] = double.NegativeInfinity;
                 _revealOpacity[index] = 0f;
-                LogService.Info($"Reveal paused on {monitor.DeviceName}: fullscreen window.");
+                LogService.Info(
+                    $"Reveal paused on {monitor.DeviceName}: fullscreen window " +
+                    $"({trigger ?? "unknown trigger"}).");
             }
             else
             {
@@ -1523,11 +2716,50 @@ internal sealed class RevealManager : IDisposable
             $"overlays={_overlays.Count}.");
     }
 
-    private static bool SameCharacter(CharacterEntry left, CharacterEntry right)
+    /// <summary>
+    /// Applies a changed shared ("Background letters") layout to a live overlay
+    /// in place. Pure offset moves only reposition the existing strips;
+    /// anything else (family, size, gap, scroll) rebuilds the text overlay from
+    /// the shared config already resolved for this apply.
+    /// </summary>
+    private static void RefreshSharedOverlay(
+        MonitorOverlay previous,
+        CharacterEntry character,
+        CharacterOverlayConfig.SharedOverlayConfig effectiveShared)
+    {
+        var applied = previous.AppliedSharedOverlay;
+        if (Equals(applied, effectiveShared))
+        {
+            return;
+        }
+
+        var offsetsOnly = applied is not null
+            && (applied with
+            {
+                NameOffsetY = effectiveShared.NameOffsetY,
+                FactionOffsetY = effectiveShared.FactionOffsetY,
+            }) == effectiveShared;
+
+        if (offsetsOnly)
+        {
+            previous.Overlay.SetTextOffsets(
+                (float)effectiveShared.NameOffsetY,
+                (float)effectiveShared.FactionOffsetY);
+        }
+        else
+        {
+            previous.Overlay.RefreshTextOverlay(character, effectiveShared);
+        }
+
+        previous.AppliedSharedOverlay = effectiveShared;
+    }
+
+    internal static bool SameCharacter(CharacterEntry left, CharacterEntry right)
     {
         return string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase)
             && string.Equals(left.BaseImagePath, right.BaseImagePath, StringComparison.OrdinalIgnoreCase)
             && string.Equals(left.RevealImagePath, right.RevealImagePath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(left.C6ImagePath, right.C6ImagePath, StringComparison.OrdinalIgnoreCase)
             && string.Equals(left.FolderPath, right.FolderPath, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -1536,28 +2768,196 @@ internal sealed class RevealManager : IDisposable
     /// rebuild (and no crossfade) is required. Shared by change detection and
     /// the apply core so the two cannot drift.
     /// </summary>
-    private static bool IsCharacterStateUnchanged(
+    internal static bool IsCharacterStateUnchanged(
         MonitorOverlay previous,
         CharacterEntry character,
-        bool c6)
+        LayerVariant frontLayer,
+        LayerVariant backLayer)
     {
         return SameCharacter(previous.Character, character)
-            && previous.C6Style == c6;
+            && previous.FrontLayer == frontLayer
+            && previous.BackLayer == backLayer;
     }
 
     /// <summary>
     /// True when the monitor's overlay can be reused as-is: same bounds and an
-    /// identical character/C6 state.
+    /// identical character/layer state.
     /// </summary>
     private static bool IsMonitorUnchanged(
-        MonitorOverlay? previous,
+        LiveOverlayDescriptor? previous,
         MonitorInfo monitor,
         CharacterEntry character,
-        bool c6)
+        LayerVariant frontLayer,
+        LayerVariant backLayer)
     {
         return previous is not null
             && previous.Monitor.Bounds == monitor.Bounds
-            && IsCharacterStateUnchanged(previous, character, c6);
+            && previous.Monitor.AdapterLuid == monitor.AdapterLuid
+            && SameCharacter(previous.Character, character)
+            && previous.FrontLayer == frontLayer
+            && previous.BackLayer == backLayer;
+    }
+
+    private static string BuildMonitorFailureKey(
+        MonitorInfo monitor,
+        CharacterEntry character,
+        LayerVariant frontLayer,
+        LayerVariant backLayer)
+    {
+        return string.Join(
+            '|',
+            monitor.DeviceName,
+            monitor.AdapterLuid.ToString("X", System.Globalization.CultureInfo.InvariantCulture),
+            character.Name,
+            ((int)frontLayer).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ((int)backLayer).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// True when this monitor/character pair already failed the maximum number
+    /// of consecutive builds and the backoff window has not elapsed. The retry
+    /// after the window refreshes the attempt timestamp so it is rate-limited
+    /// too.
+    /// </summary>
+    private bool ShouldSkipForFailureBackoff(
+        string failureKey,
+        MonitorInfo monitor,
+        CharacterEntry character)
+    {
+        if (!_applyFailures.TryGetValue(failureKey, out var state)
+            || !IsApplyFailureBackoffReached(state.ConsecutiveFailures))
+        {
+            return false;
+        }
+
+        var now = DateTime.UtcNow;
+        if (now - state.LastAttemptUtc < ApplyFailureBackoff)
+        {
+            if (!state.SkipLogged)
+            {
+                state.SkipLogged = true;
+                LogService.Warn(
+                    $"Skipping DComp overlay rebuild on {monitor.DeviceName} " +
+                    $"({character.Name}): {state.ConsecutiveFailures} consecutive failures; " +
+                    $"next retry in at most {ApplyFailureBackoff.TotalMinutes:0} minute(s).");
+            }
+
+            return true;
+        }
+
+        state.LastAttemptUtc = now;
+        state.SkipLogged = false;
+        return false;
+    }
+
+    private void RecordApplyFailure(
+        string failureKey,
+        MonitorInfo monitor,
+        CharacterEntry character)
+    {
+        if (!_applyFailures.TryGetValue(failureKey, out var state))
+        {
+            state = new ApplyFailureState();
+            _applyFailures[failureKey] = state;
+        }
+
+        state.ConsecutiveFailures++;
+        state.LastAttemptUtc = DateTime.UtcNow;
+        state.SkipLogged = false;
+
+        if (IsApplyFailureBackoffReached(state.ConsecutiveFailures))
+        {
+            LogService.Warn(
+                $"DComp overlay build on {monitor.DeviceName} ({character.Name}) failed " +
+                $"{state.ConsecutiveFailures} times in a row; backing off for " +
+                $"{ApplyFailureBackoff.TotalMinutes:0} minute(s) between attempts.");
+        }
+    }
+
+    private void RecordApplySuccess(string failureKey)
+    {
+        if (_applyFailures.Remove(failureKey))
+        {
+            LogService.Info(
+                $"DComp overlay build recovered; failure streak cleared for '{failureKey}'.");
+        }
+    }
+
+    /// <summary>
+    /// Clears the per-monitor failure streaks whenever the config, the loaded
+    /// characters or the monitor set changes, so a fixed assignment is retried
+    /// immediately instead of waiting out an old backoff.
+    /// </summary>
+    private void ResetFailureStreaksIfInputsChanged(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        var key = BuildFailureStateKey(config, characters, monitors);
+        if (string.Equals(key, _applyFailureStateKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _applyFailureStateKey = key;
+        if (_applyFailures.Count > 0)
+        {
+            _applyFailures.Clear();
+        }
+    }
+
+    private static string BuildFailureStateKey(
+        AppConfig config,
+        IReadOnlyList<CharacterEntry> characters,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        var builder = new System.Text.StringBuilder();
+        builder.Append(MonitorService.Signature(monitors ?? Array.Empty<MonitorInfo>()));
+
+        if (config?.Assignments is not null)
+        {
+            foreach (var assignment in config.Assignments
+                .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                builder.Append("|a:").Append(assignment.Key).Append('=').Append(assignment.Value);
+            }
+        }
+
+        if (config?.FrontLayers is not null)
+        {
+            foreach (var layer in config.FrontLayers
+                .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                builder.Append("|f:").Append(layer.Key).Append('=').Append((int)layer.Value);
+            }
+        }
+
+        if (config?.BackLayers is not null)
+        {
+            foreach (var layer in config.BackLayers
+                .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                builder.Append("|b:").Append(layer.Key).Append('=').Append((int)layer.Value);
+            }
+        }
+
+        if (characters is not null)
+        {
+            foreach (var character in characters
+                .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                builder.Append("|k:")
+                    .Append(character.Name)
+                    .Append('=')
+                    .Append(character.BaseImagePath)
+                    .Append(';')
+                    .Append(character.RevealImagePath)
+                    .Append(';')
+                    .Append(character.C6ImagePath);
+            }
+        }
+
+        return builder.ToString();
     }
 
     private void DisposeOverlays()
@@ -1579,7 +2979,9 @@ internal sealed class RevealManager : IDisposable
         _overlays.Clear();
         _progman = IntPtr.Zero;
         _defView = IntPtr.Zero;
+        _defViewHost = IntPtr.Zero;
         _workerW = IntPtr.Zero;
+        UpdateVisibility();
     }
 
     private static float SmoothStep01(float t)
@@ -1645,7 +3047,29 @@ internal sealed class RevealManager : IDisposable
         public double StartSeconds { get; set; }
     }
 
-    private sealed class MonitorOverlay
+    private sealed class ApplyFailureState
+    {
+        public int ConsecutiveFailures { get; set; }
+
+        public DateTime LastAttemptUtc { get; set; }
+
+        public bool SkipLogged { get; set; }
+    }
+
+    /// <summary>
+    /// Immutable, thread-safe snapshot of one live overlay. Planning runs on a
+    /// worker thread and must never touch WPF/D3D objects.
+    /// </summary>
+    internal sealed record LiveOverlayDescriptor(
+        MonitorInfo Monitor,
+        CharacterEntry Character,
+        LayerVariant FrontLayer,
+        LayerVariant BackLayer,
+        bool Faulted,
+        bool HasC6Loaded,
+        bool HasMindscapeLoaded);
+
+    internal sealed class MonitorOverlay
     {
         public MonitorOverlay(MonitorInfo monitor, CharacterEntry character, DCompRevealOverlay overlay)
         {
@@ -1654,13 +3078,27 @@ internal sealed class RevealManager : IDisposable
             Overlay = overlay;
         }
 
-        public MonitorInfo Monitor { get; }
+        public MonitorInfo Monitor { get; set; }
 
         public CharacterEntry Character { get; set; }
 
-        public bool C6Style { get; set; }
+        public LayerVariant FrontLayer { get; set; }
+
+        public LayerVariant BackLayer { get; set; }
 
         public DCompRevealOverlay Overlay { get; }
+
+        /// <summary>
+        /// Shared text-layout values currently baked into <see cref="Overlay"/>.
+        /// Null until the first apply records them.
+        /// </summary>
+        public CharacterOverlayConfig.SharedOverlayConfig? AppliedSharedOverlay { get; set; }
+
+        /// <summary>Physical radius used for the last render of this monitor.</summary>
+        public float RadiusPx { get; set; }
+
+        /// <summary>Physical feather width used for the last render of this monitor.</summary>
+        public float FeatherPx { get; set; }
 
         public bool? LastRenderedIntersecting { get; set; }
     }

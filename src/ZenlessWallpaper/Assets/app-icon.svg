@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="168.556 168.556 1710.889 1710.889" width="2048" height="2048">
+  <!-- ZW mark, no tile.
+       Glyph bounds: x 254.1..1793.9, y 262.4..1785.6 (centre 1024,1024), so the
+       viewBox is cropped to those bounds plus an even ~5% margin: the mark fills
+       90.0% of the width and 89.0% of the height of the square canvas.
+
+       Everything outside the glyph silhouette is transparent, but the letter
+       counters stay solid black. Layers, bottom to top:
+         1. white silhouette (glyph outline, stroked outward and clipped away, so
+            the anti-aliased rim stays opaque-white instead of picking up black),
+         2. black inner outline  -> the counters that used to be the tile showing
+            through the even-odd hole,
+         3. white inner triangle -> the one even-odd "island" that was white on the
+            tile and must stay white.
+       Path data is unchanged from the tiled original; only the tiling is gone. -->
+  <defs>
+    <clipPath id="glyph">
+      <path d="M 446.9 298.9 L 254.1 632.9 L 300.4 850.8 L 423.9 845.4 L 327.6 1012.3 L 369.2 1208.2 L 485.6 1203.2 L 393.2 1363.1 L 483.0 1785.6 L 953.0 1765.1 L 1047.1 1602.2 L 1080.5 1759.5 L 1292.8 1750.2 L 1414.4 1539.6 L 1793.9 882.4 L 1763.7 740.4 L 1486.7 752.5 L 1344.8 998.2 L 1305.7 814.2 L 1125.5 822.1 L 1328.1 471.1 L 1283.8 262.4 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#glyph)">
+    <path id="silhouette" fill="#ffffff" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" d="
+      M 446.9 298.9 L 254.1 632.9 L 300.4 850.8 L 423.9 845.4 L 327.6 1012.3 L 369.2 1208.2 L 485.6 1203.2 L 393.2 1363.1 L 483.0 1785.6 L 953.0 1765.1 L 1047.1 1602.2 L 1080.5 1759.5 L 1292.8 1750.2 L 1414.4 1539.6 L 1793.9 882.4 L 1763.7 740.4 L 1486.7 752.5 L 1344.8 998.2 L 1305.7 814.2 L 1125.5 822.1 L 1328.1 471.1 L 1283.8 262.4 Z
+    "/>
+    <path id="counters" fill="#000000" d="
+      M 471.3 355.9 L 1237.3 322.5 L 1266.8 461.3 L 852.8 1178.4 L 863.4 1228.4 L 1062.9 882.9 L 1259.1 874.3 L 1319.5 1158.1 L 1521.0 809.1 L 1717.2 800.5 L 1732.5 872.7 L 1361.7 1515.0 L 1182.3 1522.8 L 1121.8 1238.3 L 951.7 1532.9 L 708.0 1543.6 L 622.4 1140.8 L 775.9 875.0 L 579.7 883.6 L 549.5 741.6 L 697.0 486.2 L 500.8 494.8 Z
+    "/>
+    <path id="counter-notch" fill="#ffffff" d="
+      M 1022.8 472.0 L 907.0 477.0 L 765.1 722.8 L 880.9 717.8 Z
+    "/>
+  </g>
+</svg>

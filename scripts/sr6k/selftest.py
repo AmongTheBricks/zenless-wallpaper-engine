@@ -9,6 +9,7 @@ Writes only under ``%TEMP%\\sr6k_selftest`` (removed unless ``--keep``).
 
 from __future__ import annotations
 
+import ast
 import json
 import shutil
 import sys
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .alpha import opaque_alpha, reconstruct_alpha
+from .alpha import ALPHA_COLLAPSE, alpha_via_model, opaque_alpha
 from .detail import detail_map, protect_detail
 from .errors import Sr6kConfigError, Sr6kJobError
 from .guided import box_mean
@@ -35,16 +36,32 @@ from .resample import (
     area_axis_weights,
     area_resample_1d,
     linear_to_srgb,
-    luma_srgb,
     resolve_rgb,
     resolve_to_target,
     srgb_to_linear,
     target_size,
 )
-from .stages import PipelineConfig, JobPlan, plan_jobs, quantize_dither, run_job
+from .shards import (
+    merge_shard_manifests,
+    ratio_shard_bounds,
+    shard_jobs,
+    shard_lock_name,
+    shard_manifest_name,
+    validate_shard_ratio,
+)
+from .stages import (
+    PipelineConfig,
+    discover_tree_pngs,
+    JobPlan,
+    plan_jobs,
+    plan_tree_jobs,
+    quantize_dither,
+    run_job,
+    skipped_existing_entry,
+)
 from .tta import TTA_ORIENTATIONS, apply_orientation, invert_orientation, tta_upscale
-from .types import BackendInfo, JobPlan as JobPlanType
-from .verify import ramp_widths
+from .types import BackendInfo, JobPlan as JobPlanType, ModelSpec
+from .verify import check_layer_entries, ramp_widths
 
 TMP_ROOT = Path(tempfile.gettempdir()) / "sr6k_selftest"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -200,6 +217,88 @@ def _run_checks(checker: Checker, keep: bool) -> int:
 
     checker.check("linear-light midpoint ~188 (not 128)", test_linear_midpoint)
 
+    def test_srgb_exact_reference() -> None:
+        # Exact float64 IEC 61966-2-1 reference (the pre-optimisation form).
+        def ref_to_linear(x):
+            x = np.asarray(x, dtype=np.float64)
+            return np.where(
+                x <= 0.04045,
+                x / 12.92,
+                ((x + 0.055) / 1.055) ** 2.4,
+            )
+
+        def ref_to_srgb(x):
+            x = np.asarray(x, dtype=np.float64)
+            return np.where(
+                x <= 0.0031308,
+                x * 12.92,
+                1.055 * np.power(np.maximum(x, 0.0), 1.0 / 2.4) - 0.055,
+            )
+
+        samples = np.concatenate(
+            [
+                np.array(
+                    [
+                        -0.1,
+                        0.0,
+                        0.0404499999,
+                        0.04045,
+                        0.0404500001,
+                        0.5,
+                        1.0,
+                    ]
+                ),
+                np.arange(256, dtype=np.float64) / 255.0,
+                rng.random(200_000),
+            ]
+        )
+        if not np.array_equal(srgb_to_linear(samples), ref_to_linear(samples)):
+            raise AssertionError("sRGB -> linear deviates from the exact reference")
+        linear_samples = np.concatenate(
+            [
+                np.array(
+                    [
+                        -0.1,
+                        0.0,
+                        0.0031307999,
+                        0.0031308,
+                        0.0031308001,
+                        0.5,
+                        1.0,
+                    ]
+                ),
+                np.arange(256, dtype=np.float64) / 255.0,
+                rng.random(200_000),
+            ]
+        )
+        if not np.array_equal(
+            linear_to_srgb(linear_samples), ref_to_srgb(linear_samples)
+        ):
+            raise AssertionError("linear -> sRGB deviates from the exact reference")
+        # 0-d scalar calls keep working (used by the midpoint check).
+        _approx(float(srgb_to_linear(np.float64(0.5))), 0.21404114048223255, 1e-15)
+        _approx(
+            float(linear_to_srgb(np.float64(0.5))),
+            float(ref_to_srgb(np.float64(0.5))),
+            0.0,
+        )
+
+    checker.check("sRGB transfers match the exact float64 reference", test_srgb_exact_reference)
+
+    def test_resolve_rgb_identity() -> None:
+        x = rng.random((37, 23, 3), dtype=np.float32)
+        y = resolve_rgb(x, 23, 37)
+        if y.shape != x.shape or not np.array_equal(x, y):
+            raise AssertionError("identity resolve_rgb is not bit-exact")
+        z = x.copy()
+        z[0, 0, 0] = 1.5
+        z[0, 1, 0] = -0.25
+        w = resolve_rgb(z, 23, 37)
+        if float(w[0, 0, 0]) != 1.0 or float(w[0, 1, 0]) != 0.0:
+            raise AssertionError("identity resolve_rgb does not clamp to [0,1]")
+
+    checker.check("resolve_rgb identity is bit-exact (no transfer round trip)", test_resolve_rgb_identity)
+
     def test_guard_downscale_only() -> None:
         x = np.zeros((4, 4, 3), dtype=np.float32)
         try:
@@ -254,107 +353,195 @@ def _run_checks(checker: Checker, keep: bool) -> int:
 
     # ------------------------------------------------------------------- alpha
     card = synthetic_card()
-    src_alpha = card[:, :, 3].astype(np.float32) / np.float32(255.0)
-    out_w, out_h = 800, 480
 
-    def test_alpha_invariants() -> None:
-        alpha, band, meta = reconstruct_alpha(
-            src_alpha, out_w, out_h, coarse_filter="HAMMING", radius=6, eps=1e-3
+    def test_alpha_collapse_arithmetic_mean() -> None:
+        src = np.full((4, 5), 0.5, dtype=np.float32)
+        r = np.float32(0.2)
+        g = np.float32(0.5)
+        b = np.float32(0.8)
+
+        class SplitBackend:
+            def upscale(self, patch: np.ndarray) -> np.ndarray:
+                h, w = patch.shape[:2]
+                out = np.empty((h * 4, w * 4, 3), dtype=np.float32)
+                out[:, :, 0] = r
+                out[:, :, 1] = g
+                out[:, :, 2] = b
+                return out
+
+        alpha, meta = alpha_via_model(
+            src, SplitBackend(), passes=1, out_w=5 * 4, out_h=4 * 4
         )
-        if alpha.shape != (out_h, out_w):
-            raise AssertionError(f"alpha shape {alpha.shape}")
-        if float(alpha.min()) < 0.0 or float(alpha.max()) > 1.0:
-            raise AssertionError("alpha left [0,1]")
-        fraction = meta["band_pixels"] / float(out_w * out_h)
-        if fraction >= 0.15:
-            raise AssertionError(f"band fraction {fraction:.3f} >= 0.15")
-        if meta["exterior_max"] != 0.0:
-            raise AssertionError(f"exterior max {meta['exterior_max']}")
-        if meta["interior_min"] != 1.0:
-            raise AssertionError(f"interior min {meta['interior_min']}")
-        if not band.any():
-            raise AssertionError("band is empty on a soft-edged card")
-
-    checker.check("alpha exterior 0 / interior 1 / range / band <15%", test_alpha_invariants)
-
-    def test_alpha_guided_by_rgb_luma() -> None:
-        import sr6k.alpha as alpha_mod
-
-        h = w = 64
-        _yy, xx = np.mgrid[0:h, 0:w]
-        a_src = np.clip((40.0 - xx) / 16.0, 0.0, 1.0).astype(np.float32)
-        rgb = np.empty((h, w, 3), dtype=np.float32)
-        rgb[:, :] = 0.15
-        rgb[:, 34:, :] = 0.85
-        guide64 = luma_srgb(rgb).astype(np.float32)
-        guide = np.repeat(np.repeat(guide64, 2, axis=0), 2, axis=1)
-
-        ow = oh = 128
-        a_self, band, m_self = reconstruct_alpha(
-            a_src, ow, oh, radius=6, eps=4e-3, guide_luma=None
-        )
-        a_self2, _, m_self2 = reconstruct_alpha(
-            a_src, ow, oh, radius=6, eps=4e-3
-        )
-        if m_self["guide"] != "self" or m_self2["guide"] != "self":
-            raise AssertionError("guide=None did not record self-guidance")
-        if not np.array_equal(a_self, a_self2):
-            raise AssertionError("guide=None is not identical to omitted guide")
-
-        seen: dict = {}
-        original = alpha_mod.guided_filter
-
-        def spy(guide_crop, src_crop, radius, eps):
-            seen["g"] = np.array(guide_crop, copy=True)
-            seen["s"] = np.array(src_crop, copy=True)
-            seen["same_object"] = guide_crop is src_crop
-            seen["shares_memory"] = np.shares_memory(guide_crop, src_crop)
-            return original(guide_crop, src_crop, radius, eps)
-
-        alpha_mod.guided_filter = spy
-        try:
-            a_lum, _, m_lum = reconstruct_alpha(
-                a_src, ow, oh, radius=6, eps=4e-3, guide_luma=guide
-            )
-        finally:
-            alpha_mod.guided_filter = original
-
-        if m_lum["guide"] != "rec709-luma-srgb-final":
-            raise AssertionError("luma guide mode not recorded")
-        if "g" not in seen or "s" not in seen:
-            raise AssertionError("guided_filter was not called")
-        if seen["same_object"] or seen["shares_memory"]:
-            raise AssertionError("guide crop aliases the alpha crop")
-        if not np.all(np.isfinite(seen["g"])) or float(seen["g"].min()) < 0.0:
-            raise AssertionError("guide crop is not display-referred luma")
-        if seen["g"].shape != seen["s"].shape:
-            raise AssertionError("guide/alpha crop shapes differ")
-        if np.array_equal(seen["g"], seen["s"]):
-            raise AssertionError("guide crop is identical to the alpha crop")
-
-        def crossing(a: np.ndarray) -> float:
-            values = []
-            for row in a[40:88, :]:
-                idx = np.flatnonzero(row >= 0.5)
-                if idx.size:
-                    values.append(int(idx[-1]))
-            return float(np.mean(values)) if values else float("nan")
-
-        cross_self = crossing(a_self)
-        cross_lum = crossing(a_lum)
-        if not cross_lum > cross_self + 0.5:
+        expected = (float(r) + float(g) + float(b)) / 3.0
+        if not np.allclose(alpha, expected, atol=1e-6, rtol=0):
             raise AssertionError(
-                f"alpha did not move toward the RGB edge "
-                f"({cross_self} -> {cross_lum})"
+                f"AAA collapse {float(alpha[0, 0])} != mean {expected}"
             )
-        if abs(cross_lum - 68.0) >= abs(cross_self - 68.0):
-            raise AssertionError("alpha moved away from the RGB edge")
-        if float(np.max(np.abs(a_self - a_lum))) < 1e-3:
-            raise AssertionError("RGB-guided alpha is identical to self-guided")
-        if not band.any():
-            raise AssertionError("synthetic band is empty")
+        floor_mean = (
+            (
+                int(np.floor(float(r) * 255.0))
+                + int(np.floor(float(g) * 255.0))
+                + int(np.floor(float(b) * 255.0))
+            )
+            // 3
+        ) / 255.0
+        if abs(expected - floor_mean) < 1e-4:
+            raise AssertionError("fixture cannot distinguish mean from floor-mean")
+        if np.allclose(alpha, floor_mean, atol=1e-6, rtol=0):
+            raise AssertionError("AAA collapse used integer floor division")
+        luma = 0.2126 * float(r) + 0.7152 * float(g) + 0.0722 * float(b)
+        if np.allclose(alpha, luma, atol=1e-6, rtol=0):
+            raise AssertionError("AAA collapse used luminance weighting")
+        if meta.get("collapse") != ALPHA_COLLAPSE or meta.get("passes") != 1:
+            raise AssertionError(
+                f"alpha meta collapse/passes {meta.get('collapse')!r}/"
+                f"{meta.get('passes')!r}"
+            )
 
-    checker.check("alpha guided by Rec.709 luma (not alpha)", test_alpha_guided_by_rgb_luma)
+    checker.check(
+        "AAA collapse = arithmetic mean of R/G/B (not floor/luma)",
+        test_alpha_collapse_arithmetic_mean,
+    )
+
+    def test_soft_alpha_not_binary() -> None:
+        h = w = 64
+        ramp = np.tile(np.linspace(0.0, 1.0, w, dtype=np.float32), (h, 1))
+        rgb = np.full((h, w, 3), 0.4, dtype=np.float32)
+        rgba = np.dstack(
+            [
+                np.round(rgb * 255.0).astype(np.uint8),
+                np.round(ramp * 255.0).astype(np.uint8),
+            ]
+        )
+        path = TMP_ROOT / "soft_alpha" / "soft.png"
+        write_png_atomic(path, rgba, None, compress_level=1)
+        out = TMP_ROOT / "soft_alpha" / "out" / "soft.png"
+        job = JobPlanType(
+            key="Soft|a0|fake-x4",
+            source_path=str(path),
+            source_size=(w, h),
+            target_size=(w * 4, h * 4),
+            ratio=(4.0, 4.0),
+            est_evals=2,
+            out_path=str(out),
+            preview_path=str(out),
+        )
+        backend = FakeX4Backend()
+        run_job(
+            job,
+            backend,
+            PipelineConfig(
+                target_height=h * 4, tta=False, seed=5, compress_level=1
+            ),
+            tmp_dir=TMP_ROOT / "tmp",
+        )
+        if backend.calls != 2:
+            raise AssertionError(
+                f"backend calls {backend.calls} != 2 (1 rgb + 1 alpha)"
+            )
+        from PIL import Image
+
+        with Image.open(out) as im:
+            alpha = np.asarray(im.getchannel("A"), dtype=np.uint8)
+        low = int(0.02 * 255.0)
+        high = int(0.98 * 255.0)
+        soft = (alpha > low) & (alpha < high)
+        if not soft.any():
+            raise AssertionError(
+                f"output alpha is binary; no value in ({low}, {high})"
+            )
+        if float(soft.mean()) < 0.01:
+            raise AssertionError("output alpha has too few soft pixels")
+
+    checker.check(
+        "soft alpha is not binary (values inside 0.02..0.98)",
+        test_soft_alpha_not_binary,
+    )
+
+    def test_fully_opaque_no_alpha_forward() -> None:
+        h, w = 24, 32
+        rgba = np.full((h, w, 4), 255, dtype=np.uint8)
+        path = TMP_ROOT / "opaque" / "opaque.png"
+        write_png_atomic(path, rgba, None, compress_level=1)
+        out = TMP_ROOT / "opaque" / "out" / "opaque.png"
+        job = JobPlanType(
+            key="Opaque|a0|fake-x4",
+            source_path=str(path),
+            source_size=(w, h),
+            target_size=(w * 4, h * 4),
+            ratio=(4.0, 4.0),
+            est_evals=1,
+            out_path=str(out),
+            preview_path=str(out),
+        )
+        backend = FakeX4Backend()
+        entry = run_job(
+            job,
+            backend,
+            PipelineConfig(
+                target_height=h * 4, tta=False, seed=5, compress_level=1
+            ),
+            tmp_dir=TMP_ROOT / "tmp",
+        )
+        if backend.calls != 1:
+            raise AssertionError(
+                f"opaque backend calls {backend.calls} != 1 "
+                "(alpha forward must be skipped)"
+            )
+        meta = entry["alpha_meta"]
+        if meta.get("guide") != "skipped" or meta.get("passes") != 0:
+            raise AssertionError(
+                f"opaque alpha meta guide/passes "
+                f"{meta.get('guide')!r}/{meta.get('passes')!r}"
+            )
+        if meta.get("collapse") != ALPHA_COLLAPSE:
+            raise AssertionError(
+                f"opaque alpha meta collapse {meta.get('collapse')!r} != "
+                f"{ALPHA_COLLAPSE!r}"
+            )
+        from PIL import Image
+
+        with Image.open(out) as im:
+            alpha = np.asarray(im.getchannel("A"), dtype=np.uint8)
+        if int(alpha.min()) != 255 or int(alpha.max()) != 255:
+            raise AssertionError("opaque alpha is not exactly 1.0")
+
+    checker.check(
+        "fully opaque source -> alpha 1.0, no alpha forward",
+        test_fully_opaque_no_alpha_forward,
+    )
+
+    def test_alpha_collapse_label_consistent() -> None:
+        # The manifest ``pipeline.alpha`` block and every per-layer
+        # ``alpha_meta`` must carry the identical collapse label; both are
+        # built from ALPHA_COLLAPSE, and this check keeps them from drifting.
+        pipeline_collapse = PipelineConfig().to_manifest_pipeline()["alpha"][
+            "collapse"
+        ]
+        if pipeline_collapse != ALPHA_COLLAPSE:
+            raise AssertionError(
+                f"pipeline alpha collapse {pipeline_collapse!r} != "
+                f"ALPHA_COLLAPSE {ALPHA_COLLAPSE!r}"
+            )
+        src = np.full((4, 4), 0.5, dtype=np.float32)
+
+        class FlatBackend:
+            def upscale(self, patch: np.ndarray) -> np.ndarray:
+                return np.repeat(np.repeat(patch, 4, axis=0), 4, axis=1)
+
+        _, meta = alpha_via_model(
+            src, FlatBackend(), passes=1, out_w=16, out_h=16
+        )
+        if meta.get("collapse") != pipeline_collapse:
+            raise AssertionError(
+                f"alpha_meta collapse {meta.get('collapse')!r} != pipeline "
+                f"collapse {pipeline_collapse!r}"
+            )
+
+    checker.check(
+        "manifest pipeline collapse == per-layer alpha_meta collapse",
+        test_alpha_collapse_label_consistent,
+    )
 
     def test_trns_rgb_and_l() -> None:
         from PIL import Image
@@ -492,6 +679,14 @@ def _run_checks(checker: Checker, keep: bool) -> int:
             raise AssertionError("different seeds produced identical band dither")
         if not np.array_equal(q1[:, :, 3], np.full((h, w), 128, np.uint8)):
             raise AssertionError("alpha 0.5 did not quantise to 128")
+        # Dither is band-limited to 8 <= alpha_u8 <= 247: fully transparent
+        # pixels with a True band mask must stay untouched.
+        transparent = np.zeros((h, w), dtype=np.float32)
+        q_clear = quantize_dither(
+            rgb, transparent, np.ones((h, w), dtype=bool), seed=3, alpha_present=True
+        )
+        if np.any(q_clear[:, :, :3] != base):
+            raise AssertionError("dither leaked into alpha_u8 < 8 pixels")
 
     checker.check("dither determinism / 0 LSB outside / <=2 inside", test_dither)
 
@@ -505,7 +700,7 @@ def _run_checks(checker: Checker, keep: bool) -> int:
         source_size=(200, 120),
         target_size=(533, 320),
         ratio=(533 / 200, 320 / 120),
-        est_evals=8,
+        est_evals=9,
         out_path=str(e2e_dir / "run1" / "Card" / "c0" / "fake-x4.png"),
         preview_path=str(e2e_dir / "run1" / "_preview" / "Card" / "c0" / "fake-x4.png"),
     )
@@ -521,9 +716,12 @@ def _run_checks(checker: Checker, keep: bool) -> int:
 
     def test_end_to_end() -> None:
         backend = FakeX4Backend()
-        entry1 = run_job(job, backend, cfg, tmp_dir=TMP_ROOT / "tmp", guide_flag=True)
-        if backend.calls != 8:
-            raise AssertionError(f"backend calls {backend.calls} != 8")
+        entry1 = run_job(job, backend, cfg, tmp_dir=TMP_ROOT / "tmp")
+        # TTA = 8 RGB forwards + exactly 1 alpha forward.
+        if backend.calls != 9:
+            raise AssertionError(
+                f"backend calls {backend.calls} != 9 (8 rgb + 1 alpha)"
+            )
         if entry1["output_size"] != [533, 320]:
             raise AssertionError(f"entry size {entry1['output_size']}")
         if not entry1.get("detail_protect", {}).get("enabled"):
@@ -532,10 +730,24 @@ def _run_checks(checker: Checker, keep: bool) -> int:
             raise AssertionError("detail_mask_fraction out of range")
         if entry1["blur_ratio"] is None or not (0.0 <= entry1["blur_ratio"] <= 1.0):
             raise AssertionError("blur_ratio missing/out of range")
-        if entry1["alpha_meta"].get("guide") != "rec709-luma-srgb-final":
+        meta = entry1["alpha_meta"]
+        if meta.get("upscale") != "model-aaa":
+            raise AssertionError(f"alpha upscale is {meta.get('upscale')!r}")
+        if meta.get("guide") != "aaa-model":
+            raise AssertionError(f"alpha guide is {meta.get('guide')!r}")
+        if meta.get("passes") != 1:
+            raise AssertionError(f"alpha passes is {meta.get('passes')!r}")
+        pipeline_collapse = cfg.to_manifest_pipeline()["alpha"]["collapse"]
+        if meta.get("collapse") != pipeline_collapse:
             raise AssertionError(
-                f"alpha guide is {entry1['alpha_meta'].get('guide')!r}"
+                f"alpha collapse {meta.get('collapse')!r} != manifest pipeline "
+                f"{pipeline_collapse!r}"
             )
+        if meta.get("binary") is not False:
+            raise AssertionError(f"alpha binary flag is {meta.get('binary')!r}")
+        for key in ("exterior_max", "interior_min", "band_pixels"):
+            if key not in meta:
+                raise AssertionError(f"alpha meta misses {key!r}")
         from PIL import Image
 
         with Image.open(job.out_path) as im:
@@ -554,7 +766,7 @@ def _run_checks(checker: Checker, keep: bool) -> int:
             preview_path=str(e2e_dir / "run2" / "_preview" / "Card" / "c0" / "fake-x4.png"),
         )
         entry2 = run_job(
-            job2, FakeX4Backend(), cfg, tmp_dir=TMP_ROOT / "tmp", guide_flag=True
+            job2, FakeX4Backend(), cfg, tmp_dir=TMP_ROOT / "tmp"
         )
         if entry1["sha256"] != entry2["sha256"]:
             raise AssertionError("two identical runs produced different sha256")
@@ -562,6 +774,16 @@ def _run_checks(checker: Checker, keep: bool) -> int:
         e2e_state["path"] = job.out_path
 
     checker.check("end-to-end run_job (533x320 RGBA, stable sha)", test_end_to_end)
+
+    def test_png_digest() -> None:
+        path = TMP_ROOT / "digest" / "card.png"
+        digest = write_png_atomic(path, card, None, compress_level=1)
+        if not isinstance(digest, str) or len(digest) != 64:
+            raise AssertionError(f"write_png_atomic returned {digest!r}")
+        if digest != sha256_file(path):
+            raise AssertionError("in-memory digest != sha256 of the final file")
+
+    checker.check("write_png_atomic hashes the encoded bytes", test_png_digest)
 
     def test_manifest() -> None:
         entry = e2e_state["entry"]
@@ -647,6 +869,346 @@ def _run_checks(checker: Checker, keep: bool) -> int:
 
     checker.check("dry-run creates nothing and avoids torch", test_dry_run)
 
+    # ---------------------------------------------------------------- tree mode
+    torch_before_tree = "torch" in sys.modules
+
+    def assert_no_torch() -> None:
+        if not torch_before_tree and "torch" in sys.modules:
+            raise AssertionError("the check imported torch")
+
+    def write_card(path: Path, width: int = 200, height: int = 120) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_png_atomic(path, synthetic_card(width, height), None, compress_level=1)
+
+    def fake_spec() -> ModelSpec:
+        return ModelSpec(name="fake-x4", scale=4, kind="torch", weights="")
+
+    tree_root = TMP_ROOT / "tree_discovery"
+
+    def test_tree_discovery() -> None:
+        if tree_root.exists():
+            shutil.rmtree(tree_root)
+        for name in (
+            "A/B/image-c0.png",
+            "A/B/image-c3.PNG",
+            "A/B/image-c6.png",
+            "_backgrounds/bg.png",
+            "_pack/junk.png",
+            "__pycache__/x.png",
+        ):
+            write_card(tree_root / name)
+        (tree_root / "_trim_report.json").write_text("{}", encoding="utf-8")
+        discovered = discover_tree_pngs(tree_root)
+        rels = [rel for rel, _ in discovered]
+        expected = [
+            "A/B/image-c0.png",
+            "A/B/image-c3.PNG",
+            "A/B/image-c6.png",
+            "_backgrounds/bg.png",
+        ]
+        if rels != expected:
+            raise AssertionError(f"discovered {rels}")
+        for rel, path in discovered:
+            if Path(path).name != rel.rsplit("/", 1)[-1]:
+                raise AssertionError(f"relative path lost for {path}")
+            if not Path(path).is_file():
+                raise AssertionError(f"discovered file is missing: {path}")
+        assert_no_torch()
+
+    checker.check(
+        "tree discovery: 4 PNGs, rel paths kept, _pack/__pycache__ pruned",
+        test_tree_discovery,
+    )
+
+    mapping_root = TMP_ROOT / "tree_mapping"
+    mapping_out = TMP_ROOT / "tree_mapping_out"
+
+    def test_tree_output_mapping() -> None:
+        for faction, name in (
+            ("Airspace Patrol Department", "Sigrid de L'Azur"),
+            ("Mockingbird", "Orphie Magnusson & Magus"),
+        ):
+            write_card(mapping_root / faction / name / "image-c0.png")
+        jobs = plan_tree_jobs(
+            models=[fake_spec()],
+            source_root=mapping_root,
+            target_height="auto",
+            output_root=mapping_out,
+            cfg=PipelineConfig(target_height="auto", tta=False),
+        )
+        if len(jobs) != 2:
+            raise AssertionError(f"planned {len(jobs)} tree jobs, expected 2")
+        text = "\n".join(str(job.out_path).replace("\\", "/") for job in jobs)
+        for wanted in (
+            "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+            "Orphie Magnusson & Magus/image-c0.png",
+        ):
+            if wanted not in text:
+                raise AssertionError(f"{wanted!r} missing from output mapping")
+        for job in jobs:
+            parts = Path(job.rel_path).parts
+            if Path(job.out_path).parts[-len(parts) :] != parts:
+                raise AssertionError(
+                    f"output {job.out_path} does not preserve {job.rel_path}"
+                )
+            if job.model_name != "fake-x4":
+                raise AssertionError(f"model name lost for {job.rel_path}")
+        assert_no_torch()
+
+    checker.check(
+        "tree output mapping keeps spaces, apostrophes and '&'",
+        test_tree_output_mapping,
+    )
+
+    auto_root = TMP_ROOT / "tree_auto"
+
+    def test_auto_target_native() -> None:
+        write_card(auto_root / "Card" / "image-c0.png", 200, 120)
+        jobs = plan_tree_jobs(
+            models=[fake_spec()],
+            source_root=auto_root,
+            target_height="auto",
+            output_root=TMP_ROOT / "tree_auto_out",
+            cfg=PipelineConfig(target_height="auto", tta=False),
+        )
+        if len(jobs) != 1:
+            raise AssertionError(f"planned {len(jobs)} jobs, expected 1")
+        job = jobs[0]
+        if job.target_size != (800, 480):
+            raise AssertionError(f"auto target {job.target_size} != (800, 480)")
+        if job.ratio != (4.0, 4.0):
+            raise AssertionError(f"auto ratio {job.ratio} != (4.0, 4.0)")
+        native = np.full((480, 800, 3), 0.25, dtype=np.float32)
+        resolved = resolve_to_target(native, 800, 480)
+        if not np.array_equal(native, resolved):
+            raise AssertionError("native-size resolve is not the identity path")
+        encoded = resolve_rgb(native, 800, 480)
+        if encoded.shape != (480, 800, 3):
+            raise AssertionError(f"resolve_rgb shape {encoded.shape}")
+        assert_no_torch()
+
+    checker.check("auto target 200x120 -> 800x480 via identity resolve", test_auto_target_native)
+
+    def test_shard_split_disjoint() -> None:
+        jobs = [f"job-{index}" for index in range(7)]
+        first = shard_jobs(jobs, 0, 2)
+        second = shard_jobs(jobs, 1, 2)
+        if len(first) != 4 or len(second) != 3:
+            raise AssertionError(f"shard sizes {len(first)}/{len(second)} != 4/3")
+        if set(first) & set(second):
+            raise AssertionError("shards overlap")
+        if set(first) | set(second) != set(jobs):
+            raise AssertionError("shards do not cover the plan")
+        if shard_lock_name(0, 2) == shard_lock_name(1, 2):
+            raise AssertionError("shards share one lock file")
+        if shard_manifest_name("manifest.json", 0) == shard_manifest_name(
+            "manifest.json", 1
+        ):
+            raise AssertionError("shards share one manifest")
+        assert_no_torch()
+
+    checker.check("sharding 7 jobs M=2 is disjoint and complete", test_shard_split_disjoint)
+
+    def test_shard_ratio_split() -> None:
+        jobs = [f"job-{index}" for index in range(191)]
+        first = shard_jobs(jobs, 0, 2, ratio=[66, 34])
+        second = shard_jobs(jobs, 1, 2, ratio=[66, 34])
+        # cumulative half-up rounding: round(191*0.66) = round(126.06) = 126
+        if len(first) != 126 or len(second) != 65:
+            raise AssertionError(f"ratio shard sizes {len(first)}/{len(second)} != 126/65")
+        if set(first) & set(second):
+            raise AssertionError("ratio shards overlap")
+        if set(first) | set(second) != set(jobs):
+            raise AssertionError("ratio shards do not cover the plan")
+        if first != jobs[:126] or second != jobs[126:]:
+            raise AssertionError("ratio shards are not contiguous sorted blocks")
+        if ratio_shard_bounds(191, [66, 34]) != [(0, 126), (126, 191)]:
+            raise AssertionError(ratio_shard_bounds(191, [66, 34]))
+        if validate_shard_ratio("66,34", 2) != [66, 34]:
+            raise AssertionError("CLI ratio string was not parsed")
+        # A 3-way split covers every job exactly once.
+        blocks = [shard_jobs(jobs, index, 3, ratio="50,25,25") for index in range(3)]
+        flattened = [job for block in blocks for job in block]
+        if flattened != jobs:
+            raise AssertionError("3-way ratio split is not an exact partition")
+        for bad in ([62], [62, 0], [62, -38], [], "62,x"):
+            try:
+                validate_shard_ratio(bad, 2)
+            except Sr6kConfigError:
+                pass
+            else:
+                raise AssertionError(f"invalid ratio {bad!r} was accepted")
+        try:
+            validate_shard_ratio([62, 38], 3)
+        except Sr6kConfigError:
+            pass
+        else:
+            raise AssertionError("ratio length != shard count was accepted")
+        assert_no_torch()
+
+    checker.check(
+        "shard-ratio 66,34 on 191 jobs -> 126/65, exact partition",
+        test_shard_ratio_split,
+    )
+
+    def test_skip_existing_entry() -> None:
+        root = TMP_ROOT / "skip_existing"
+        out = root / "Card" / "c0" / "fake-x4.png"
+        write_png_atomic(
+            out, np.full((480, 800, 3), 17, dtype=np.uint8), None, compress_level=1
+        )
+        job = JobPlanType(
+            key="Card|c0|fake-x4",
+            source_path="originalArt/x/Card/image-c0.png",
+            source_size=(200, 120),
+            target_size=(800, 480),
+            ratio=(4.0, 4.0),
+            est_evals=8,
+            out_path=str(out),
+            preview_path=str(root / "_preview" / "Card" / "c0" / "fake-x4.png"),
+            label="fake-x4",
+            model_name="fake-x4",
+            rel_path="Card/c0/image-c0.png",
+            character_name="Card",
+            layer_name="c0",
+        )
+        backend = FakeX4Backend()
+        entry = skipped_existing_entry(job, scale=4)
+        if entry is None:
+            raise AssertionError("existing output was not recognised")
+        if backend.calls != 0:
+            raise AssertionError("skip-existing rendered through the backend")
+        if entry.get("skipped") != "existing":
+            raise AssertionError("skipped marker missing")
+        if float(entry.get("seconds")) != 0.0:
+            raise AssertionError("skipped entry recorded render seconds")
+        if entry.get("sha256") != sha256_file(out):
+            raise AssertionError("skipped entry sha256 differs from the file")
+        if entry.get("bytes") != out.stat().st_size:
+            raise AssertionError("skipped entry byte count differs")
+        if entry.get("output_size") != [800, 480]:
+            raise AssertionError(f"output_size {entry.get('output_size')}")
+        for key in ("character", "layer", "label", "model", "rel_path", "scale"):
+            if key not in entry:
+                raise AssertionError(f"skipped entry misses {key!r}")
+        if entry.get("rel_path") != "Card/c0/image-c0.png":
+            raise AssertionError("rel_path was not preserved")
+        # Wrong-size and missing outputs are not eligible.
+        wrong = JobPlanType(
+            key=job.key,
+            source_path=job.source_path,
+            source_size=job.source_size,
+            target_size=(900, 480),
+            ratio=job.ratio,
+            est_evals=job.est_evals,
+            out_path=str(out),
+            preview_path=job.preview_path,
+        )
+        if skipped_existing_entry(wrong, scale=4) is not None:
+            raise AssertionError("wrong-size output was treated as existing")
+        missing = JobPlanType(
+            key=job.key,
+            source_path=job.source_path,
+            source_size=job.source_size,
+            target_size=job.target_size,
+            ratio=job.ratio,
+            est_evals=job.est_evals,
+            out_path=str(root / "missing.png"),
+            preview_path=job.preview_path,
+        )
+        if skipped_existing_entry(missing, scale=4) is not None:
+            raise AssertionError("missing output was treated as existing")
+        assert_no_torch()
+
+    checker.check(
+        "skip-existing records an entry and does not render",
+        test_skip_existing_entry,
+    )
+
+    def test_device_name_resolution() -> None:
+        from .upscaler import resolve_device, resolve_device_name
+
+        names = ["NVIDIA GeForce RTX 5080", "NVIDIA GeForce RTX 3060"]
+        if resolve_device_name(names, "5080") != 0:
+            raise AssertionError("'5080' did not resolve to cuda:0")
+        if resolve_device_name(names, "3060") != 1:
+            raise AssertionError("'3060' did not resolve to cuda:1")
+        for query in ("rtx", "a100"):
+            try:
+                resolve_device_name(names, query)
+            except Sr6kConfigError:
+                continue
+            raise AssertionError(f"device query {query!r} was accepted")
+        if resolve_device("5080", names) != "cuda:0":
+            raise AssertionError("resolve_device('5080') is not cuda:0")
+        assert_no_torch()
+
+    checker.check(
+        "device names: 5080->0, 3060->1, ambiguous/missing raise",
+        test_device_name_resolution,
+    )
+
+    merge_root = TMP_ROOT / "merge_shards"
+
+    def test_merge_shard_manifests_union() -> None:
+        merge_root.mkdir(parents=True, exist_ok=True)
+        entries: dict[str, dict] = {}
+        for label in ("m1", "m2", "m3"):
+            rel = f"Card/c0/{label}.png"
+            dest = merge_root / rel
+            write_card(dest)
+            entries[label] = {
+                "character": "Card",
+                "layer": "c0",
+                "label": label,
+                "model": label,
+                "path": rel,
+                "output_size": [200, 120],
+                "sha256": sha256_file(dest),
+                "error": None,
+            }
+        first = empty_manifest(
+            pipeline={"id": "sr6k-test1"}, source_root="src", gpu="cpu"
+        )
+        first["layers"] = [entries["m1"], dict(entries["m2"])]
+        second = empty_manifest(
+            pipeline={"id": "sr6k-test1"}, source_root="src", gpu="cpu"
+        )
+        second["layers"] = [dict(entries["m2"]), entries["m3"]]
+        merged = merge_shard_manifests(
+            [first, second],
+            [
+                shard_manifest_name("manifest.json", 0),
+                shard_manifest_name("manifest.json", 1),
+            ],
+        )
+        if len(merged["layers"]) != 3:
+            raise AssertionError(
+                f"merged {len(merged['layers'])} layers, expected 3"
+            )
+        shards = merged["pipeline"].get("shards") or {}
+        if shards.get("count") != 2 or not shards.get("merged"):
+            raise AssertionError(f"merged shard metadata {shards}")
+        problems, widths = check_layer_entries(merge_root, merged["layers"])
+        merged["verification"] = verification_block(
+            merged["layers"], problems, widths
+        )
+        if problems:
+            raise AssertionError(f"merged verification problems: {problems}")
+        if not merged["verification"]["ok"]:
+            raise AssertionError("merged verification is not ok")
+        if len(widths) != 3:
+            raise AssertionError(f"merged widths {len(widths)} != 3")
+        for label in ("m1", "m2", "m3"):
+            if f"Card/c0/{label}" not in widths:
+                raise AssertionError(f"{label} missing from merged widths")
+        assert_no_torch()
+
+    checker.check(
+        "merge_shard_manifests unions layers and recomputes verification",
+        test_merge_shard_manifests_union,
+    )
+
     def test_probe_env_failure_exit3() -> None:
         import contextlib
         import io
@@ -672,20 +1234,86 @@ def _run_checks(checker: Checker, keep: bool) -> int:
 
     checker.check("ramp_widths empty (no exception)", test_ramp_widths_empty)
 
-    def test_no_zzz_upscale_import() -> None:
-        import re
-
+    def test_entry_points_delegate_to_cli() -> None:
+        """The shim and ``python -m sr6k`` both route through ``sr6k.cli``."""
         package_dir = Path(__file__).resolve().parent
-        files = sorted(package_dir.glob("*.py")) + [
-            REPO_ROOT / "scripts" / "sr6k_test.py"
-        ]
-        pattern = re.compile(r"^\s*(?:from|import)\s+zzz_upscale\b", re.MULTILINE)
-        for file in files:
-            text = file.read_text(encoding="utf-8")
-            if pattern.search(text):
-                raise AssertionError(f"{file.name} imports zzz_upscale")
 
-    checker.check("no zzz_upscale import anywhere", test_no_zzz_upscale_import)
+        def parse(path: Path) -> ast.Module:
+            if not path.is_file():
+                raise AssertionError(f"missing entry point {path}")
+            return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+        def imported_from(tree: ast.Module, module: str) -> list[set[str]]:
+            return [
+                {alias.name for alias in node.names}
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom) and node.module == module
+            ]
+
+        shim = REPO_ROOT / "scripts" / "upscale_wallpapers.py"
+        shim_tree = parse(shim)
+        if not any("main" in names for names in imported_from(shim_tree, "sr6k.cli")):
+            raise AssertionError(
+                f"{shim.name} has no 'from sr6k.cli import main' statement"
+            )
+
+        entry = package_dir / "__main__.py"
+        entry_tree = parse(entry)
+
+        def imports_cli_main(tree: ast.Module) -> bool:
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ImportFrom):
+                    continue
+                if node.level != 1 or node.module != "cli":
+                    continue
+                if any(alias.name == "main" for alias in node.names):
+                    return True
+            return False
+
+        if not imports_cli_main(entry_tree):
+            raise AssertionError(
+                f"{entry.name} has no 'from .cli import main' statement"
+            )
+
+        def is_dunder_name(node: ast.AST) -> bool:
+            return isinstance(node, ast.Name) and node.id == "__name__"
+
+        def is_main_literal(node: ast.AST) -> bool:
+            return isinstance(node, ast.Constant) and node.value == "__main__"
+
+        def is_main_guard(node: ast.If) -> bool:
+            test = node.test
+            if not isinstance(test, ast.Compare) or len(test.ops) != 1:
+                return False
+            if not isinstance(test.ops[0], ast.Eq):
+                return False
+            left, right = test.left, test.comparators[0]
+            return (is_dunder_name(left) and is_main_literal(right)) or (
+                is_main_literal(left) and is_dunder_name(right)
+            )
+
+        def is_system_exit_main(node: ast.AST) -> bool:
+            return (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "SystemExit"
+                and len(node.args) == 1
+                and isinstance(node.args[0], ast.Call)
+                and isinstance(node.args[0].func, ast.Name)
+                and node.args[0].func.id == "main"
+            )
+
+        for node in ast.walk(entry_tree):
+            if isinstance(node, ast.If) and is_main_guard(node):
+                for statement in node.body:
+                    if any(is_system_exit_main(inner) for inner in ast.walk(statement)):
+                        return
+        raise AssertionError(
+            f"{entry.name} does not guard 'raise SystemExit(main())' with "
+            "'if __name__ == \"__main__\":'"
+        )
+
+    checker.check("entry points delegate to sr6k.cli", test_entry_points_delegate_to_cli)
 
     return 0 if checker.failed == 0 else 1
 

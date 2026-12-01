@@ -1,19 +1,28 @@
-# Runtime requirements for the wallpaper upscaler (scripts/zzz_upscale).
-# The package needs only Pillow and numpy; no new dependencies were added by
-# the refactor.  Install with:
+# Runtime requirements for the wallpaper upscaler (scripts/upscale_wallpapers.py).
+# Always required: Pillow and numpy (the upscaler cannot run without them).
 #   python -m pip install -r scripts/requirements.txt
 pillow>=10.2
 numpy>=1.24
 
-# --- optional: native Real-ESRGAN backend (CUDA) ---
-# RTX 5080 (Blackwell, sm_120) needs the cu128 wheel:
+# --- native Real-ESRGAN backend: torch, realesrgan and basicsr are REQUIRED ---
+# This is the in-process RealESRGANer path, run in fp32 (half=False); a CUDA
+# build of torch is recommended for wall-time. RTX 5080 (Blackwell, sm_120)
+# needs the cu128 wheel:
 #   pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu128
 # RTX 3060 (Ampere, sm_86) also works with cu128 (or an existing cu121 wheel).
 # torch>=2.1
 # realesrgan>=0.3.0
 # basicsr>=1.4.2
-# The model weights (RealESRGAN_x4plus.pth) are downloaded manually, never by
-# this package, and live in scripts/models/ unless --weights-dir is passed.
+# Model weights (e.g. RealESRGAN_x4plus.pth) are downloaded manually, never by
+# this package, and are read from scripts/models/.
 
-# The portable ncnn backend needs only the realesrgan-ncnn-vulkan.exe release
-# binary (place it on PATH or pass --realesrgan-exe).
+# --- alternative backend: realesrgan-ncnn-vulkan ---
+# No Python packages are needed for this path; place the release binary on PATH
+# or pass it with --ncnn-exe.
+
+# Optional: GPU backend for scripts/layer_viewer.py
+# The viewer falls back to its PIL renderer when these are missing, so they are
+# only needed for the moderngl + glfw path (--gpu auto / --gpu on):
+#   python -m pip install moderngl glfw
+moderngl>=5.13
+glfw>=2.11

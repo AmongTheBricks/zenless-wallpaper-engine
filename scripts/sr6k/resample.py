@@ -19,6 +19,26 @@ _SRGB_LO = 0.04045
 _SRGB_LO_LINEAR = 0.0031308
 
 
+AUTO_TARGET = "auto"
+
+
+def is_auto_target(value: object) -> bool:
+    """``True`` when ``value`` is the literal ``auto`` target-height request."""
+    return isinstance(value, str) and value.strip().lower() == AUTO_TARGET
+
+
+def native_target_size(src_w: int, src_h: int, scale: int) -> tuple[int, int]:
+    """Native model output size: both axes multiplied by the model ``scale``."""
+    src_w = int(src_w)
+    src_h = int(src_h)
+    scale = int(scale)
+    if src_w <= 0 or src_h <= 0 or scale <= 0:
+        raise Sr6kConfigError(
+            f"invalid native_target_size inputs src={src_w}x{src_h} scale={scale}"
+        )
+    return int(src_w * scale), int(src_h * scale)
+
+
 def target_size(src_w: int, src_h: int, target_h: int) -> tuple[int, int]:
     """Target width by integer rounding of ``src_w * target_h / src_h``."""
     src_w = int(src_w)
@@ -33,21 +53,46 @@ def target_size(src_w: int, src_h: int, target_h: int) -> tuple[int, int]:
 
 
 def srgb_to_linear(x: np.ndarray) -> np.ndarray:
+    """Exact IEC 61966-2-1 sRGB -> linear (float64, segment-masked power).
+
+    The two branches are evaluated into a preallocated output only where they
+    apply, which avoids computing both full-size branches; the selected values
+    are the same operations (and therefore the same floats) as the ``np.where``
+    form.
+    """
     x = np.asarray(x, dtype=np.float64)
-    return np.where(
-        x <= _SRGB_LO,
-        x / 12.92,
-        ((x + 0.055) / 1.055) ** 2.4,
-    )
+    if x.ndim == 0:
+        return np.where(
+            x <= _SRGB_LO, x / 12.92, ((x + 0.055) / 1.055) ** 2.4
+        )
+    out = np.empty_like(x)
+    lo = x <= _SRGB_LO
+    hi = ~lo
+    np.divide(x, 12.92, out=out, where=lo)
+    curve = (x + 0.055) / 1.055
+    np.power(curve, 2.4, out=curve, where=hi)
+    np.copyto(out, curve, where=hi)
+    return out
 
 
 def linear_to_srgb(x: np.ndarray) -> np.ndarray:
+    """Exact IEC 61966-2-1 linear -> sRGB (float64, segment-masked power)."""
     x = np.asarray(x, dtype=np.float64)
-    return np.where(
-        x <= _SRGB_LO_LINEAR,
-        x * 12.92,
-        1.055 * np.power(np.maximum(x, 0.0), 1.0 / 2.4) - 0.055,
-    )
+    if x.ndim == 0:
+        return np.where(
+            x <= _SRGB_LO_LINEAR,
+            x * 12.92,
+            1.055 * np.power(np.maximum(x, 0.0), 1.0 / 2.4) - 0.055,
+        )
+    out = np.empty_like(x)
+    lo = x <= _SRGB_LO_LINEAR
+    hi = ~lo
+    np.multiply(x, 12.92, out=out, where=lo)
+    curve = np.power(np.maximum(x, 0.0), 1.0 / 2.4)
+    np.multiply(curve, 1.055, out=curve)
+    np.subtract(curve, 0.055, out=curve)
+    np.copyto(out, curve, where=hi)
+    return out
 
 
 def luma_srgb(rgb: np.ndarray) -> np.ndarray:
@@ -202,6 +247,13 @@ def resolve_rgb(rgb_srgb: np.ndarray, out_w: int, out_h: int) -> np.ndarray:
         raise Sr6kJobError(f"resolve_rgb expects HxWx3, got {a.shape}")
     if not np.all(np.isfinite(a)):
         raise Sr6kJobError("resolve_rgb received non-finite input")
+    out_w = int(out_w)
+    out_h = int(out_h)
+    if a.shape[0] == out_h and a.shape[1] == out_w:
+        # Identity resolve (``--target-height auto``): the area resample is a
+        # copy and sRGB -> linear -> sRGB is the identity map, so skip the
+        # round trip.  The general path clips to [0, 1] before encoding.
+        return np.clip(a, 0.0, 1.0).astype(np.float32)
     linear = srgb_to_linear(np.clip(a, 0.0, 1.0))
     resolved = resolve_to_target(linear, out_w, out_h)
     encoded = linear_to_srgb(resolved)

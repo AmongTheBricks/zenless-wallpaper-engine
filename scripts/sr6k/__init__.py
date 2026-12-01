@@ -1,7 +1,8 @@
 """sr6k: self-contained 6K upscaling pipeline (test 1).
 
-This package intentionally has no dependency on ``zzz_upscale``.  Importing it
-must stay cheap: no torch / realesrgan / cv2 import at package import time.
+This package is self-contained: it does not depend on the retired legacy
+upscale package.  Importing it must stay cheap: no torch / realesrgan / cv2
+import at package import time.
 """
 
 from __future__ import annotations

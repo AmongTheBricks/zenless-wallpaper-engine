@@ -5,18 +5,19 @@ namespace ZenlessWallpaper.Models;
 /// </summary>
 /// <param name="Name">Folder name used as the assignment key.</param>
 /// <param name="BaseImagePath">
-/// Path to image-c0.png: the character layer drawn in front of the faction
-/// text and behind the name text.
+/// Path to image-c0.png: the character layer drawn in front
+/// of the faction text and behind the name text.
 /// </param>
 /// <param name="RevealImagePath">
-/// Path to image-c3.png: the full colour render revealed inside the cursor
-/// circle, using exactly the same transform as image-c0.png.
+/// Path to image-c3.png: the full colour render revealed
+/// inside the cursor circle, using exactly the same transform as the base
+/// layer.
 /// </param>
 /// <param name="FolderPath">Absolute folder path.</param>
 /// <param name="DisplayName">Overlay display name, falling back to the folder name.</param>
 /// <param name="Faction">Immediate parent folder name.</param>
 /// <param name="HasImages">
-/// True when both image-c0.png and image-c3.png are present.
+/// True when at least one artwork layer (base, reveal or C6) is present.
 /// </param>
 public sealed record CharacterEntry(
     string Name,
@@ -27,6 +28,12 @@ public sealed record CharacterEntry(
     string Faction,
     bool HasImages)
 {
+    /// <summary>
+    /// Path to image-c6.png: the mindscape layer revealed
+    /// inside the circle in C6 style. Null when absent.
+    /// </summary>
+    public string? C6ImagePath { get; init; }
+
     /// <summary>
     /// All path segments of the character's parent folder relative to the
     /// library root, outermost first. The leaf character folder is excluded,

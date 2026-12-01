@@ -10,6 +10,7 @@ using ZenlessWallpaper.Graphics;
 using ZenlessWallpaper.Interop;
 using ZenlessWallpaper.Models;
 using ZenlessWallpaper.Overlay;
+using ZenlessWallpaper.Reveal;
 using ZenlessWallpaper.Services;
 using ZenlessWallpaper.Text;
 
@@ -23,10 +24,9 @@ namespace ZenlessWallpaper.Rendering;
 internal sealed class DCompRevealOverlay : IDisposable
 {
     private const string WindowClassName = "ZenlessWallpaperDCompOverlay";
-    internal const float DefaultEdgeBlurDips = 16.0f;
     internal const float ScrollGapRefPx = 600.0f;
-    internal const int ConstantBufferBytes = 320;
-    internal const int ConstantFloatCount = 80;
+    internal const int ConstantBufferBytes = 352;
+    internal const int ConstantFloatCount = 88;
     internal const double TextReferenceHeightPx = 1080.0;
     private const double TextEdgeOverscanRefPx = 2.0;
 
@@ -62,6 +62,8 @@ internal sealed class DCompRevealOverlay : IDisposable
     private ID3D11DeviceContext? _context;
     private IDXGIDevice? _dxgiDevice;
     private IDXGIFactory2? _factory;
+    private long _deviceAdapterLuid;
+    private long _deviceRequestedLuid;
     private IDXGISwapChain1? _swapChain;
     private ID3D11RenderTargetView? _rtv;
     private ID3D11RenderTargetView[]? _rtvArray;
@@ -85,22 +87,36 @@ internal sealed class DCompRevealOverlay : IDisposable
     private float _spriteTexW;
     private float _spriteTexH;
     private bool _hasCharacter;
+    private bool _hasC0;
+    private int _c0WidthPx;
+    private int _c0HeightPx;
     private ID3D11Texture2D? _revealTexture;
     private ID3D11ShaderResourceView? _revealSrv;
     private string? _revealPath;
-    private bool _hasReveal;
-    private bool _c6Style;
+    private bool _hasC3;
+    private int _c3WidthPx;
+    private int _c3HeightPx;
+    private LayerVariant _frontLayer = AppConfig.DefaultFrontLayer;
+    private LayerVariant _backLayer = AppConfig.DefaultBackLayer;
     private string? _c6Path;
     private ID3D11Texture2D? _c6Texture;
     private ID3D11ShaderResourceView? _c6Srv;
-    private bool _c6Available;
+    private bool _hasC6;
+    private int _c6WidthPx;
+    private int _c6HeightPx;
     private string? _c6LoadedPath;
-    private bool _c6LoadedStyle;
+    private LayerVariant _loadedFrontLayer;
+    private LayerVariant _loadedBackLayer;
     private ID3D11Texture2D? _backgroundTexture;
     private ID3D11ShaderResourceView? _backgroundSrv;
     private string? _backgroundTexturePath;
     private float _backgroundTexW;
     private float _backgroundTexH;
+    private ID3D11Texture2D? _mindscapeTexture;
+    private ID3D11ShaderResourceView? _mindscapeSrv;
+    private string? _mindscapeTexturePath;
+    private float _mindscapeTexW;
+    private float _mindscapeTexH;
 
     private ID3D11Texture2D? _nameTexture;
     private ID3D11ShaderResourceView? _nameSrv;
@@ -154,7 +170,9 @@ internal sealed class DCompRevealOverlay : IDisposable
     private int _pxWidth;
     private int _pxHeight;
     private double _textScale = 1.0;
-    private double _radiusDips = AppConfig.DefaultRadiusDips;
+    private double _radiusUnits = AppConfig.DefaultRadiusUnits;
+    private double _edgeBlurUnits = AppConfig.DefaultEdgeBlurUnits;
+    private double _diagonalInches = AppConfig.DefaultMonitorDiagonalInches;
     private int _width;
     private int _height;
     private float _radiusPx;
@@ -165,6 +183,12 @@ internal sealed class DCompRevealOverlay : IDisposable
     internal IntPtr WindowHandle => _hwnd;
 
     public bool Faulted => _faulted;
+
+    /// <summary>True when the C6 artwork has been decoded and uploaded.</summary>
+    internal bool HasC6Loaded => _hasC6;
+
+    /// <summary>True when the C6 mindscape background has been uploaded.</summary>
+    internal bool HasMindscapeLoaded => _mindscapeSrv is not null;
 
     public bool IsScrolling { get; private set; }
 
@@ -191,6 +215,11 @@ internal sealed class DCompRevealOverlay : IDisposable
 
     internal void SetCircleMetrics(float radiusPx, float featherPx)
     {
+        if (!float.IsFinite(radiusPx) || !float.IsFinite(featherPx))
+        {
+            return;
+        }
+
         _featherPx = Math.Max(0f, featherPx);
         _radiusPx = Math.Max(0.5f, radiusPx);
         if (_radiusPx <= _featherPx)
@@ -199,12 +228,45 @@ internal sealed class DCompRevealOverlay : IDisposable
         }
     }
 
+    internal void SetTextOffsets(float nameOffsetY, float factionOffsetY)
+    {
+        if (_disposed || _faulted)
+        {
+            return;
+        }
+
+        _nameOffsetY = nameOffsetY;
+        _factionOffsetY = factionOffsetY;
+        RepositionTextRects();
+    }
+
+    /// <summary>
+    /// Rebuilds the text strips/rects in place from the current sidecars,
+    /// optionally reusing an already-loaded shared layout instead of re-reading
+    /// <c>overlay.shared.toml</c> for every monitor.
+    /// </summary>
+    internal void RefreshTextOverlay(
+        CharacterEntry character,
+        CharacterOverlayConfig.SharedOverlayConfig? sharedOverride = null)
+    {
+        if (_disposed || _faulted)
+        {
+            return;
+        }
+
+        _textCharacter = character;
+        EnsureTextOverlay(character, preloaded: null, sharedOverride);
+    }
+
     public bool Ensure(
         MonitorInfo monitor,
         CharacterEntry character,
-        double radiusDips,
-        bool c6Style,
-        PreloadedAssets? preloaded = null)
+        double radiusUnits,
+        LayerVariant frontLayer,
+        LayerVariant backLayer,
+        PreloadedAssets? preloaded = null,
+        double diagonalInches = AppConfig.DefaultMonitorDiagonalInches,
+        double edgeBlurUnits = AppConfig.DefaultEdgeBlurUnits)
     {
         if (_disposed || _faulted)
         {
@@ -224,7 +286,9 @@ internal sealed class DCompRevealOverlay : IDisposable
             var sizeChanged = _swapChain is not null && (_width != width || _height != height);
 
             _monitor = monitor;
-            _radiusDips = radiusDips;
+            _radiusUnits = radiusUnits;
+            _edgeBlurUnits = edgeBlurUnits;
+            _diagonalInches = diagonalInches;
             _width = width;
             _height = height;
             _pxWidth = width;
@@ -236,7 +300,7 @@ internal sealed class DCompRevealOverlay : IDisposable
                 return false;
             }
 
-            if (!EnsureDevice())
+            if (!EnsureDevice(monitor))
             {
                 return false;
             }
@@ -261,11 +325,9 @@ internal sealed class DCompRevealOverlay : IDisposable
                 }
             }
 
-            _c6Style = c6Style;
-            _c6Path = c6Style
-                ? ImageDecoder.NormalizePath(
-                    Path.Combine(character.FolderPath, "image-c6.png"))
-                : null;
+            _frontLayer = frontLayer;
+            _backLayer = backLayer;
+            _c6Path = NormalizePathOrNull(character.C6ImagePath);
 
             if (!EnsureTextures(character, preloaded))
             {
@@ -349,15 +411,25 @@ internal sealed class DCompRevealOverlay : IDisposable
         float opacity01,
         float scrollPhaseRefPx)
     {
-        var monitorScale = _monitor is null ? 1.0 : _monitor.DpiX / 96.0;
-        var metricsSet = _radiusPx > 0f;
+        var revealRadiusPx = _radiusPx;
+        var revealFeatherPx = _featherPx;
+        if (_radiusPx <= 0f)
+        {
+            var fallbackMetrics = RevealManager.ResolveCircleMetrics(
+                _monitor,
+                _radiusUnits,
+                _edgeBlurUnits,
+                _diagonalInches);
+            revealRadiusPx = fallbackMetrics.RadiusPx;
+            revealFeatherPx = fallbackMetrics.FeatherPx;
+        }
 
         _constants[0] = centerLocalXPx;
         _constants[1] = centerLocalYPx;
         _constants[2] = _width;
         _constants[3] = _height;
-        _constants[4] = metricsSet ? _radiusPx : (float)(_radiusDips * monitorScale);
-        _constants[5] = metricsSet ? _featherPx : (float)(DefaultEdgeBlurDips * monitorScale);
+        _constants[4] = revealRadiusPx;
+        _constants[5] = revealFeatherPx;
         _constants[6] = Math.Clamp(opacity01, 0f, 1f);
         _constants[7] = _hasCharacter ? 1f : 0f;
         _constants[8] = _nameRectX;
@@ -376,14 +448,14 @@ internal sealed class DCompRevealOverlay : IDisposable
         _constants[21] = Math.Clamp(_backgroundTintWidth, 0f, 0.5f);
         _constants[22] = _backgroundEnabled ? 1f : 0f;
         _constants[23] =
-            (_backgroundMode == 4 || _backgroundMode == 5)
+            _backgroundMode == 4
             && _backgroundSrv is not null
                 ? 1f
                 : 0f;
         _constants[24] = Math.Max(0f, _backgroundBlurPx);
         _constants[25] = _backgroundTexW;
         _constants[26] = _backgroundTexH;
-        _constants[27] = _c6Style ? 1f : 0f;
+        _constants[27] = 0f;
         WriteColor(_constants, 28, _bgGradTlArgb);
         WriteColor(_constants, 32, _bgGradTrArgb);
         WriteColor(_constants, 36, _bgGradBlArgb);
@@ -391,7 +463,7 @@ internal sealed class DCompRevealOverlay : IDisposable
         _constants[44] = _backgroundMode;
         _constants[45] = _spriteTexW;
         _constants[46] = _spriteTexH;
-        _constants[47] = _hasReveal ? 1f : 0f;
+        _constants[47] = _hasCharacter ? 1f : 0f;
 
         // Indices 48..51: per-line phase/gap in physical px, enabled, faction
         // phase. Each phase is reduced modulo that line's own period before
@@ -420,6 +492,17 @@ internal sealed class DCompRevealOverlay : IDisposable
         _constants[78] = _mainGradMode;
         _constants[79] = _transitionBlend;
 
+        // Indices 80..87: layer selection, mindscape texture size and the
+        // per-layer availability flags consumed by EvalLayerBg/HasLayerSprite.
+        _constants[80] = (float)(int)_frontLayer;
+        _constants[81] = (float)(int)_backLayer;
+        _constants[82] = _mindscapeTexW;
+        _constants[83] = _mindscapeTexH;
+        _constants[84] = _hasC0 ? 1f : 0f;
+        _constants[85] = _hasC3 ? 1f : 0f;
+        _constants[86] = _hasC6 ? 1f : 0f;
+        _constants[87] = _mindscapeSrv is not null ? 1f : 0f;
+
         var mapped = _context!.Map(
             _constantBuffer!,
             MapMode.WriteDiscard,
@@ -444,6 +527,7 @@ internal sealed class DCompRevealOverlay : IDisposable
         _context.PSSetShaderResource(5, _backgroundSrv ?? _dummySrv!);
         _context.PSSetShaderResource(6, _c6Srv ?? _dummySrv!);
         _context.PSSetShaderResource(7, _transitionSrv ?? _dummySrv!);
+        _context.PSSetShaderResource(8, _mindscapeSrv ?? _dummySrv!);
         _context.PSSetSampler(0, _sampler!);
         _context.RSSetState(_rasterizer!);
         _context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
@@ -552,6 +636,19 @@ internal sealed class DCompRevealOverlay : IDisposable
         {
             _rtv = savedRtv;
             _rtvArray = savedArray;
+
+            if (_context is not null && _rtvArray is not null)
+            {
+                try
+                {
+                    _context.OMSetRenderTargets(1, _rtvArray, null);
+                }
+                catch
+                {
+                    // Restoring the default render target is best-effort.
+                }
+            }
+
             TryRelease(offscreenRtv, "frame capture render target view");
             TryRelease(offscreen, "frame capture texture");
             TryRelease(staging, "frame capture staging texture");
@@ -606,6 +703,216 @@ internal sealed class DCompRevealOverlay : IDisposable
             ClearTransitionFrame();
             return false;
         }
+    }
+
+    /// <summary>
+    /// Renders the current blended scene straight into a GPU texture and keeps
+    /// it as the crossfade source. Unlike <see cref="CaptureFrame"/> this never
+    /// stages or maps pixels, so a layer switch costs no CPU readback and no
+    /// large-object-heap allocation.
+    /// </summary>
+    internal bool CaptureTransitionFrameOnGpu(
+        float centerLocalXPx,
+        float centerLocalYPx,
+        float opacity01,
+        float scrollPhaseRefPx)
+    {
+        if (_disposed
+            || _faulted
+            || _device is null
+            || _context is null
+            || _rtv is null
+            || _rtvArray is null
+            || _width <= 0
+            || _height <= 0)
+        {
+            return false;
+        }
+
+        var savedRtv = _rtv;
+        var savedArray = _rtvArray;
+        ID3D11Texture2D? offscreen = null;
+        ID3D11RenderTargetView? offscreenRtv = null;
+        ID3D11ShaderResourceView? offscreenSrv = null;
+
+        try
+        {
+            offscreen = _device.CreateTexture2D(new Texture2DDescription
+            {
+                Width = (uint)_width,
+                Height = (uint)_height,
+                MipLevels = 1,
+                ArraySize = 1,
+                Format = Format.B8G8R8A8_UNorm,
+                SampleDescription = new SampleDescription(1, 0),
+                Usage = ResourceUsage.Default,
+                BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
+                CPUAccessFlags = CpuAccessFlags.None,
+                MiscFlags = ResourceOptionFlags.None,
+            });
+            offscreenRtv = _device.CreateRenderTargetView(offscreen);
+            offscreenSrv = _device.CreateShaderResourceView(offscreen);
+
+            _rtv = offscreenRtv;
+            _rtvArray = new[] { offscreenRtv };
+
+            if (!RenderScene(centerLocalXPx, centerLocalYPx, opacity01, scrollPhaseRefPx))
+            {
+                return false;
+            }
+
+            _rtv = savedRtv;
+            _rtvArray = savedArray;
+            _context.OMSetRenderTargets(1, _rtvArray, null);
+
+            TryRelease(offscreenRtv, "transition capture render target view");
+            offscreenRtv = null;
+
+            ClearTransitionFrame();
+            _transitionTexture = offscreen;
+            _transitionSrv = offscreenSrv;
+            _transitionBlend = 0f;
+            offscreen = null;
+            offscreenSrv = null;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Capturing the DComp transition frame on the GPU failed", exception);
+            return false;
+        }
+        finally
+        {
+            _rtv = savedRtv;
+            _rtvArray = savedArray;
+            TryRelease(offscreenSrv, "transition capture shader resource view");
+            TryRelease(offscreenRtv, "transition capture render target view");
+            TryRelease(offscreen, "transition capture texture");
+
+            if (_context is not null && _rtvArray is not null)
+            {
+                try
+                {
+                    _context.OMSetRenderTargets(1, _rtvArray, null);
+                }
+                catch
+                {
+                    // Restoring the default render target is best-effort.
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Switches the front/back artwork layers of an already-hosted overlay in
+    /// place. Textures are reused where possible, so a C0 -> C3 -> C6 toggle
+    /// never rebuilds the window, device, composition tree or desktop hosting.
+    /// </summary>
+    internal bool SetLayers(
+        CharacterEntry character,
+        LayerVariant frontLayer,
+        LayerVariant backLayer,
+        PreloadedAssets? preloaded = null)
+    {
+        if (_disposed || _faulted || _device is null || _context is null)
+        {
+            return false;
+        }
+
+        if (_frontLayer == frontLayer && _backLayer == backLayer)
+        {
+            return true;
+        }
+
+        try
+        {
+            _frontLayer = frontLayer;
+            _backLayer = backLayer;
+            _c6Path = NormalizePathOrNull(character.C6ImagePath);
+
+            var wantsC6 = frontLayer == LayerVariant.C6 || backLayer == LayerVariant.C6;
+            if (wantsC6 && !_hasC6)
+            {
+                EnsureC6Texture(character, preloaded);
+            }
+
+            UpdateSpriteReferenceRect(character.Name);
+
+            if (wantsC6 && _mindscapeSrv is null)
+            {
+                _ = CharacterOverlayConfig.TryLoad(
+                    character.FolderPath,
+                    character.Name,
+                    out var overlayConfig,
+                    out _);
+                if (overlayConfig.Enabled)
+                {
+                    var version = Math.Clamp(overlayConfig.BackgroundVersion, 1, 3);
+                    var mindscapePath = ResolveMindscapePath(character.FolderPath, version);
+                    if (mindscapePath is not null)
+                    {
+                        EnsureMindscapeTextureFromPath(mindscapePath, preloaded);
+                    }
+                }
+            }
+
+            _loadedFrontLayer = frontLayer;
+            _loadedBackLayer = backLayer;
+
+            LogService.Info(
+                $"DComp overlay layers switched in place for '{character.Name}': " +
+                $"front={frontLayer}, back={backLayer}, c6Loaded={_hasC6}, " +
+                $"mindscapeLoaded={_mindscapeSrv is not null}.");
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Fail("SetLayers", exception);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Decodes and uploads the C6 sprite on demand, replacing the 1x1
+    /// placeholder left by <see cref="EnsureTextures"/>. Returns false when the
+    /// artwork is missing; the placeholder then keeps the overlay renderable.
+    /// </summary>
+    private bool EnsureC6Texture(CharacterEntry character, PreloadedAssets? preloaded)
+    {
+        var c6Path = NormalizePathOrNull(character.C6ImagePath);
+        if (c6Path is null)
+        {
+            LogService.Warn(
+                $"C6 layer for '{character.Name}': image-c6.png is not configured.");
+            return false;
+        }
+
+        if (!TryDecodeLayer(
+                character.Name,
+                "image-c6.png",
+                c6Path,
+                preloaded,
+                out var pixels,
+                out var width,
+                out var height)
+            || pixels is null)
+        {
+            LogService.Warn(
+                $"C6 layer for '{character.Name}': image-c6.png could not be loaded; " +
+                "the reveal will fall back to the other layer.");
+            return false;
+        }
+
+        var texture = CreateImmutableTexture(width, height, pixels, out var srv);
+        TryRelease(_c6Srv, "c6 shader resource view");
+        TryRelease(_c6Texture, "c6 texture");
+        _c6Texture = texture;
+        _c6Srv = srv;
+        _hasC6 = true;
+        _c6WidthPx = width;
+        _c6HeightPx = height;
+        _c6LoadedPath = c6Path;
+        return true;
     }
 
     internal void SetTransitionBlend(float blend)
@@ -770,11 +1077,21 @@ internal sealed class DCompRevealOverlay : IDisposable
         return true;
     }
 
-    private bool EnsureDevice()
+    private bool EnsureDevice(MonitorInfo monitor)
     {
+        var desiredLuid = monitor.AdapterLuid;
         if (_device is not null && _context is not null)
         {
-            return true;
+            if (IsAdapterDeviceReusable(desiredLuid, _deviceRequestedLuid, _deviceAdapterLuid))
+            {
+                return true;
+            }
+
+            LogService.Info(
+                $"DComp overlay adapter changed on {monitor.DeviceName}: " +
+                $"device=0x{_deviceAdapterLuid:X}, monitor=0x{desiredLuid:X}; " +
+                "recreating the D3D11 device.");
+            ReleaseGraphics();
         }
 
         var featureLevels = new[]
@@ -783,31 +1100,81 @@ internal sealed class DCompRevealOverlay : IDisposable
             FeatureLevel.Level_11_0,
         };
 
-        var result = D3D11.D3D11CreateDevice(
-            null,
-            DriverType.Hardware,
-            DeviceCreationFlags.BgraSupport,
-            featureLevels,
-            out var device,
-            out var featureLevel,
-            out var context);
+        ID3D11Device? device = null;
+        ID3D11DeviceContext? context = null;
+        IDXGIAdapter1? matchedAdapter = null;
+        var matchedAdapterLuid = 0L;
+        var featureLevel = FeatureLevel.Level_11_0;
+        var result = default(Result);
 
-        if (result.Failure)
+        try
         {
-            LogService.Warn(
-                $"DComp overlay D3D11 creation with 11_1/11_0 failed: " +
-                $"HRESULT=0x{result.Code:X8} ({result.Description}); retrying 11_0.");
-            device?.Dispose();
-            context?.Dispose();
-
-            result = D3D11.D3D11CreateDevice(
-                null,
-                DriverType.Hardware,
-                DeviceCreationFlags.BgraSupport,
-                new[] { FeatureLevel.Level_11_0 },
+            matchedAdapter = FindAdapterForMonitor(monitor, out matchedAdapterLuid);
+            result = CreateDevice(
+                matchedAdapter,
+                featureLevels,
                 out device,
                 out featureLevel,
                 out context);
+
+            if (result.Failure)
+            {
+                LogService.Warn(
+                    $"DComp overlay D3D11 creation with 11_1/11_0 failed: " +
+                    $"adapter={(matchedAdapter is null ? "default" : "monitor")}, " +
+                    $"HRESULT=0x{result.Code:X8} ({result.Description}); retrying 11_0.");
+                device?.Dispose();
+                context?.Dispose();
+                device = null;
+                context = null;
+
+                result = CreateDevice(
+                    matchedAdapter,
+                    new[] { FeatureLevel.Level_11_0 },
+                    out device,
+                    out featureLevel,
+                    out context);
+            }
+
+            if (result.Failure && matchedAdapter is not null)
+            {
+                LogService.Warn(
+                    $"DComp overlay adapter-pinned D3D11 creation failed: " +
+                    $"HRESULT=0x{result.Code:X8} ({result.Description}); " +
+                    "falling back to the default adapter.");
+                device?.Dispose();
+                context?.Dispose();
+                device = null;
+                context = null;
+                matchedAdapterLuid = 0;
+
+                result = CreateDevice(
+                    null,
+                    featureLevels,
+                    out device,
+                    out featureLevel,
+                    out context);
+
+                if (result.Failure)
+                {
+                    device?.Dispose();
+                    context?.Dispose();
+                    device = null;
+                    context = null;
+                    result = CreateDevice(
+                        null,
+                        new[] { FeatureLevel.Level_11_0 },
+                        out device,
+                        out featureLevel,
+                        out context);
+                }
+            }
+        }
+        finally
+        {
+            // D3D11CreateDevice holds its own reference; the lookup reference
+            // is not needed after creation.
+            TryRelease(matchedAdapter, "matched DXGI adapter");
         }
 
         if (result.Failure || device is null || context is null)
@@ -823,9 +1190,10 @@ internal sealed class DCompRevealOverlay : IDisposable
 
         _device = device;
         _context = context;
+        _deviceAdapterLuid = matchedAdapterLuid;
         LogService.Info(
             $"DComp overlay D3D11 device: featureLevel={featureLevel}, " +
-            $"BgraSupport, adapter query pending.");
+            $"BgraSupport, adapterLuid=0x{_deviceAdapterLuid:X}.");
 
         try
         {
@@ -834,9 +1202,12 @@ internal sealed class DCompRevealOverlay : IDisposable
             _factory = adapter.GetParent<IDXGIFactory2>();
 
             var description = adapter.Description;
+            _deviceAdapterLuid = ToLuid64(description.Luid);
+            _deviceRequestedLuid = desiredLuid != 0 ? desiredLuid : _deviceAdapterLuid;
             LogService.Info(
                 $"DComp overlay adapter: {description.Description}, " +
-                $"VendorId=0x{description.VendorId:X4}, DeviceId=0x{description.DeviceId:X4}.");
+                $"VendorId=0x{description.VendorId:X4}, DeviceId=0x{description.DeviceId:X4}, " +
+                $"luid=0x{_deviceAdapterLuid:X}.");
         }
         catch (Exception exception)
         {
@@ -846,6 +1217,148 @@ internal sealed class DCompRevealOverlay : IDisposable
 
         return true;
     }
+
+    private static Result CreateDevice(
+        IDXGIAdapter1? adapter,
+        FeatureLevel[] featureLevels,
+        out ID3D11Device? device,
+        out FeatureLevel featureLevel,
+        out ID3D11DeviceContext? context)
+    {
+        // A non-null adapter requires DriverType.Unknown; DriverType.Hardware
+        // is only valid for the default adapter.
+        return D3D11.D3D11CreateDevice(
+            adapter,
+            adapter is null ? DriverType.Hardware : DriverType.Unknown,
+            DeviceCreationFlags.BgraSupport,
+            featureLevels,
+            out device,
+            out featureLevel,
+            out context);
+    }
+
+    /// <summary>
+    /// Finds the DXGI adapter whose output drives <paramref name="monitor"/>.
+    /// Matching prefers the Win32 monitor handle and falls back to the GDI
+    /// device name. Returns null when no output matches.
+    /// </summary>
+    private static IDXGIAdapter1? FindAdapterForMonitor(
+        MonitorInfo monitor,
+        out long adapterLuid)
+    {
+        adapterLuid = 0;
+        IDXGIFactory1? factory = null;
+
+        try
+        {
+            factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
+            if (factory is null)
+            {
+                return null;
+            }
+
+            for (uint adapterIndex = 0; adapterIndex < 64; adapterIndex++)
+            {
+                if (factory.EnumAdapters1(adapterIndex, out var adapter).Failure
+                    || adapter is null)
+                {
+                    return null;
+                }
+
+                var matched = false;
+                try
+                {
+                    for (uint outputIndex = 0; outputIndex < 64; outputIndex++)
+                    {
+                        if (adapter.EnumOutputs(outputIndex, out var output).Failure
+                            || output is null)
+                        {
+                            break;
+                        }
+
+                        try
+                        {
+                            var outputDescription = output.Description;
+                            if (MatchesMonitorOutput(
+                                    monitor,
+                                    outputDescription.Monitor,
+                                    outputDescription.DeviceName))
+                            {
+                                matched = true;
+                            }
+                        }
+                        finally
+                        {
+                            output.Dispose();
+                        }
+
+                        if (matched)
+                        {
+                            break;
+                        }
+                    }
+                }
+                catch
+                {
+                    adapter.Dispose();
+                    throw;
+                }
+
+                if (!matched)
+                {
+                    adapter.Dispose();
+                    continue;
+                }
+
+                try
+                {
+                    adapterLuid = ToLuid64(adapter.Description.Luid);
+                }
+                catch
+                {
+                    // The adapter matched but its description could not be read;
+                    // release the lookup reference before propagating.
+                    adapter.Dispose();
+                    throw;
+                }
+
+                return adapter;
+            }
+        }
+        catch (Exception exception)
+        {
+            LogService.Warn(
+                $"DComp overlay DXGI adapter lookup failed for {monitor.DeviceName}: " +
+                $"{exception.GetType().Name}: {exception.Message}");
+        }
+        finally
+        {
+            TryRelease(factory, "DXGI factory during adapter lookup");
+        }
+
+        return null;
+    }
+
+    internal static bool IsAdapterDeviceReusable(
+        long desiredLuid,
+        long deviceRequestedLuid,
+        long deviceAdapterLuid) =>
+        desiredLuid == 0
+        || deviceRequestedLuid == desiredLuid
+        || deviceAdapterLuid == desiredLuid;
+
+    internal static bool MatchesMonitorOutput(
+        MonitorInfo monitor,
+        nint outputMonitor,
+        string? outputDeviceName) =>
+        (monitor.HMonitor != 0 && outputMonitor == monitor.HMonitor)
+        || string.Equals(
+            outputDeviceName,
+            monitor.DeviceName,
+            StringComparison.OrdinalIgnoreCase);
+
+    internal static long ToLuid64(Vortice.Luid luid) =>
+        ((long)unchecked((int)luid.HighPart) << 32) | luid.LowPart;
 
     private bool EnsurePipeline()
     {
@@ -1190,17 +1703,125 @@ internal sealed class DCompRevealOverlay : IDisposable
         }
     }
 
+    /// <summary>
+    /// Mirrors the shader's sprite selection so the reference sprite rect
+    /// always comes from a layer that will actually be sampled. Shared by the
+    /// initial texture upload and the in-place layer switch.
+    /// </summary>
+    private (int Width, int Height, string Layer) UpdateSpriteReferenceRect(string characterName)
+    {
+        bool HasSprite(LayerVariant layer) => layer switch
+        {
+            LayerVariant.C0 => _hasC0,
+            LayerVariant.C3 => _hasC3,
+            LayerVariant.C6 => _hasC6,
+            _ => false,
+        };
+
+        (int Width, int Height) SizeOf(LayerVariant layer) => layer switch
+        {
+            LayerVariant.C0 => (_c0WidthPx, _c0HeightPx),
+            LayerVariant.C3 => (_c3WidthPx, _c3HeightPx),
+            _ => (_c6WidthPx, _c6HeightPx),
+        };
+
+        string LabelOf(LayerVariant layer) => layer switch
+        {
+            LayerVariant.C0 => "image-c0",
+            LayerVariant.C3 => "image-c3",
+            _ => "image-c6",
+        };
+
+        // A missing Front sprite (C3 or C6) falls back with the same
+        // C0 -> C3 -> C6 priority as the shader.
+        var frontSpriteLayer = _frontLayer;
+        if (!HasSprite(frontSpriteLayer))
+        {
+            frontSpriteLayer = HasSprite(LayerVariant.C0)
+                ? LayerVariant.C0
+                : HasSprite(LayerVariant.C3)
+                    ? LayerVariant.C3
+                    : LayerVariant.C6;
+        }
+
+        var backSpriteLayer = _backLayer;
+        if (!HasSprite(frontSpriteLayer) && !HasSprite(backSpriteLayer))
+        {
+            var fallbackLayer = HasSprite(LayerVariant.C0)
+                ? LayerVariant.C0
+                : HasSprite(LayerVariant.C3)
+                    ? LayerVariant.C3
+                    : LayerVariant.C6;
+            frontSpriteLayer = fallbackLayer;
+            backSpriteLayer = fallbackLayer;
+        }
+
+        // The sprite rect comes from the first loaded layer in display
+        // priority so a missing Front sprite does not disable a valid Back
+        // layer: front -> back -> C0 -> C3 -> C6.
+        var referenceWidth = 0;
+        var referenceHeight = 0;
+        var referenceLayer = "(none)";
+
+        if (HasSprite(frontSpriteLayer))
+        {
+            (referenceWidth, referenceHeight) = SizeOf(frontSpriteLayer);
+            referenceLayer = LabelOf(frontSpriteLayer);
+        }
+        else if (HasSprite(backSpriteLayer))
+        {
+            (referenceWidth, referenceHeight) = SizeOf(backSpriteLayer);
+            referenceLayer = LabelOf(backSpriteLayer);
+        }
+        else if (_hasC0)
+        {
+            (referenceWidth, referenceHeight) = (_c0WidthPx, _c0HeightPx);
+            referenceLayer = "image-c0";
+        }
+        else if (_hasC3)
+        {
+            (referenceWidth, referenceHeight) = (_c3WidthPx, _c3HeightPx);
+            referenceLayer = "image-c3";
+        }
+        else if (_hasC6)
+        {
+            (referenceWidth, referenceHeight) = (_c6WidthPx, _c6HeightPx);
+            referenceLayer = "image-c6";
+        }
+
+        if (referenceWidth > 0 && referenceHeight > 0)
+        {
+            _spriteTexW = referenceWidth;
+            _spriteTexH = referenceHeight;
+            _hasCharacter = true;
+            LogService.Info(
+                $"Sprite rect for '{characterName}': {referenceWidth}x{referenceHeight} " +
+                $"from {referenceLayer} (front={_frontLayer}, back={_backLayer}).");
+        }
+        else
+        {
+            _spriteTexW = 0f;
+            _spriteTexH = 0f;
+            _hasCharacter = false;
+        }
+
+        return (referenceWidth, referenceHeight, referenceLayer);
+    }
+
     private bool EnsureTextures(CharacterEntry character, PreloadedAssets? preloaded)
     {
         var characterImagePath = NormalizePathOrNull(character.BaseImagePath);
         var revealImagePath = NormalizePathOrNull(character.RevealImagePath);
+        var c6Path = _c6Path ?? NormalizePathOrNull(character.C6ImagePath);
 
         if (_characterSrv is not null
             && _revealSrv is not null
+            && _c6Srv is not null
             && string.Equals(_characterPath, characterImagePath, StringComparison.OrdinalIgnoreCase)
             && string.Equals(_revealPath, revealImagePath, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(_c6LoadedPath, _c6Path, StringComparison.OrdinalIgnoreCase)
-            && _c6LoadedStyle == _c6Style)
+            && string.Equals(_c6LoadedPath, c6Path, StringComparison.OrdinalIgnoreCase)
+            && _loadedFrontLayer == _frontLayer
+            && _loadedBackLayer == _backLayer)
         {
             return true;
         }
@@ -1211,27 +1832,27 @@ internal sealed class DCompRevealOverlay : IDisposable
         ID3D11ShaderResourceView? newRevealSrv = null;
         ID3D11Texture2D? newC6Texture = null;
         ID3D11ShaderResourceView? newC6Srv = null;
-        var newSpriteTexW = 0f;
-        var newSpriteTexH = 0f;
-        var newHasCharacter = false;
-        var newHasReveal = false;
-        var newC6Available = false;
 
-        var placeholderPixels = new byte[] { 0, 0, 0, 255 };
+        var placeholderPixels = new byte[] { 0, 0, 0, 0 };
 
         try
         {
-            // Each slot is resolved independently: image-c0.png is the
-            // character sprite, image-c3.png is the full-colour reveal.
+            // Every layer is resolved independently; missing or corrupt files
+            // are logged and treated as absent so a bad replacement asset
+            // cannot fault the whole overlay.
             byte[]? characterPixels = null;
             var characterWidth = 0;
             var characterHeight = 0;
             if (characterImagePath is not null)
             {
-                var decoded = LoadDecodedImage(characterImagePath, preloaded);
-                characterPixels = decoded.Pixels;
-                characterWidth = decoded.Width;
-                characterHeight = decoded.Height;
+                TryDecodeLayer(
+                    character.Name,
+                    "image-c0.png",
+                    characterImagePath,
+                    preloaded,
+                    out characterPixels,
+                    out characterWidth,
+                    out characterHeight);
             }
 
             byte[]? revealPixels = null;
@@ -1239,53 +1860,53 @@ internal sealed class DCompRevealOverlay : IDisposable
             var revealHeight = 0;
             if (revealImagePath is not null)
             {
-                var decoded = LoadDecodedImage(revealImagePath, preloaded);
-                revealPixels = decoded.Pixels;
-                revealWidth = decoded.Width;
-                revealHeight = decoded.Height;
+                TryDecodeLayer(
+                    character.Name,
+                    "image-c3.png",
+                    revealImagePath,
+                    preloaded,
+                    out revealPixels,
+                    out revealWidth,
+                    out revealHeight);
             }
 
-            // C6 style only: image-c6.png replaces image-c3 inside the circle.
+            // image-c6.png is only needed when a C6 layer is selected, or
+            // as the last-resort sprite when neither image-c0 nor image-c3
+            // could be loaded.
+            var wantsC6 = _frontLayer == LayerVariant.C6 || _backLayer == LayerVariant.C6;
             byte[]? c6Pixels = null;
             var c6Width = 0;
             var c6Height = 0;
-            if (_c6Style && _c6Path is not null && File.Exists(_c6Path))
+            if (c6Path is not null && (wantsC6 || (characterPixels is null && revealPixels is null)))
             {
-                var decoded = LoadDecodedImage(_c6Path, preloaded);
-                c6Pixels = decoded.Pixels;
-                c6Width = decoded.Width;
-                c6Height = decoded.Height;
-            }
-            else if (_c6Style)
-            {
-                LogService.Warn(
-                    $"C6 style for '{character.Name}': image-c6.png was not found; " +
-                    "the inside reveal will be unavailable.");
-            }
-
-            if (characterPixels is not null
-                && revealPixels is not null
-                && (revealWidth != characterWidth || revealHeight != characterHeight))
-            {
-                LogService.Warn(
-                    $"Sprite alignment for '{character.Name}': image-c3 is " +
-                    $"{revealWidth}x{revealHeight} but image-c0 is " +
-                    $"{characterWidth}x{characterHeight}; using image-c0's bounds.");
+                _ = TryDecodeLayer(
+                    character.Name,
+                    wantsC6 ? "image-c6.png" : "image-c6.png (fallback)",
+                    c6Path,
+                    preloaded,
+                    out c6Pixels,
+                    out c6Width,
+                    out c6Height);
+                if (wantsC6 && c6Pixels is null)
+                {
+                    LogService.Warn(
+                        $"C6 layer for '{character.Name}': image-c6.png was not found; " +
+                        "the inside reveal will fall back to the other layer.");
+                }
             }
 
-            if (characterImagePath is not null)
+            var hasC0 = characterPixels is not null;
+            var hasC3 = revealPixels is not null;
+            var hasC6 = c6Pixels is not null;
+
+            if (characterPixels is not null)
             {
-                // All three layers share one canvas; upload image-c0 in full.
-                // image-c3/image-c6 are sampled with the same rect, so cropping
-                // here would stretch them relative to each other.
+                // All layers share one canvas; upload the sprite in full.
                 newCharacterTexture = CreateImmutableTexture(
                     characterWidth,
                     characterHeight,
-                    characterPixels!,
+                    characterPixels,
                     out newCharacterSrv);
-                newSpriteTexW = characterWidth;
-                newSpriteTexH = characterHeight;
-                newHasCharacter = true;
             }
             else
             {
@@ -1295,19 +1916,17 @@ internal sealed class DCompRevealOverlay : IDisposable
                     placeholderPixels,
                     out newCharacterSrv);
                 LogService.Info(
-                    $"Overlay textures: no image-c0 for '{character.Name}'; " +
-                    "using placeholders.");
+                    $"Overlay textures: no image-c0.png for '{character.Name}'; " +
+                    "using a transparent placeholder.");
             }
 
-            if (revealImagePath is not null)
+            if (revealPixels is not null)
             {
-                // Full canvas, same rect as image-c0 (no crop).
                 newRevealTexture = CreateImmutableTexture(
                     revealWidth,
                     revealHeight,
-                    revealPixels!,
+                    revealPixels,
                     out newRevealSrv);
-                newHasReveal = true;
             }
             else
             {
@@ -1317,29 +1936,27 @@ internal sealed class DCompRevealOverlay : IDisposable
                     placeholderPixels,
                     out newRevealSrv);
                 LogService.Info(
-                    $"Overlay textures: no image-c3 for '{character.Name}'; " +
-                    "reveal disabled.");
+                    $"Overlay textures: no image-c3.png for '{character.Name}'; " +
+                    "using a transparent placeholder.");
             }
 
             if (c6Pixels is not null)
             {
-                if (characterPixels is not null
-                    && (c6Width != characterWidth || c6Height != characterHeight))
-                {
-                    LogService.Warn(
-                        $"Sprite alignment for '{character.Name}': image-c6 is " +
-                        $"{c6Width}x{c6Height} but image-c0 is " +
-                        $"{characterWidth}x{characterHeight}; using image-c0's sprite rect.");
-                }
-
-                // image-c6.png is uploaded uncropped; all three layers share
-                // the full canvas, so the shader samples them with one rect.
+                // image-c6.png is uploaded uncropped; the shader samples
+                // every layer with the single reference sprite rect.
                 newC6Texture = CreateImmutableTexture(
                     c6Width,
                     c6Height,
                     c6Pixels,
                     out newC6Srv);
-                newC6Available = true;
+            }
+            else
+            {
+                newC6Texture = CreateImmutableTexture(
+                    1,
+                    1,
+                    placeholderPixels,
+                    out newC6Srv);
             }
 
             _characterSrv?.Dispose();
@@ -1357,21 +1974,59 @@ internal sealed class DCompRevealOverlay : IDisposable
             _revealPath = revealImagePath;
             _c6Texture = newC6Texture;
             _c6Srv = newC6Srv;
-            _c6Available = newC6Available;
-            _c6LoadedPath = _c6Path;
-            _c6LoadedStyle = _c6Style;
-            _spriteTexW = newSpriteTexW;
-            _spriteTexH = newSpriteTexH;
-            _hasCharacter = newHasCharacter;
-            _hasReveal = _c6Style
-                ? newC6Available
-                : (newRevealSrv is not null && newHasReveal);
+            _c6LoadedPath = c6Path;
+            _loadedFrontLayer = _frontLayer;
+            _loadedBackLayer = _backLayer;
+            _hasC0 = hasC0;
+            _hasC3 = hasC3;
+            _hasC6 = hasC6;
+            _c0WidthPx = hasC0 ? characterWidth : 0;
+            _c0HeightPx = hasC0 ? characterHeight : 0;
+            _c3WidthPx = hasC3 ? revealWidth : 0;
+            _c3HeightPx = hasC3 ? revealHeight : 0;
+            _c6WidthPx = hasC6 ? c6Width : 0;
+            _c6HeightPx = hasC6 ? c6Height : 0;
+
+            var (referenceWidth, referenceHeight, referenceLayer) =
+                UpdateSpriteReferenceRect(character.Name);
+
+            if (referenceWidth > 0 && referenceHeight > 0)
+            {
+                WarnIfMisaligned(
+                    character.Name,
+                    "image-c3",
+                    revealPixels,
+                    revealWidth,
+                    revealHeight,
+                    referenceLayer,
+                    referenceWidth,
+                    referenceHeight);
+                WarnIfMisaligned(
+                    character.Name,
+                    "image-c6",
+                    c6Pixels,
+                    c6Width,
+                    c6Height,
+                    referenceLayer,
+                    referenceWidth,
+                    referenceHeight);
+                WarnIfMisaligned(
+                    character.Name,
+                    "image-c0",
+                    characterPixels,
+                    characterWidth,
+                    characterHeight,
+                    referenceLayer,
+                    referenceWidth,
+                    referenceHeight);
+            }
 
             LogService.Info(
                 $"DComp textures loaded for '{character.Name}': " +
+                $"front={_frontLayer}, back={_backLayer}, " +
                 $"character={characterImagePath ?? "(none)"}, " +
                 $"reveal={revealImagePath ?? "(none)"}, " +
-                $"c6={(_c6Style ? (_c6Path ?? "(none)") : "(off)")}.");
+                $"c6={c6Path ?? "(none)"}.");
             return true;
         }
         catch (Exception exception)
@@ -1385,6 +2040,83 @@ internal sealed class DCompRevealOverlay : IDisposable
             Fail("Load character/reveal textures", exception);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Decodes one artwork layer defensively. A missing file or a corrupt image
+    /// is logged and treated as absent instead of faulting the whole overlay, so
+    /// one bad replacement asset cannot blank every monitor.
+    /// </summary>
+    private static bool TryDecodeLayer(
+        string characterName,
+        string layerLabel,
+        string path,
+        PreloadedAssets? preloaded,
+        out byte[]? pixels,
+        out int width,
+        out int height)
+    {
+        pixels = null;
+        width = 0;
+        height = 0;
+
+        try
+        {
+            if (!File.Exists(path))
+            {
+                LogService.Warn(
+                    $"Overlay textures for '{characterName}': {layerLabel} was not found at " +
+                    $"{path}; treating it as absent.");
+                return false;
+            }
+
+            var decoded = LoadDecodedImage(path, preloaded);
+            if (decoded.Pixels is null
+                || decoded.Pixels.Length == 0
+                || decoded.Width <= 0
+                || decoded.Height <= 0)
+            {
+                LogService.Warn(
+                    $"Overlay textures for '{characterName}': {layerLabel} decoded to an " +
+                    "empty image; treating it as absent.");
+                return false;
+            }
+
+            pixels = decoded.Pixels;
+            width = decoded.Width;
+            height = decoded.Height;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            LogService.Warn(
+                $"Overlay textures for '{characterName}': {layerLabel} could not be decoded " +
+                $"({exception.GetType().Name}: {exception.Message}); treating it as absent.");
+            return false;
+        }
+    }
+
+    private static void WarnIfMisaligned(
+        string characterName,
+        string layerName,
+        byte[]? pixels,
+        int width,
+        int height,
+        string referenceLayer,
+        int referenceWidth,
+        int referenceHeight)
+    {
+        if (pixels is null
+            || (width == referenceWidth && height == referenceHeight)
+            || string.Equals(layerName, referenceLayer, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        LogService.Warn(
+            $"Sprite alignment for '{characterName}': {layerName} is " +
+            $"{width}x{height} but {referenceLayer} is " +
+            $"{referenceWidth}x{referenceHeight}; using {referenceLayer}'s sprite rect.");
     }
 
     private ID3D11Texture2D LoadTexture(
@@ -1440,9 +2172,28 @@ internal sealed class DCompRevealOverlay : IDisposable
             : ImageDecoder.NormalizePath(path);
     }
 
+    private static bool IsMissingPath(string? path)
+    {
+        var normalized = NormalizePathOrNull(path);
+        if (normalized is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            return !File.Exists(normalized);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
     private void EnsureTextOverlay(
         CharacterEntry character,
-        PreloadedAssets? preloaded)
+        PreloadedAssets? preloaded,
+        CharacterOverlayConfig.SharedOverlayConfig? sharedOverride = null)
     {
         try
         {
@@ -1451,7 +2202,8 @@ internal sealed class DCompRevealOverlay : IDisposable
                 directory,
                 character.Name,
                 out var config,
-                out var configWarning);
+                out var configWarning,
+                sharedOverride);
 
             if (!string.IsNullOrWhiteSpace(configWarning))
             {
@@ -1481,7 +2233,7 @@ internal sealed class DCompRevealOverlay : IDisposable
             _mainGradMode = config.Color2Argb is not null ? 2 : 0;
 
             _tintColorArgb = config.ColorArgb;
-            _backgroundEnabled = config.Enabled && (config.Background || _c6Style);
+            _backgroundEnabled = config.Enabled && config.Background;
             _backgroundTint = (float)config.BackgroundTint;
             _backgroundTintWidth = (float)config.BackgroundTintWidth;
             _backgroundBlurPx = (float)(config.BackgroundBlur * _textScale);
@@ -1499,40 +2251,39 @@ internal sealed class DCompRevealOverlay : IDisposable
 
             ResolveBackgroundPaths(
                 character,
-                _c6Style,
+                _frontLayer,
+                _backLayer,
                 config,
                 out var mindscapePath,
                 out var backgroundPath);
 
-            if (_c6Style)
+            // C6 mindscape keeps the previous behavior: it loads whenever the
+            // overlay is enabled and either layer is C6.
+            var wantsMindscape = config.Enabled
+                && (_frontLayer == LayerVariant.C6 || _backLayer == LayerVariant.C6);
+            if (wantsMindscape)
             {
                 var version = Math.Clamp(config.BackgroundVersion, 1, 3);
-
                 if (mindscapePath is not null
-                    && EnsureBackgroundTextureFromPath(mindscapePath, preloaded))
+                    && EnsureMindscapeTextureFromPath(mindscapePath, preloaded))
                 {
-                    _backgroundMode = 5;
+                    // Loaded; the C6 layer samples it from t8.
                 }
                 else
                 {
                     LogService.Warn(
-                        $"C6 style for '{character.Name}': " +
+                        $"C6 layer for '{character.Name}': " +
                         $"backgrounds/mindscape_v{version}.png was not found or " +
-                        "could not be loaded; using the normal background.");
-
-                    if (backgroundPath is not null)
-                    {
-                        _backgroundMode = 4;
-                        EnsureBackgroundTextureFromPath(backgroundPath, preloaded);
-                    }
-                    else
-                    {
-                        _backgroundMode = config.BackgroundMode;
-                        ReleaseBackgroundTexture();
-                    }
+                        "could not be loaded; the C6 background will fall back to C0.");
+                    ReleaseMindscapeTexture();
                 }
             }
-            else if (backgroundPath is not null)
+            else
+            {
+                ReleaseMindscapeTexture();
+            }
+
+            if (backgroundPath is not null)
             {
                 EnsureBackgroundTextureFromPath(backgroundPath, preloaded);
             }
@@ -1768,6 +2519,7 @@ internal sealed class DCompRevealOverlay : IDisposable
             }
             _backgroundEnabled = false;
             ReleaseBackgroundTexture();
+            ReleaseMindscapeTexture();
             ReleaseTextResources();
             RepositionTextRects();
             _textReloadPending = false;
@@ -1776,12 +2528,13 @@ internal sealed class DCompRevealOverlay : IDisposable
 
     internal readonly record struct AssetRequest(
         CharacterEntry Character,
-        bool C6Enabled);
+        LayerVariant FrontLayer,
+        LayerVariant BackLayer);
 
     /// <summary>
     /// Resolves every image file that an overlay may need for the given
-    /// character/C6 state. Build and preload share these helpers so their
-    /// resolved paths cannot drift.
+    /// character/layer selection. Build and preload share these helpers so
+    /// their resolved paths cannot drift.
     /// </summary>
     internal static IReadOnlyList<string> ResolveAssetPaths(AssetRequest request)
     {
@@ -1798,15 +2551,27 @@ internal sealed class DCompRevealOverlay : IDisposable
             }
         }
 
+        // image-c0 is always preloaded: even with Front=C6 it is the first
+        // fallback when image-c6.png is missing, which keeps the shader
+        // and EnsureTextures sampling the same layer.
         Add(character.BaseImagePath);
         Add(character.RevealImagePath);
 
-        if (request.C6Enabled)
+        // image-c6 is needed when either layer is C6. It is also the
+        // last-resort sprite when neither image-c0 nor image-c3 is available
+        // (see EnsureTextures), so preload it in that case too.
+        var wantsC6 = request.FrontLayer == LayerVariant.C6
+            || request.BackLayer == LayerVariant.C6;
+        var c6Fallback = !wantsC6
+            && IsMissingPath(character.BaseImagePath)
+            && IsMissingPath(character.RevealImagePath);
+
+        if (wantsC6 || c6Fallback)
         {
             try
             {
-                var c6Path = Path.Combine(character.FolderPath, "image-c6.png");
-                if (File.Exists(c6Path))
+                var c6Path = NormalizePathOrNull(character.C6ImagePath);
+                if (c6Path is not null && File.Exists(c6Path))
                 {
                     Add(c6Path);
                 }
@@ -1825,7 +2590,8 @@ internal sealed class DCompRevealOverlay : IDisposable
 
         ResolveBackgroundPaths(
             character,
-            request.C6Enabled,
+            request.FrontLayer,
+            request.BackLayer,
             config,
             out var mindscapePath,
             out var backgroundPath);
@@ -1836,7 +2602,8 @@ internal sealed class DCompRevealOverlay : IDisposable
 
     private static void ResolveBackgroundPaths(
         CharacterEntry character,
-        bool c6Enabled,
+        LayerVariant frontLayer,
+        LayerVariant backLayer,
         CharacterOverlayConfig config,
         out string? mindscapePath,
         out string? backgroundPath)
@@ -1844,18 +2611,12 @@ internal sealed class DCompRevealOverlay : IDisposable
         mindscapePath = null;
         backgroundPath = null;
 
-        if (c6Enabled)
+        if (config.Enabled
+            && (frontLayer == LayerVariant.C6 || backLayer == LayerVariant.C6))
         {
             var version = Math.Clamp(config.BackgroundVersion, 1, 3);
             mindscapePath = NormalizePathOrNull(
                 ResolveMindscapePath(character.FolderPath, version));
-            if (mindscapePath is null && config.BackgroundMode == 4)
-            {
-                backgroundPath = NormalizePathOrNull(
-                    ResolveBackgroundTexturePath(character));
-            }
-
-            return;
         }
 
         if (config.Enabled && config.Background && config.BackgroundMode == 4)
@@ -1977,6 +2738,57 @@ internal sealed class DCompRevealOverlay : IDisposable
         _backgroundTexturePath = null;
         _backgroundTexW = 0f;
         _backgroundTexH = 0f;
+    }
+
+    private bool EnsureMindscapeTextureFromPath(
+        string resolved,
+        PreloadedAssets? preloaded)
+    {
+        if (_mindscapeSrv is not null
+            && string.Equals(
+                _mindscapeTexturePath,
+                resolved,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        try
+        {
+            var texture = LoadTexture(
+                resolved,
+                preloaded,
+                out var srv,
+                out var textureWidth,
+                out var textureHeight);
+            ReleaseMindscapeTexture();
+            _mindscapeTexture = texture;
+            _mindscapeSrv = srv;
+            _mindscapeTexturePath = resolved;
+            _mindscapeTexW = textureWidth;
+            _mindscapeTexH = textureHeight;
+            LogService.Info($"Mindscape texture loaded: {resolved}");
+            return true;
+        }
+        catch (Exception exception)
+        {
+            LogService.Error(
+                $"Mindscape texture load failed for {resolved}: " +
+                $"{exception.GetType().Name}: {exception.Message}");
+            ReleaseMindscapeTexture();
+            return false;
+        }
+    }
+
+    private void ReleaseMindscapeTexture()
+    {
+        TryRelease(_mindscapeSrv, "mindscape shader resource view");
+        _mindscapeSrv = null;
+        TryRelease(_mindscapeTexture, "mindscape texture");
+        _mindscapeTexture = null;
+        _mindscapeTexturePath = null;
+        _mindscapeTexW = 0f;
+        _mindscapeTexH = 0f;
     }
 
     internal static string BuildTextKey(
@@ -2125,43 +2937,41 @@ internal sealed class DCompRevealOverlay : IDisposable
     }
 
     /// <summary>
-    /// Correct for every overlay in a healthy stack, not just the topmost one:
-    /// DefView must be above the overlay and WorkerW below it, and both must be
-    /// reachable in the Progman sibling z-order. The upward walk proves that
-    /// DefView (never WorkerW) is reached first from this overlay; the sibling
-    /// scan proves WorkerW is actually present below the overlay.
+    /// Correct for every overlay in a healthy stack, not just the topmost one.
+    /// The overlay must be a child of the DefView host (Progman on Windows 11
+    /// 24H2+, the top-level WorkerW on classic builds), below DefView in both
+    /// index order and the upward sibling walk, and above WorkerW when WorkerW is
+    /// a sibling in the same host.
     /// </summary>
     internal static bool IsInDesktopStack(
         IntPtr hwnd,
         IntPtr progman,
         IntPtr defView,
-        IntPtr workerW)
+        IntPtr workerW,
+        IntPtr defViewHost = default)
     {
         if (hwnd == IntPtr.Zero
             || progman == IntPtr.Zero
             || defView == IntPtr.Zero
-            || workerW == IntPtr.Zero
             || !NativeMethods.IsWindow(hwnd)
             || !NativeMethods.IsWindow(progman)
-            || !NativeMethods.IsWindow(defView)
-            || !NativeMethods.IsWindow(workerW))
+            || !NativeMethods.IsWindow(defView))
+        {
+            return false;
+        }
+
+        var expectedHost = ResolveExpectedHost(progman, workerW, defViewHost);
+        if (expectedHost == IntPtr.Zero || !NativeMethods.IsWindow(expectedHost))
         {
             return false;
         }
 
         // The overlays are WS_POPUP windows reparented with SetParent, so
         // GetParent returns 0 even though GetAncestor(GA_PARENT) resolves to
-        // Progman. Accept either form, but never a different parent.
+        // the host. Accept either form, but never a different parent.
         var parent = NativeMethods.GetParent(hwnd);
-        if (NativeMethods.GetAncestor(hwnd, NativeMethods.GA_PARENT) != progman
-            || (parent != progman && parent != IntPtr.Zero))
-        {
-            return false;
-        }
-
-        // WorkerW must be a direct child of Progman.
-        if (NativeMethods.GetParent(workerW) != progman
-            || NativeMethods.GetAncestor(workerW, NativeMethods.GA_PARENT) != progman)
+        if (NativeMethods.GetAncestor(hwnd, NativeMethods.GA_PARENT) != expectedHost
+            || (parent != expectedHost && parent != IntPtr.Zero))
         {
             return false;
         }
@@ -2169,7 +2979,7 @@ internal sealed class DCompRevealOverlay : IDisposable
         var selfIndex = -1;
         var defIndex = -1;
         var workerIndex = -1;
-        var current = NativeMethods.GetWindow(progman, NativeMethods.GW_CHILD);
+        var current = NativeMethods.GetWindow(expectedHost, NativeMethods.GW_CHILD);
         var index = 0;
 
         while (current != IntPtr.Zero && index < 4096)
@@ -2182,7 +2992,7 @@ internal sealed class DCompRevealOverlay : IDisposable
             {
                 defIndex = index;
             }
-            else if (current == workerW)
+            else if (workerW != IntPtr.Zero && current == workerW)
             {
                 workerIndex = index;
             }
@@ -2191,25 +3001,147 @@ internal sealed class DCompRevealOverlay : IDisposable
             index++;
         }
 
-        // All three windows must be in the same Progman sibling list.
-        if (selfIndex < 0 || defIndex < 0 || workerIndex < 0)
+        if (workerW == IntPtr.Zero)
+        {
+            // Progman fallback: no WorkerW exists, so only the DefView side of
+            // the stack can be verified.
+            return IsDesktopStackOrderValid(
+                    selfIndex,
+                    defIndex,
+                    workerIndex,
+                    hasWorkerW: false,
+                    workerWIsProgmanChild: false)
+                && WalkUpToDefView(hwnd, defView, IntPtr.Zero);
+        }
+
+        if (!NativeMethods.IsWindow(workerW))
         {
             return false;
         }
 
-        // Top-to-bottom indices: DefView is above us and WorkerW is below us.
-        if (selfIndex <= defIndex || selfIndex >= workerIndex)
+        // A WorkerW that is not a child of the expected host is the classic
+        // top-level WorkerW (or a Win11 top-level sibling). Its position in the
+        // top-level z-order must still be below the host, or the overlay cannot
+        // be reliably behind the icons.
+        var workerWIsHostChild = NativeMethods.GetParent(workerW) == expectedHost;
+        var topLevelOrderOk = workerWIsHostChild
+            || IsTopLevelOrderedAbove(expectedHost, workerW);
+        if (!IsDesktopStackOrderValid(
+                selfIndex,
+                defIndex,
+                workerIndex,
+                hasWorkerW: true,
+                workerWIsProgmanChild: workerWIsHostChild,
+                topLevelOrderOk: topLevelOrderOk))
         {
             return false;
         }
 
-        // Walk up (GW_HWNDPREV): DefView must be reached and WorkerW must not
-        // be encountered first. Running off the list is a failure.
+        return WalkUpToDefView(
+            hwnd,
+            defView,
+            workerWIsHostChild ? workerW : IntPtr.Zero);
+    }
+
+    /// <summary>
+    /// The window the overlay must be parented to: the DefView host when
+    /// discovered (Progman on Windows 11, a top-level WorkerW on classic
+    /// builds), otherwise Progman.
+    /// </summary>
+    internal static IntPtr ResolveExpectedHost(
+        IntPtr progman,
+        IntPtr workerW,
+        IntPtr defViewHost)
+    {
+        if (defViewHost != IntPtr.Zero)
+        {
+            return defViewHost;
+        }
+
+        return workerW != IntPtr.Zero && NativeMethods.GetParent(workerW) != progman
+            ? workerW
+            : progman;
+    }
+
+    /// <summary>
+    /// True when <paramref name="above"/> precedes <paramref name="below"/> in
+    /// the top-level z-order (Enum top-level walk via GetTopWindow +
+    /// GW_HWNDNEXT). Equal handles are trivially ordered.
+    /// </summary>
+    internal static bool IsTopLevelOrderedAbove(IntPtr above, IntPtr below)
+    {
+        if (above == IntPtr.Zero || below == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        if (above == below)
+        {
+            return true;
+        }
+
+        var current = NativeMethods.GetTopWindow(IntPtr.Zero);
+        var steps = 0;
+        while (current != IntPtr.Zero && steps < 4096)
+        {
+            if (current == above)
+            {
+                return true;
+            }
+
+            if (current == below)
+            {
+                return false;
+            }
+
+            current = NativeMethods.GetWindow(current, NativeMethods.GW_HWNDNEXT);
+            steps++;
+        }
+
+        return false;
+    }
+
+    internal static bool IsDesktopStackOrderValid(
+        int selfIndex,
+        int defIndex,
+        int workerIndex,
+        bool hasWorkerW,
+        bool workerWIsProgmanChild,
+        bool topLevelOrderOk = true)
+    {
+        if (selfIndex < 0 || defIndex < 0 || selfIndex <= defIndex)
+        {
+            return false;
+        }
+
+        if (!topLevelOrderOk)
+        {
+            return false;
+        }
+
+        if (!hasWorkerW || !workerWIsProgmanChild)
+        {
+            return true;
+        }
+
+        return workerIndex >= 0 && selfIndex < workerIndex;
+    }
+
+    /// <summary>
+    /// Walks up (GW_HWNDPREV) and requires DefView to be reached before
+    /// <paramref name="stopBefore"/> (when non-zero). Running off the sibling
+    /// list is a failure.
+    /// </summary>
+    private static bool WalkUpToDefView(
+        IntPtr hwnd,
+        IntPtr defView,
+        IntPtr stopBefore)
+    {
         var cursor = NativeMethods.GetWindow(hwnd, NativeMethods.GW_HWNDPREV);
         var steps = 0;
         while (cursor != IntPtr.Zero && steps < 4096)
         {
-            if (cursor == workerW)
+            if (cursor == stopBefore)
             {
                 return false;
             }
@@ -2226,17 +3158,17 @@ internal sealed class DCompRevealOverlay : IDisposable
         return false;
     }
 
-    internal bool RehostUnderDefView(IntPtr progman, IntPtr defView)
+    internal bool RehostUnderDefView(IntPtr host, IntPtr defView)
     {
         if (_hwnd == IntPtr.Zero
             || _monitor is null
-            || progman == IntPtr.Zero
+            || host == IntPtr.Zero
             || defView == IntPtr.Zero)
         {
             return false;
         }
 
-        return InsertUnderDefView(progman, defView, _monitor);
+        return InsertUnderDefView(host, defView, _monitor);
     }
 
     internal bool HostInDesktop(
@@ -2248,16 +3180,25 @@ internal sealed class DCompRevealOverlay : IDisposable
             return false;
         }
 
-        if (discovery.Progman == IntPtr.Zero || discovery.DefViewChild == IntPtr.Zero)
+        var expectedHost = ResolveExpectedHost(
+            discovery.Progman,
+            discovery.WorkerW,
+            discovery.DefViewHost);
+
+        if (expectedHost == IntPtr.Zero
+            || discovery.DefViewChild == IntPtr.Zero
+            || !NativeMethods.IsWindow(expectedHost)
+            || !NativeMethods.IsWindow(discovery.DefViewChild))
         {
             LogService.Error(
-                $"DComp overlay hosting failed: Progman=0x{discovery.Progman.ToInt64():X}, " +
+                $"DComp overlay hosting failed: host=0x{expectedHost.ToInt64():X}, " +
+                $"Progman=0x{discovery.Progman.ToInt64():X}, " +
                 $"DefView=0x{discovery.DefViewChild.ToInt64():X}.");
             _faulted = true;
             return false;
         }
 
-        if (!InsertUnderDefView(discovery.Progman, discovery.DefViewChild, monitor))
+        if (!InsertUnderDefView(expectedHost, discovery.DefViewChild, monitor))
         {
             LogService.Error("DComp overlay hosting verification failed.");
             _faulted = true;
@@ -2265,7 +3206,8 @@ internal sealed class DCompRevealOverlay : IDisposable
         }
 
         LogService.Info(
-            $"DComp overlay hosted below DefView on {monitor.DeviceName} {monitor.Bounds}.");
+            $"DComp overlay hosted below DefView on {monitor.DeviceName} {monitor.Bounds} " +
+            $"(host=0x{expectedHost.ToInt64():X}).");
         return true;
     }
 
@@ -2297,27 +3239,27 @@ internal sealed class DCompRevealOverlay : IDisposable
     }
 
     private bool InsertUnderDefView(
-        IntPtr progman,
+        IntPtr host,
         IntPtr defView,
         MonitorInfo monitor)
     {
         var origin = new NativeMethods.POINT();
-        var clientOk = NativeMethods.ClientToScreen(progman, ref origin);
+        var clientOk = NativeMethods.ClientToScreen(host, ref origin);
         var childX = monitor.Bounds.Left - origin.X;
         var childY = monitor.Bounds.Top - origin.Y;
 
         var previousParent = NativeMethods.GetParent(_hwnd);
-        var alreadyParented = previousParent == progman
-            && NativeMethods.GetAncestor(_hwnd, NativeMethods.GA_PARENT) == progman;
+        var alreadyParented = previousParent == host
+            && NativeMethods.GetAncestor(_hwnd, NativeMethods.GA_PARENT) == host;
         var parentError = 0;
         if (!alreadyParented)
         {
-            previousParent = NativeMethods.SetParent(_hwnd, progman);
+            previousParent = NativeMethods.SetParent(_hwnd, host);
             parentError = Marshal.GetLastWin32Error();
         }
 
         var ancestor = NativeMethods.GetAncestor(_hwnd, NativeMethods.GA_PARENT);
-        var parentOk = ancestor == progman;
+        var parentOk = ancestor == host;
 
         var flags = NativeMethods.SWP_NOACTIVATE;
         if (!NativeMethods.IsWindowVisible(_hwnd))
@@ -2343,15 +3285,60 @@ internal sealed class DCompRevealOverlay : IDisposable
 
         var above = NativeMethods.GetWindow(_hwnd, NativeMethods.GW_HWNDPREV);
         var below = NativeMethods.GetWindow(_hwnd, NativeMethods.GW_HWNDNEXT);
+        var visible = NativeMethods.IsWindowVisible(_hwnd);
+        var ordered = IsOrderedBelowDefView(host, defView, _hwnd);
         LogService.Info(
             $"DComp desktop hosting: parent=0x{ancestor.ToInt64():X} (prev=0x{previousParent.ToInt64():X}, " +
             $"err={parentError}), parentOk={parentOk}, clientOk={clientOk}, " +
             $"clientOrigin=({origin.X},{origin.Y}), child=({childX},{childY}), " +
-            $"setWindowPos={positioned}, rectOk={rectOk}, actual=" +
+            $"setWindowPos={positioned}, rectOk={rectOk}, visible={visible}, ordered={ordered}, actual=" +
             $"({actual.Left},{actual.Top}) {actual.Width}x{actual.Height}, " +
             $"zPrev={GetClassName(above)}, zNext={GetClassName(below)}.");
 
-        return rectOk;
+        return parentOk && positioned && rectOk && visible && ordered;
+    }
+
+    /// <summary>
+    /// True when <paramref name="hwnd"/> is a direct child of the DefView host
+    /// below <paramref name="defView"/> in both index order and the upward
+    /// sibling walk. Checking the actual child list (not just the last
+    /// SetWindowPos result) is what keeps the overlay from silently landing
+    /// above the icons.
+    /// </summary>
+    private static bool IsOrderedBelowDefView(
+        IntPtr host,
+        IntPtr defView,
+        IntPtr hwnd)
+    {
+        if (host == IntPtr.Zero || defView == IntPtr.Zero || hwnd == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var selfIndex = -1;
+        var defIndex = -1;
+        var current = NativeMethods.GetWindow(host, NativeMethods.GW_CHILD);
+        var index = 0;
+
+        while (current != IntPtr.Zero && index < 4096)
+        {
+            if (current == hwnd)
+            {
+                selfIndex = index;
+            }
+            else if (current == defView)
+            {
+                defIndex = index;
+            }
+
+            current = NativeMethods.GetWindow(current, NativeMethods.GW_HWNDNEXT);
+            index++;
+        }
+
+        return selfIndex >= 0
+            && defIndex >= 0
+            && selfIndex > defIndex
+            && WalkUpToDefView(hwnd, defView, IntPtr.Zero);
     }
 
     private static string GetClassName(IntPtr hwnd)
@@ -2385,25 +3372,35 @@ internal sealed class DCompRevealOverlay : IDisposable
         _spriteTexW = 0f;
         _spriteTexH = 0f;
         _hasCharacter = false;
+        _hasC0 = false;
+        _c0WidthPx = 0;
+        _c0HeightPx = 0;
 
         TryRelease(_revealSrv, "reveal shader resource view");
         _revealSrv = null;
         TryRelease(_revealTexture, "reveal texture");
         _revealTexture = null;
         _revealPath = null;
-        _hasReveal = false;
 
         TryRelease(_c6Srv, "c6 shader resource view");
         _c6Srv = null;
         TryRelease(_c6Texture, "c6 texture");
         _c6Texture = null;
         _c6Path = null;
-        _c6Available = false;
-        _c6Style = false;
+        _hasC3 = false;
+        _c3WidthPx = 0;
+        _c3HeightPx = 0;
+        _hasC6 = false;
+        _c6WidthPx = 0;
+        _c6HeightPx = 0;
         _c6LoadedPath = null;
-        _c6LoadedStyle = false;
+        _loadedFrontLayer = AppConfig.DefaultFrontLayer;
+        _loadedBackLayer = AppConfig.DefaultBackLayer;
+        _frontLayer = AppConfig.DefaultFrontLayer;
+        _backLayer = AppConfig.DefaultBackLayer;
 
         ReleaseBackgroundTexture();
+        ReleaseMindscapeTexture();
 
         ReleaseTextResources();
         TryRelease(_dummySrv, "dummy shader resource view");
@@ -2448,6 +3445,8 @@ internal sealed class DCompRevealOverlay : IDisposable
         _factory = null;
         TryRelease(_dxgiDevice, "DXGI device");
         _dxgiDevice = null;
+        _deviceAdapterLuid = 0;
+        _deviceRequestedLuid = 0;
         TryRelease(_context, "D3D11 device context");
         _context = null;
         TryRelease(_device, "D3D11 device");

@@ -19,3 +19,7 @@ logs/
 # The asset dump is entirely third-party; keep the folder out of git.
 asset-dump/
 # Keep app-owned icons/images tracked (add explicit negations only if such files exist):
+
+# Python bytecode (never track compiled output)
+__pycache__/
+*.pyc

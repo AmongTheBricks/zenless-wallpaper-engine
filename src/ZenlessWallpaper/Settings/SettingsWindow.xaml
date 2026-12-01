@@ -4,6 +4,7 @@
         xmlns:local="clr-namespace:ZenlessWallpaper.Settings"
         xmlns:controls="clr-namespace:ZenlessWallpaper.Controls"
         Title="Zenless Wallpaper Settings"
+        Icon="pack://application:,,,/ZenlessWallpaper;component/Assets/app-icon.ico"
         Width="840"
         Height="740"
         MinWidth="780"
@@ -30,12 +31,22 @@
         <local:SlantedEdgeConverter x:Key="MinEdge3" Inset="3" OriginalInset="7" />
         <local:SlantedEdgeConverter x:Key="MinEdge6" Inset="6" OriginalInset="7" />
         <local:SlantedEdgeConverter x:Key="MinEdge7" Inset="7" OriginalInset="7" />
+        <local:SlantedEdgeConverter x:Key="SegmentEdge0" Inset="0" OriginalInset="0" AcuteCornerRadius="4.0" ObtuseCornerRadius="8.0" />
+        <local:SlantedEdgeConverter x:Key="SegmentEdge2" Inset="2" OriginalInset="2" AcuteCornerRadius="6.0" ObtuseCornerRadius="12.0" />
+        <!-- Focus rings for the size box: 0.3 -> 2 clears the adjacent checked
+             segment's PressEffectLayer pulse inside the 30 degree seam without
+             touching the 0..2 black frame, 2 -> 5 is the 3px accent ring,
+             5 -> 6 the 1px inner groove and 6+ the crisp interior fill. -->
+        <local:SlantedEdgeConverter x:Key="SegmentEdge0_3" Inset="0.3" OriginalInset="2" AcuteCornerRadius="6.0" ObtuseCornerRadius="12.0" />
+        <local:SlantedEdgeConverter x:Key="SegmentEdge5" Inset="5" OriginalInset="2" AcuteCornerRadius="6.0" ObtuseCornerRadius="12.0" />
+        <local:SlantedEdgeConverter x:Key="SegmentEdge6" Inset="6" OriginalInset="2" AcuteCornerRadius="6.0" ObtuseCornerRadius="12.0" />
         <local:PillRadiusConverter x:Key="PillRadiusConverter" />
         <local:PillRadiusConverter x:Key="PillRightRadiusConverter" RightOnly="True" />
         <local:CapsuleGeometryConverter x:Key="CapsuleGeometryConverter" />
         <local:HalfHeightConverter x:Key="HalfHeightConverter" />
         <local:SlantRunConverter x:Key="SlantRunConverter" />
         <local:RoundedClipConverter x:Key="RoundedClipConverter" />
+        <local:ScrollHasMoreBelowConverter x:Key="ScrollHasMoreBelowConverter" />
 
         <LinearGradientBrush x:Key="Brush.FixButton.Gradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#FF4A4A4A" Offset="0" />
@@ -92,7 +103,6 @@
                                 </Path>
                             </Canvas>
                             <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="Center"
                                           HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Hidden"
@@ -106,6 +116,156 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="SlantedSegmentTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource Brush.Black}" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.AltActive}" />
+            <Setter Property="CaretBrush" Value="{StaticResource Brush.Accent5}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource Brush.Accent4}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,0,22,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Left" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <!-- Mirrors LayerSegmentRadioStyle: the control spans the
+                             full 34px shell so the focus ring can paint over
+                             the grey border. Hit-testing rides the inset-2 slanted
+                             pill and null backgrounds on the Grid and Canvas keep
+                             clicks near the 30 degree seam from stealing the
+                             adjacent "in"/"cm" segment. PART_ContentHost sits in a
+                             stretched, inset-6 clipped Grid so the caret,
+                             selection highlight and overflowing text can never
+                             cross the 2px diagonal seam or the focus rings. -->
+                        <Grid Background="{x:Null}" ClipToBounds="False">
+                            <Canvas Background="{x:Null}">
+                                <Path Fill="#01000000"
+                                      Stroke="#01000000"
+                                      StrokeThickness="2">
+                                    <Path.Data>
+                                        <MultiBinding Converter="{StaticResource SegmentEdge2}">
+                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                            <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                            <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        </MultiBinding>
+                                    </Path.Data>
+                                </Path>
+                            </Canvas>
+                            <Grid x:Name="InnerTrackBox"
+                                  Margin="{Binding (controls:SegmentShape.InnerMargin), RelativeSource={RelativeSource TemplatedParent}}"
+                                  IsHitTestVisible="False">
+                                <Path Fill="{TemplateBinding Background}">
+                                    <Path.Data>
+                                        <MultiBinding Converter="{StaticResource SegmentEdge0}">
+                                            <Binding Path="ActualWidth" ElementName="InnerTrackBox" />
+                                            <Binding Path="ActualHeight" ElementName="InnerTrackBox" />
+                                            <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        </MultiBinding>
+                                    </Path.Data>
+                                </Path>
+                            </Grid>
+                            <!-- Focus-only rings, painted over InnerTrackBox while
+                                 unfocused Opacity=0 keeps the resting state
+                                 pixel-identical. Each inset owns a disjoint band
+                                 so the border keeps its exact 2px/3px/1px
+                                 thickness straight through the 30 degree seam. -->
+                            <Path x:Name="AccentOuterSeamGuard"
+                                  Fill="{StaticResource Brush.Black}"
+                                  Opacity="0"
+                                  IsHitTestVisible="False">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SegmentEdge0_3}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Path x:Name="AccentRing"
+                                  Fill="{StaticResource Brush.Animated.Accent4To5}"
+                                  Opacity="0"
+                                  IsHitTestVisible="False">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SegmentEdge2}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Path x:Name="AccentInnerGroove"
+                                  Fill="{StaticResource Brush.Black}"
+                                  Opacity="0"
+                                  IsHitTestVisible="False">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SegmentEdge5}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Path x:Name="FocusedInnerFill"
+                                  Fill="{TemplateBinding Background}"
+                                  Opacity="0"
+                                  IsHitTestVisible="False">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SegmentEdge6}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <!-- The clip lives on a stretched Grid, not on the
+                                 vertically centered ScrollViewer, so the 34px
+                                 inset-6 clip matches the box instead of sitting
+                                 ~15px high around the ScrollViewer's own
+                                 content height. -->
+                            <Grid ClipToBounds="True">
+                                <Grid.Clip>
+                                    <MultiBinding Converter="{StaticResource SegmentEdge6}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Grid.Clip>
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Margin="0"
+                                              VerticalAlignment="Center"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Hidden"
+                                              Focusable="False" />
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="AccentOuterSeamGuard" Property="Opacity" Value="1" />
+                                <Setter TargetName="AccentRing" Property="Opacity" Value="1" />
+                                <Setter TargetName="AccentInnerGroove" Property="Opacity" Value="1" />
+                                <Setter TargetName="FocusedInnerFill" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- Hover only lifts the font; Panel.ZIndex stays at 0 so an
+                     adjacent checked "in"/"cm" segment keeps painting above. -->
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+                </Trigger>
+                <!-- Focusing raises the box (and its AccentRing) above the checked
+                     unit segment, matching LayerSegmentRadioStyle's focus ZIndex. -->
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+                    <Setter Property="Panel.ZIndex" Value="3" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="SlantedButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
@@ -644,41 +804,327 @@
             </Setter>
         </Style>
 
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#FFFF00" />
+        <Style x:Key="ZzzCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.AltActive}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="UseLayoutRounding" Value="False" />
+            <Setter Property="SnapsToDevicePixels" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal">
-                            <Border x:Name="CheckBorder"
-                                    Width="16"
-                                    Height="16"
-                                    CornerRadius="0"
-                                    Background="#7F3F3F"
-                                    BorderBrush="#FF8000"
-                                    BorderThickness="1"
-                                    VerticalAlignment="Center">
-                                <Path x:Name="CheckMark"
-                                      Data="M 2 7 L 6 11 L 13 3"
-                                      Stroke="#000000"
-                                      StrokeThickness="2"
-                                      Visibility="Collapsed"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Center" />
-                            </Border>
-                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <ControlTemplate.Resources>
+                            <LinearGradientBrush x:Key="CheckBadgeNeonGreenBrush"
+                                                 MappingMode="Absolute"
+                                                 StartPoint="0,1.5"
+                                                 EndPoint="0,26.5">
+                                <GradientStop Color="#FF6BF708" Offset="0.00" />
+                                <GradientStop Color="#FF4AD710" Offset="0.38" />
+                                <GradientStop Color="#FF34BD20" Offset="0.65" />
+                                <GradientStop Color="#FF18A629" Offset="1.00" />
+                            </LinearGradientBrush>
+                        </ControlTemplate.Resources>
+                        <Grid x:Name="CheckRoot"
+                              Background="Transparent"
+                              ClipToBounds="False"
+                              UseLayoutRounding="False"
+                              SnapsToDevicePixels="False">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Two nested scale hosts so the click squish and the
+                                 press-in dip animate independently instead of
+                                 fighting over one RenderTransform. -->
+                            <Grid x:Name="BadgeSquishHost"
+                                  Grid.Column="0"
+                                  Width="24"
+                                  Height="24"
+                                  VerticalAlignment="Center"
+                                  ClipToBounds="False"
+                                  RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <ScaleTransform x:Name="BadgeSquishScale" ScaleX="1" ScaleY="1" />
+                                </Grid.RenderTransform>
+                                <Grid x:Name="BadgePressHost"
+                                      Width="24"
+                                      Height="24"
+                                      ClipToBounds="False"
+                                      RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <ScaleTransform x:Name="BadgePressScale" ScaleX="1" ScaleY="1" />
+                                    </Grid.RenderTransform>
+                                    <Viewbox Width="24"
+                                             Height="24"
+                                             Stretch="Uniform"
+                                             ClipToBounds="False">
+                                        <Canvas Width="28" Height="28" ClipToBounds="False">
+                                            <!-- Outer black bezel and interior cavity. -->
+                                            <Ellipse Canvas.Left="0"
+                                                     Canvas.Top="0"
+                                                     Width="28"
+                                                     Height="28"
+                                                     Fill="#FF000000" />
+                                            <!-- Inner dark-slate highlight disc. -->
+                                            <Ellipse Canvas.Left="6.8"
+                                                     Canvas.Top="6.8"
+                                                     Width="14.4"
+                                                     Height="14.4"
+                                                     Fill="#FF393A39" />
+                                            <!-- Black knockout keeps the tick leg from
+                                                 bleeding into the neon ring. -->
+                                            <Path x:Name="CheckKnockout"
+                                                  Data="M 8.3,14.1 L 12.4,18.2 L 22.0,8.6"
+                                                  Stroke="#FF000000"
+                                                  StrokeThickness="5.6"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round"
+                                                  Visibility="Collapsed" />
+                                            <Path x:Name="GreenRing"
+                                                  Stroke="{StaticResource CheckBadgeNeonGreenBrush}"
+                                                  StrokeThickness="3.5">
+                                                <Path.Data>
+                                                    <EllipseGeometry Center="14,14" RadiusX="10.75" RadiusY="10.75" />
+                                                </Path.Data>
+                                            </Path>
+                                            <Path x:Name="CheckMark"
+                                                  Data="M 8.3,14.1 L 12.4,18.2 L 22.7,7.9"
+                                                  Stroke="{StaticResource CheckBadgeNeonGreenBrush}"
+                                                  StrokeThickness="3.1"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round"
+                                                  Visibility="Collapsed" />
+                                        </Canvas>
+                                    </Viewbox>
+                                </Grid>
+                            </Grid>
+
+                            <ContentPresenter x:Name="CheckLabel"
+                                              Grid.Column="1"
+                                              Margin="8,0,0,0"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="CheckBorder" Property="Background" Value="#3F3F7F" />
-                                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="#003A00" />
+                                <Setter TargetName="CheckKnockout" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+                            </Trigger>
+
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="BadgePressScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="0.90"
+                                                             Duration="0:0:0.05">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="BadgePressScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             To="0.90"
+                                                             Duration="0:0:0.05">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="BadgePressScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="1"
+                                                             Duration="0:0:0.08">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="BadgePressScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             To="1"
+                                                             Duration="0:0:0.08">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+
+                            <EventTrigger RoutedEvent="CheckBox.Click">
+                                <EventTrigger.Actions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <!-- No t=0 keyframe: the squish eases in from
+                                                 whatever scale the press dip left behind. -->
+                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BadgeSquishScale"
+                                                                           Storyboard.TargetProperty="ScaleX">
+                                                <SplineDoubleKeyFrame Value="1.15" KeyTime="0:0:0.055" KeySpline="0.20,1.0,0.35,1.0" />
+                                                <SplineDoubleKeyFrame Value="0.93" KeyTime="0:0:0.120" KeySpline="0.33,0.0,0.25,1.0" />
+                                                <SplineDoubleKeyFrame Value="1.03" KeyTime="0:0:0.180" KeySpline="0.33,0.0,0.35,1.0" />
+                                                <SplineDoubleKeyFrame Value="1.00" KeyTime="0:0:0.240" KeySpline="0.30,0.0,0.20,1.0" />
+                                            </DoubleAnimationUsingKeyFrames>
+                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BadgeSquishScale"
+                                                                           Storyboard.TargetProperty="ScaleY">
+                                                <SplineDoubleKeyFrame Value="0.84" KeyTime="0:0:0.055" KeySpline="0.20,1.0,0.35,1.0" />
+                                                <SplineDoubleKeyFrame Value="1.09" KeyTime="0:0:0.120" KeySpline="0.33,0.0,0.25,1.0" />
+                                                <SplineDoubleKeyFrame Value="0.98" KeyTime="0:0:0.180" KeySpline="0.33,0.0,0.35,1.0" />
+                                                <SplineDoubleKeyFrame Value="1.00" KeyTime="0:0:0.240" KeySpline="0.30,0.0,0.20,1.0" />
+                                            </DoubleAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger.Actions>
+                            </EventTrigger>
+
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="CheckRoot" Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style TargetType="CheckBox" BasedOn="{StaticResource ZzzCheckBoxStyle}" />
+
+        <Style x:Key="LayerSegmentRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.AltActive}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <!-- The radio spans the full 34px shell so the press effect can
+                             paint over the grey border. Hit-testing rides the inset-2
+                             slanted pill; InnerMargin pulls the visible 22px checkerboard
+                             track back inside the border rings. Null backgrounds on the
+                             Grid and Canvas keep hit-testing to the slanted Path, so the
+                             2px seam overlap between segments never steals a neighbour's
+                             click. -->
+                        <Grid Background="{x:Null}">
+                            <Canvas Background="{x:Null}">
+                                <Path Fill="#01000000"
+                                      Stroke="#01000000"
+                                      StrokeThickness="2">
+                                    <Path.Data>
+                                        <MultiBinding Converter="{StaticResource SegmentEdge2}">
+                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                            <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                            <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        </MultiBinding>
+                                    </Path.Data>
+                                </Path>
+                            </Canvas>
+                            <Grid x:Name="InnerTrackBox"
+                                  Margin="{Binding (controls:SegmentShape.InnerMargin), RelativeSource={RelativeSource TemplatedParent}}"
+                                  IsHitTestVisible="False">
+                                <Path Fill="{StaticResource Brush.Texture.Checkerboard.Dark}">
+                                    <Path.Data>
+                                        <MultiBinding Converter="{StaticResource SegmentEdge0}">
+                                            <Binding Path="ActualWidth" ElementName="InnerTrackBox" />
+                                            <Binding Path="ActualHeight" ElementName="InnerTrackBox" />
+                                            <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        </MultiBinding>
+                                    </Path.Data>
+                                </Path>
+                                <Path Fill="{StaticResource Brush.Minimize.BackgroundDarken}">
+                                    <Path.Data>
+                                        <MultiBinding Converter="{StaticResource SegmentEdge0}">
+                                            <Binding Path="ActualWidth" ElementName="InnerTrackBox" />
+                                            <Binding Path="ActualHeight" ElementName="InnerTrackBox" />
+                                            <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        </MultiBinding>
+                                    </Path.Data>
+                                </Path>
+                            </Grid>
+                            <controls:PressEffectLayer x:Name="PressLayer"
+                                                       Side="{Binding (controls:SegmentShape.Side), RelativeSource={RelativeSource TemplatedParent}}"
+                                                       Inset="2"
+                                                       OriginalInset="2"
+                                                       AcuteCornerRadius="6.0"
+                                                       ObtuseCornerRadius="12.0"
+                                                       PulseMaxThickness="3.5"
+                                                       UseJitterOut="False"
+                                                       EffectBrush="{StaticResource Brush.Animated.Accent4To5}"
+                                                       EffectAnimator="{StaticResource Texture.Animated.Accent4To5}"
+                                                       IsHitTestVisible="False" />
+                            <Path x:Name="FocusRing"
+                                  Stroke="{StaticResource Brush.Text.Active}"
+                                  StrokeThickness="1"
+                                  Opacity="0"
+                                  IsHitTestVisible="False">
+                                <Path.Data>
+                                    <MultiBinding Converter="{StaticResource SegmentEdge2}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource TemplatedParent}" />
+                                        <Binding Path="(controls:SegmentShape.Side)" RelativeSource="{RelativeSource TemplatedParent}" />
+                                    </MultiBinding>
+                                </Path.Data>
+                            </Path>
+                            <Grid Margin="{Binding (controls:SegmentShape.InnerMargin), RelativeSource={RelativeSource TemplatedParent}}"
+                                  IsHitTestVisible="False">
+                                <ContentPresenter x:Name="SegmentContent"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  Margin="{TemplateBinding Padding}"
+                                                  TextElement.Foreground="{StaticResource Brush.Text.AltActive}"
+                                                  TextElement.FontSize="12"
+                                                  TextElement.FontWeight="SemiBold" />
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <!-- Hover only lifts the font from AltActive to Active; the
+                                 background is owned by the press/checked highlight. -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SegmentContent"
+                                        Property="TextElement.Foreground"
+                                        Value="{StaticResource Brush.Text.Active}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusRing" Property="Opacity" Value="0.65" />
+                            </Trigger>
+                            <Trigger Property="controls:PressEffectLayer.IsActive" Value="True">
+                                <Setter TargetName="SegmentContent"
+                                        Property="TextElement.Foreground"
+                                        Value="#FF000000" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="controls:PressEffectLayer.IsActive" Value="True">
+                    <Setter Property="Panel.ZIndex" Value="1" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Panel.ZIndex" Value="2" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="Panel.ZIndex" Value="3" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="CardStyle" TargetType="Border">
@@ -687,6 +1133,776 @@
             <Setter Property="Padding" Value="16" />
             <Setter Property="BorderBrush" Value="#FF00FF" />
             <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <!-- Reveal Parameters Slider Brushes -->
+        <DrawingBrush x:Key="Brush.Texture.MicroChecker.Dark"
+                      TileMode="Tile"
+                      Viewport="0,0,4,4"
+                      ViewportUnits="Absolute"
+                      Stretch="Fill">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FF181818">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,4,4" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FF060606">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,2,2" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FF060606">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="2,2,2,2" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <SolidColorBrush x:Key="Brush.Slider.TrackBackground" Color="#FF242424" />
+        <SolidColorBrush x:Key="Brush.Slider.TrackBorder" Color="#FF141414" />
+        <SolidColorBrush x:Key="Brush.Slider.ValueCapsule" Color="#FF242424" />
+        <SolidColorBrush x:Key="Brush.Slider.ValueCapsule.Border" Color="#FF121212" />
+
+        <LinearGradientBrush x:Key="Brush.Slider.TrackFill" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFB6B6B6" Offset="0" />
+            <GradientStop Color="#FFA2A2A2" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Brush.Slider.TrackFill.Hover" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFC8C8C8" Offset="0" />
+            <GradientStop Color="#FFB2B2B2" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Brush.Slider.TrackFill.Active" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFDCDCDC" Offset="0" />
+            <GradientStop Color="#FFC2C2C2" Offset="1" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="Brush.Slider.Thumb.Bevel" StartPoint="0.15,0.15" EndPoint="0.85,0.85">
+            <GradientStop Color="#FFFFFFFF" Offset="0" />
+            <GradientStop Color="#FFD2D2D2" Offset="0.28" />
+            <GradientStop Color="#FF848484" Offset="0.58" />
+            <GradientStop Color="#FF383838" Offset="0.85" />
+            <GradientStop Color="#FF4A4A4A" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Brush.Slider.Thumb.Bevel.Hover" StartPoint="0.15,0.15" EndPoint="0.85,0.85">
+            <GradientStop Color="#FFFFFFFF" Offset="0" />
+            <GradientStop Color="#FFE8E8E8" Offset="0.30" />
+            <GradientStop Color="#FFA0A0A0" Offset="0.60" />
+            <GradientStop Color="#FF484848" Offset="0.88" />
+            <GradientStop Color="#FF5C5C5C" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Brush.Slider.Thumb.Core" StartPoint="0.15,0.15" EndPoint="0.85,0.85">
+            <GradientStop Color="#FF444444" Offset="0" />
+            <GradientStop Color="#FF5E5E5E" Offset="1" />
+        </LinearGradientBrush>
+
+        <Style x:Key="ZzzSliderRepeatButtonStyle" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Custom ZZZ Metallic Vector Slider -->
+        <Style x:Key="ZzzSliderStyle" TargetType="Slider">
+            <!-- Sliders must never take keyboard focus: focusing one would light up the
+                 parameter row's yellow-green FocusAccentRing while dragging. -->
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="UseLayoutRounding" Value="False" />
+            <Setter Property="SnapsToDevicePixels" Value="False" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.Slider.TrackFill}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid x:Name="SliderRoot"
+                              Height="20"
+                              Background="Transparent"
+                              ClipToBounds="False"
+                              UseLayoutRounding="False"
+                              SnapsToDevicePixels="False">
+                            <!-- Unfilled recessed track -->
+                            <Border Height="10"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="5"
+                                    Background="{StaticResource Brush.Slider.TrackBackground}"
+                                    BorderBrush="{StaticResource Brush.Slider.TrackBorder}"
+                                    BorderThickness="0,1,0,0"
+                                    IsHitTestVisible="False" />
+
+                            <Track x:Name="PART_Track"
+                                   ClipToBounds="False"
+                                   VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}"
+                                                  Focusable="False"
+                                                  IsTabStop="False"
+                                                  OverridesDefaultStyle="True">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Grid Background="Transparent" ClipToBounds="False">
+                                                    <!-- Negative right margin (-10 = half of 20px thumb) lets the filled
+                                                         bar meet the center of the circular knob with zero corner gap -->
+                                                    <Border Height="10"
+                                                            Margin="0,0,-10,0"
+                                                            CornerRadius="5,0,0,5"
+                                                            Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"
+                                                            VerticalAlignment="Center"
+                                                            IsHitTestVisible="False" />
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+
+                                <Track.Thumb>
+                                    <Thumb x:Name="PART_Thumb"
+                                           Width="20"
+                                           Height="20"
+                                           Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid x:Name="ThumbVisual"
+                                                      Width="20"
+                                                      Height="20"
+                                                      ClipToBounds="False"
+                                                      UseLayoutRounding="False"
+                                                      SnapsToDevicePixels="False">
+                                                    <Canvas Width="20" Height="20" ClipToBounds="False">
+                                                        <!-- 1. Outer black bezel -->
+                                                        <Ellipse Canvas.Left="0"
+                                                                 Canvas.Top="0"
+                                                                 Width="20"
+                                                                 Height="20"
+                                                                 Fill="{StaticResource Brush.Black}" />
+
+                                                        <!-- 2. Metallic convex silver bevel ring -->
+                                                        <Ellipse Canvas.Left="2"
+                                                                 Canvas.Top="2"
+                                                                 Width="16"
+                                                                 Height="16"
+                                                                 Fill="{StaticResource Brush.Slider.Thumb.Bevel}" />
+
+                                                        <!-- 2b. Hover highlight bevel overlay -->
+                                                        <Ellipse x:Name="HoverBevel"
+                                                                 Canvas.Left="2"
+                                                                 Canvas.Top="2"
+                                                                 Width="16"
+                                                                 Height="16"
+                                                                 Fill="{StaticResource Brush.Slider.Thumb.Bevel.Hover}"
+                                                                 Opacity="0"
+                                                                 IsHitTestVisible="False" />
+
+                                                        <!-- 3. Recessed dark-slate inner disc -->
+                                                        <Ellipse Canvas.Left="4.5"
+                                                                 Canvas.Top="4.5"
+                                                                 Width="11"
+                                                                 Height="11"
+                                                                 Fill="{StaticResource Brush.Slider.Thumb.Core}"
+                                                                 Stroke="#FF2A2A2A"
+                                                                 StrokeThickness="0.75" />
+
+                                                        <!-- 4. 9-o'clock engraved horizontal notch + lower catchlight -->
+                                                        <Path Data="M 4.4,9.6 L 7.8,9.6"
+                                                              Stroke="#FF1E1E1E"
+                                                              StrokeThickness="1.2"
+                                                              StrokeStartLineCap="Round"
+                                                              StrokeEndLineCap="Round" />
+                                                        <Path Data="M 4.6,10.5 L 7.8,10.5"
+                                                              Stroke="#99B8B8B8"
+                                                              StrokeThickness="0.7"
+                                                              StrokeStartLineCap="Round"
+                                                              StrokeEndLineCap="Round" />
+
+                                                        <!-- 5. Subtle darkening veil shown only while dragging -->
+                                                        <Ellipse x:Name="DragOverlay"
+                                                                 Canvas.Left="2"
+                                                                 Canvas.Top="2"
+                                                                 Width="16"
+                                                                 Height="16"
+                                                                 Fill="#38000000"
+                                                                 Opacity="0"
+                                                                 IsHitTestVisible="False" />
+                                                    </Canvas>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Trigger.EnterActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="HoverBevel"
+                                                                                     Storyboard.TargetProperty="Opacity"
+                                                                                     To="1"
+                                                                                     Duration="0:0:0.12" />
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.EnterActions>
+                                                        <Trigger.ExitActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="HoverBevel"
+                                                                                     Storyboard.TargetProperty="Opacity"
+                                                                                     To="0"
+                                                                                     Duration="0:0:0.12" />
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.ExitActions>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Trigger.EnterActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="DragOverlay"
+                                                                                     Storyboard.TargetProperty="Opacity"
+                                                                                     To="1"
+                                                                                     Duration="0:0:0.08" />
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.EnterActions>
+                                                        <Trigger.ExitActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="DragOverlay"
+                                                                                     Storyboard.TargetProperty="Opacity"
+                                                                                     To="0"
+                                                                                     Duration="0:0:0.12" />
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </Trigger.ExitActions>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}"
+                                                  Style="{StaticResource ZzzSliderRepeatButtonStyle}" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Brush.Slider.TrackFill.Hover}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="SliderRoot" Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Reveal Parameters Row Shell (10px recessed pill matching the slider track,
+             with the value text allowed to overflow it vertically) -->
+        <Style x:Key="ZzzParameterValueCapsuleStyle" TargetType="ContentControl">
+            <Setter Property="Width" Value="60" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="ClipToBounds" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid x:Name="CapsuleRoot"
+                              Height="20"
+                              Background="Transparent"
+                              ClipToBounds="False"
+                              UseLayoutRounding="False"
+                              SnapsToDevicePixels="False">
+                            <!-- Same 10px bar metrics as the slider track -->
+                            <Border Height="10"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="5"
+                                    Background="{StaticResource Brush.Slider.ValueCapsule}"
+                                    BorderBrush="{StaticResource Brush.Slider.ValueCapsule.Border}"
+                                    BorderThickness="0,1,0,0"
+                                    IsHitTestVisible="False" />
+
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              ClipToBounds="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="CapsuleRoot" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ZzzParameterValueTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#FF000000"
+                                      Direction="315"
+                                      ShadowDepth="1.414"
+                                      BlurRadius="0"
+                                      Opacity="1" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ZzzParameterRowStyle" TargetType="HeaderedContentControl">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="UseLayoutRounding" Value="False" />
+            <Setter Property="SnapsToDevicePixels" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="HeaderedContentControl">
+                        <Grid Height="36"
+                              UseLayoutRounding="False"
+                              SnapsToDevicePixels="False">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Shared outer pill bar spanning both columns -->
+                            <Grid Grid.Column="0"
+                                  Grid.ColumnSpan="2"
+                                  Height="36"
+                                  UseLayoutRounding="False"
+                                  SnapsToDevicePixels="False">
+                                <Border Margin="0"
+                                        Background="{StaticResource Brush.Black}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="2"
+                                        Background="{StaticResource Brush.Fill2.Gradient}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="3"
+                                        Background="{StaticResource Brush.Fill2}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                            </Grid>
+
+                            <!-- Left parameter label -->
+                            <TextBlock x:Name="RowHeaderLabel"
+                                       Grid.Column="0"
+                                       Text="{TemplateBinding Header}"
+                                       Foreground="{StaticResource Brush.Text.AltActive}"
+                                       FontSize="13"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       Margin="16,0,14,0"
+                                       IsHitTestVisible="False" />
+
+                            <!-- Right nested pill module -->
+                            <Grid x:Name="NestedPill"
+                                  Grid.Column="1"
+                                  Width="456"
+                                  Height="36"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  UseLayoutRounding="False"
+                                  SnapsToDevicePixels="False">
+                                <Border Margin="0"
+                                        Background="{StaticResource Brush.Black}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="2"
+                                        Background="{StaticResource Brush.Border1.Gradient}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="3"
+                                        Background="{StaticResource Brush.Border1}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                                <Border x:Name="FocusAccentRing"
+                                        Margin="2"
+                                        Background="{StaticResource Brush.Animated.Accent4To5}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        Opacity="0"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="5"
+                                        Background="{StaticResource Brush.Black}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="6"
+                                        Padding="8,0,8,0"
+                                        Background="{StaticResource Brush.Texture.MicroChecker.Dark}"
+                                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource PillRadiusConverter}}">
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger SourceName="NestedPill" Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="FocusAccentRing" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <!-- Tag mirrors the font drop-down open state; Self resolves to the row itself
+                                 (TemplatedParent cannot be resolved from a ControlTemplate trigger). -->
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter TargetName="FocusAccentRing" Property="Opacity" Value="1" />
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="RowHeaderLabel" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Editable value capsule used by the "Background letters" numeric rows:
+             the same recessed 10px pill at rest, growing into a 20px accent ring
+             while the inner text box owns keyboard focus. -->
+        <Style x:Key="ZzzEditableValueCapsuleStyle" TargetType="ContentControl">
+            <Setter Property="Width" Value="60" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="ClipToBounds" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid x:Name="CapsuleRoot"
+                              Height="20"
+                              Background="Transparent"
+                              ClipToBounds="False"
+                              UseLayoutRounding="False"
+                              SnapsToDevicePixels="False">
+                            <!-- Same 10px bar metrics as the slider track -->
+                            <Border x:Name="RestPill"
+                                    Height="10"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="5"
+                                    Background="{StaticResource Brush.Slider.ValueCapsule}"
+                                    BorderBrush="{StaticResource Brush.Slider.ValueCapsule.Border}"
+                                    BorderThickness="0,1,0,0"
+                                    IsHitTestVisible="False" />
+
+                            <!-- Expanded edit ring shown while the text box is focused -->
+                            <Border x:Name="EditPill"
+                                    Height="20"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="10"
+                                    Background="#FF101010"
+                                    BorderBrush="{StaticResource Brush.Animated.Accent4To5}"
+                                    BorderThickness="1.5"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+
+                            <ContentPresenter HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Center"
+                                              ClipToBounds="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RestPill" Property="Background" Value="#FF2E2E2E" />
+                                <Setter TargetName="RestPill" Property="BorderBrush" Value="{StaticResource Brush.BorderHighlight1}" />
+                                <Setter TargetName="RestPill" Property="BorderThickness" Value="1" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="RestPill" Property="Opacity" Value="0" />
+                                <Setter TargetName="EditPill" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="CapsuleRoot" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Numeric text box that sits inside ZzzEditableValueCapsuleStyle -->
+        <Style x:Key="ZzzParameterValueTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+            <Setter Property="CaretBrush" Value="{StaticResource Brush.Accent5}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource Brush.Accent4}" />
+            <Setter Property="controls:ThickCaret.Width" Value="2" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="4,0,4,0" />
+            <Setter Property="MaxLength" Value="8" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="IBeam" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#FF000000"
+                                      Direction="315"
+                                      ShadowDepth="1.414"
+                                      BlurRadius="0"
+                                      Opacity="1" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      Focusable="False" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Font family picker: a plain pill text box plus a filtered ListBox popup.
+             Keeping the editable text outside any ItemsControl means rebuilding the
+             filtered list can never move the caret or reset the edited text. -->
+        <Style x:Key="ZzzFontListItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="21,0,16,0" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder"
+                                CornerRadius="16"
+                                Margin="0"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock x:Name="NameText"
+                                           Grid.Column="0"
+                                           Text="{Binding Name}"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+
+                                <TextBlock x:Name="PreviewGlyphs"
+                                           Grid.Column="1"
+                                           Text="AaBb"
+                                           FontFamily="{Binding PreviewFont}"
+                                           Foreground="{StaticResource Brush.Text.Passive2}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- The highlighted row is always the bright lime-yellow pill -->
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource Brush.Animated.Accent4To5}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="Transparent" />
+                                <Setter TargetName="NameText" Property="Foreground" Value="{StaticResource Brush.Black}" />
+                                <Setter TargetName="PreviewGlyphs" Property="Foreground" Value="{StaticResource Brush.Black}" />
+                            </Trigger>
+
+                            <!-- Hovering an unhighlighted row only darkens its text -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsSelected" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="NameText" Property="Foreground" Value="{StaticResource Brush.Text.Passive2}" />
+                                <Setter TargetName="PreviewGlyphs" Property="Foreground" Value="{StaticResource Brush.Text.Passive}" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ZzzFontListBoxStyle" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ZzzFontListItemStyle}" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <!-- Keep virtualization but expose pixel offsets so SmoothScroll can glide the list. -->
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel VirtualizingPanel.ScrollUnit="Pixel" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <StackPanel Orientation="Vertical"
+                                    UseLayoutRounding="True"
+                                    SnapsToDevicePixels="True">
+                            <Border Width="456"
+                                    Background="{StaticResource Brush.Black}"
+                                    Padding="3"
+                                    CornerRadius="19">
+                                <Border Background="#FF282828"
+                                        CornerRadius="16">
+                                    <Grid>
+                                        <ScrollViewer x:Name="DropDownScroll"
+                                                      MaxHeight="280"
+                                                      Background="Transparent"
+                                                      CanContentScroll="True"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      VerticalScrollBarVisibility="Hidden">
+                                            <ScrollViewer.Clip>
+                                                <MultiBinding Converter="{StaticResource RoundedClipConverter}" ConverterParameter="16">
+                                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+                                                    <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+                                                </MultiBinding>
+                                            </ScrollViewer.Clip>
+                                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                        </ScrollViewer>
+
+                                        <!-- Subtle inner rim matching the rounded card edge -->
+                                        <Border CornerRadius="16"
+                                                BorderBrush="{StaticResource Brush.Border1}"
+                                                BorderThickness="1"
+                                                IsHitTestVisible="False" />
+                                    </Grid>
+                                </Border>
+                            </Border>
+
+                            <!-- Flat scroll overflow indicator sitting in the gap below the card -->
+                            <Grid HorizontalAlignment="Center"
+                                  Margin="0,5,0,0"
+                                  IsHitTestVisible="False">
+                                <Grid.Visibility>
+                                    <MultiBinding Converter="{StaticResource ScrollHasMoreBelowConverter}">
+                                        <Binding Path="VerticalOffset" ElementName="DropDownScroll" />
+                                        <Binding Path="ScrollableHeight" ElementName="DropDownScroll" />
+                                    </MultiBinding>
+                                </Grid.Visibility>
+                                <Path Data="M 0,0 L 18,0 L 9,4.2 Z"
+                                      Fill="{StaticResource Brush.Text.Active}"
+                                      Stroke="{StaticResource Brush.Text.Active}"
+                                      StrokeThickness="2.0"
+                                      StrokeLineJoin="Round" />
+                            </Grid>
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Editable pill text box used for the shared font family -->
+        <Style x:Key="ZzzFontFamilyBoxStyle" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text.AltActive}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="10,0,4,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="CaretBrush" Value="{StaticResource Brush.Accent5}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource Brush.Accent4}" />
+            <Setter Property="controls:ThickCaret.Width" Value="2" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      Focusable="False" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Text.Active}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Caret triangle that opens the font list -->
+        <Style x:Key="ZzzFontDropDownButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="CaretTriangle"
+                                  Data="M 0,0 L 6.8,0 L 3.4,4.4 Z"
+                                  Fill="{StaticResource Brush.Text.Active}"
+                                  Stroke="{StaticResource Brush.Text.Active}"
+                                  StrokeThickness="2.0"
+                                  StrokeLineJoin="Round"
+                                  Opacity="0.88"
+                                  Margin="0,1,10,0"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform>
+                                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                                </Path.RenderTransform>
+                            </Path>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CaretTriangle" Property="Opacity" Value="1" />
+                                <Setter TargetName="CaretTriangle" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.08" ScaleY="1.08" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         </ResourceDictionary>
@@ -933,53 +2149,41 @@
                             CornerRadius="9"
                             Margin="2" />
 
-                    <!-- scroller, inset by ring (4) + pad (8) -->
+                    <!-- viewport sits inside the 4px ring and is clipped to its inner
+                         radius so cards scroll flush to the grey border with no gutter -->
                     <ScrollViewer x:Name="MonitorScroll"
-                                  Margin="12"
+                                  Margin="4"
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Disabled"
                                   CanContentScroll="False"
                                   PanningMode="HorizontalOnly"
                                   PreviewMouseWheel="MonitorScroll_PreviewMouseWheel">
-                        <StackPanel x:Name="MonitorPanel"
-                                    Orientation="Horizontal" />
-                    </ScrollViewer>
-
-                    <!-- TEMP: transparent-to-red debug fade; restore #FF000000 / #00000000 afterwards. -->
-                    <Grid Margin="4">
-                        <Grid.Clip>
+                        <ScrollViewer.Resources>
+                            <!-- The strip's horizontal bar is inset from the panel
+                                 edges and tinted like the card separators. On hover it
+                                 warms to the slider's recessed (off) track color. -->
+                            <SolidColorBrush x:Key="Brush.ScrollBar.Thumb" Color="{StaticResource Color.SeparationBar}" />
+                            <SolidColorBrush x:Key="Brush.ScrollBar.Thumb.Hover" Color="#FF242424" />
+                            <SolidColorBrush x:Key="Brush.ScrollBar.Thumb.Drag" Color="#FF2E2E2E" />
+                            <Style TargetType="{x:Type ScrollBar}"
+                                   BasedOn="{StaticResource ScrollBarBaseStyle}">
+                                <Setter Property="Height" Value="10" />
+                                <Setter Property="Template" Value="{StaticResource HorizontalScrollBarTemplate}" />
+                                <Setter Property="Margin" Value="8,0,8,8" />
+                            </Style>
+                        </ScrollViewer.Resources>
+                        <ScrollViewer.Clip>
                             <MultiBinding Converter="{StaticResource RoundedClipConverter}" ConverterParameter="7">
                                 <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
                                 <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
                             </MultiBinding>
-                        </Grid.Clip>
+                        </ScrollViewer.Clip>
+                        <StackPanel x:Name="MonitorPanel"
+                                    Orientation="Horizontal"
+                                    Margin="8,8,0,8" />
+                    </ScrollViewer>
 
-                        <Rectangle Width="12"
-                                   HorizontalAlignment="Left"
-                                   VerticalAlignment="Stretch"
-                                   IsHitTestVisible="False">
-                            <Rectangle.Fill>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#FFFF0000" Offset="0" />
-                                    <GradientStop Color="#00FF0000" Offset="1" />
-                                </LinearGradientBrush>
-                            </Rectangle.Fill>
-                        </Rectangle>
-
-                        <Rectangle Width="12"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Stretch"
-                                   IsHitTestVisible="False">
-                            <Rectangle.Fill>
-                                <LinearGradientBrush StartPoint="1,0" EndPoint="0,0">
-                                    <GradientStop Color="#FFFF0000" Offset="0" />
-                                    <GradientStop Color="#00FF0000" Offset="1" />
-                                </LinearGradientBrush>
-                            </Rectangle.Fill>
-                        </Rectangle>
-                    </Grid>
-
-                    <!-- grey ring painted last so it covers the fades' outer edge -->
+                    <!-- grey ring painted last -->
                     <Border BorderBrush="{StaticResource Brush.Border1}"
                             BorderThickness="4"
                             CornerRadius="11"
@@ -987,9 +2191,10 @@
                 </Grid>
                 <TextBlock x:Name="MonitorStatusText"
                            Grid.Row="2"
-                           Foreground="#00FFFF"
+                           Foreground="{StaticResource Brush.Text.AltPassive}"
                            Margin="0,8,0,0"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           TextAlignment="Right" />
             </Grid>
         </Border>
 
@@ -1004,42 +2209,360 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0"
-                           Text="Reveal Parameters"
+                           Text="Global settings"
                            Foreground="{StaticResource Brush.Text.AltActive}"
                            FontSize="15"
                            FontWeight="SemiBold" />
-                <StackPanel Grid.Row="1" Margin="0,10,0,0">
-                    <Border Background="#7A007A" Padding="6" Margin="0,0,0,6" CornerRadius="0">
-                        <StackPanel>
+                <Grid Grid.Row="1" Margin="0,10,0,0">
+                    <!-- black panel fill -->
+                    <Border Background="{StaticResource Brush.Black}"
+                            CornerRadius="9"
+                            Margin="2" />
+
+                    <!-- pill rows sit inside the 4px ring with 16px inner padding -->
+                    <StackPanel Margin="20">
+                        <TextBlock Text="Reveal"
+                                   Foreground="{StaticResource Brush.Text.Passive2}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Margin="4,0,0,8" />
+                        <HeaderedContentControl Header="Reveal radius"
+                                                Style="{StaticResource ZzzParameterRowStyle}"
+                                                Margin="0,0,0,8">
                             <Grid>
-                                <TextBlock Text="Reveal radius" Foreground="#FF0000" FontWeight="SemiBold" />
-                                <TextBlock x:Name="RadiusValueText" HorizontalAlignment="Right" Foreground="#FFFF00" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ContentControl x:Name="RadiusValueCapsule"
+                                                Grid.Column="0"
+                                                Style="{StaticResource ZzzParameterValueCapsuleStyle}">
+                                    <TextBlock x:Name="RadiusValueText"
+                                               Style="{StaticResource ZzzParameterValueTextStyle}" />
+                                </ContentControl>
+                                <Slider x:Name="RadiusSlider"
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="Reveal radius"
+                                        Style="{StaticResource ZzzSliderStyle}"
+                                        TickFrequency="0.5"
+                                        SmallChange="0.5"
+                                        LargeChange="2.0"
+                                        IsSnapToTickEnabled="True"
+                                        ValueChanged="RadiusSlider_ValueChanged" />
                             </Grid>
-                            <Slider x:Name="RadiusSlider" TickFrequency="1" IsSnapToTickEnabled="True"
-                                    Foreground="#FF8000" Margin="0,4,0,0" ValueChanged="RadiusSlider_ValueChanged" />
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#007A7A" Padding="6" Margin="0,0,0,6" CornerRadius="0">
-                        <StackPanel>
+                        </HeaderedContentControl>
+
+                        <HeaderedContentControl Header="Edge blur"
+                                                Style="{StaticResource ZzzParameterRowStyle}"
+                                                Margin="0,0,0,8">
                             <Grid>
-                                <TextBlock Text="Edge blur" Foreground="#00FF00" FontWeight="SemiBold" />
-                                <TextBlock x:Name="EdgeBlurValueText" HorizontalAlignment="Right" Foreground="#00FFFF" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ContentControl x:Name="EdgeBlurValueCapsule"
+                                                Grid.Column="0"
+                                                Style="{StaticResource ZzzParameterValueCapsuleStyle}">
+                                    <TextBlock x:Name="EdgeBlurValueText"
+                                               Style="{StaticResource ZzzParameterValueTextStyle}" />
+                                </ContentControl>
+                                <Slider x:Name="EdgeBlurSlider"
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="Edge blur"
+                                        Style="{StaticResource ZzzSliderStyle}"
+                                        TickFrequency="0.05"
+                                        SmallChange="0.05"
+                                        LargeChange="0.25"
+                                        IsSnapToTickEnabled="True"
+                                        ValueChanged="EdgeBlurSlider_ValueChanged" />
                             </Grid>
-                            <Slider x:Name="EdgeBlurSlider" TickFrequency="0.5" IsSnapToTickEnabled="True"
-                                    Foreground="#FF8000" Margin="0,4,0,0" ValueChanged="EdgeBlurSlider_ValueChanged" />
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#7A7A00" Padding="6" CornerRadius="0">
-                        <StackPanel>
+                        </HeaderedContentControl>
+
+                        <HeaderedContentControl Header="Trail speed"
+                                                Style="{StaticResource ZzzParameterRowStyle}">
                             <Grid>
-                                <TextBlock Text="Trail speed" Foreground="#0000FF" FontWeight="SemiBold" />
-                                <TextBlock x:Name="TrailSpeedValueText" HorizontalAlignment="Right" Foreground="#FF00FF" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ContentControl x:Name="TrailSpeedValueCapsule"
+                                                Grid.Column="0"
+                                                Style="{StaticResource ZzzParameterValueCapsuleStyle}">
+                                    <TextBlock x:Name="TrailSpeedValueText"
+                                               Style="{StaticResource ZzzParameterValueTextStyle}" />
+                                </ContentControl>
+                                <Slider x:Name="TrailSpeedSlider"
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="Trail speed"
+                                        Style="{StaticResource ZzzSliderStyle}"
+                                        TickFrequency="0.05"
+                                        SmallChange="0.05"
+                                        LargeChange="0.20"
+                                        IsSnapToTickEnabled="True"
+                                        ValueChanged="TrailSpeedSlider_ValueChanged" />
                             </Grid>
-                            <Slider x:Name="TrailSpeedSlider" TickFrequency="0.05" IsSnapToTickEnabled="True"
-                                    Foreground="#FF8000" Margin="0,4,0,0" ValueChanged="TrailSpeedSlider_ValueChanged" />
+                        </HeaderedContentControl>
+
+                        <!-- Shared "Background letters" values (overlay.shared.toml),
+                             applied to every character wallpaper. -->
+                        <Grid Margin="4,16,4,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Background letters"
+                                       Foreground="{StaticResource Brush.Text.Passive2}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="BackgroundLettersStatusText"
+                                       Grid.Column="1"
+                                       Foreground="{StaticResource Brush.Text.AltPassive}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       TextAlignment="Right"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="420"
+                                       Visibility="Collapsed" />
+                        </Grid>
+
+                        <StackPanel x:Name="BackgroundLettersPanel">
+                            <HeaderedContentControl Header="Font family"
+                                                    Style="{StaticResource ZzzParameterRowStyle}"
+                                                    Tag="{Binding IsOpen, ElementName=FontFamilyPopup}"
+                                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Text box + caret button + filtered list popup. The list is a
+                                         sibling Popup rather than a ComboBox dropdown, so rebuilding it
+                                         while typing never touches the edited text or the caret. -->
+                                    <Grid x:Name="FontFamilyPickerRoot"
+                                          Grid.Column="0"
+                                          Background="Transparent">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBox x:Name="FontFamilyBox"
+                                                 Grid.Column="0"
+                                                 Style="{StaticResource ZzzFontFamilyBoxStyle}"
+                                                 AutomationProperties.Name="Background letters font family"
+                                                 ToolTip="Font used for the character name and faction lines on every wallpaper. Pick an installed font or type its exact family name."
+                                                 TextChanged="FontFamilyBox_TextChanged"
+                                                 GotKeyboardFocus="FontFamilyBox_GotKeyboardFocus"
+                                                 PreviewMouseLeftButtonDown="FontFamilyBox_PreviewMouseLeftButtonDown"
+                                                 PreviewKeyDown="FontFamilyBox_PreviewKeyDown"
+                                                 LostKeyboardFocus="FontFamilyBox_LostKeyboardFocus" />
+
+                                        <Button x:Name="FontFamilyDropDownButton"
+                                                Grid.Column="1"
+                                                Style="{StaticResource ZzzFontDropDownButtonStyle}"
+                                                AutomationProperties.Name="Show font family list"
+                                                ToolTip="Show every installed font family."
+                                                Click="FontFamilyDropDownButton_Click" />
+
+                                        <Popup x:Name="FontFamilyPopup"
+                                               PlacementTarget="{Binding ElementName=FontFamilyPickerRoot}"
+                                               Placement="Bottom"
+                                               HorizontalOffset="-14"
+                                               VerticalOffset="8"
+                                               AllowsTransparency="True"
+                                               PopupAnimation="Fade"
+                                               StaysOpen="True"
+                                               Focusable="False"
+                                               Closed="FontFamilyPopup_Closed">
+                                            <ListBox x:Name="FontFamilyList"
+                                                     Style="{StaticResource ZzzFontListBoxStyle}"
+                                                     AutomationProperties.Name="Installed font families"
+                                                     PreviewMouseLeftButtonUp="FontFamilyList_PreviewMouseLeftButtonUp"
+                                                     PreviewMouseWheel="FontFamilyList_PreviewMouseWheel" />
+                                        </Popup>
+                                    </Grid>
+
+                                    <Border x:Name="FontMissingBadge"
+                                            Grid.Column="1"
+                                            Margin="4,0,6,0"
+                                            Padding="6,1,6,1"
+                                            VerticalAlignment="Center"
+                                            CornerRadius="6"
+                                            BorderBrush="{StaticResource Brush.Accent1}"
+                                            BorderThickness="1"
+                                            Visibility="Collapsed">
+                                        <TextBlock Text="Missing"
+                                                   Foreground="{StaticResource Brush.Accent1}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold" />
+                                    </Border>
+                                </Grid>
+                            </HeaderedContentControl>
+
+                            <HeaderedContentControl Header="Name font size"
+                                                    Style="{StaticResource ZzzParameterRowStyle}"
+                                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl x:Name="NameFontSizeCapsule"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource ZzzEditableValueCapsuleStyle}">
+                                        <TextBox x:Name="NameFontSizeBox"
+                                                 Style="{StaticResource ZzzParameterValueTextBoxStyle}"
+                                                 AutomationProperties.Name="Background letters name font size"
+                                                 ToolTip="Height of the name letters in 1080p reference pixels (40–800). Type a value and press Enter." />
+                                    </ContentControl>
+                                    <Slider x:Name="NameFontSizeSlider"
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="Background letters name font size"
+                                            ToolTip="Height of the name letters in 1080p reference pixels (40–800)."
+                                            Style="{StaticResource ZzzSliderStyle}"
+                                            Minimum="40"
+                                            Maximum="800"
+                                            TickFrequency="1"
+                                            SmallChange="1"
+                                            LargeChange="25"
+                                            IsSnapToTickEnabled="False"
+                                            ValueChanged="NameFontSizeSlider_ValueChanged" />
+                                </Grid>
+                            </HeaderedContentControl>
+
+                            <HeaderedContentControl Header="Faction font size"
+                                                    Style="{StaticResource ZzzParameterRowStyle}"
+                                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl x:Name="FactionFontSizeCapsule"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource ZzzEditableValueCapsuleStyle}">
+                                        <TextBox x:Name="FactionFontSizeBox"
+                                                 Style="{StaticResource ZzzParameterValueTextBoxStyle}"
+                                                 AutomationProperties.Name="Background letters faction font size"
+                                                 ToolTip="Height of the faction letters in 1080p reference pixels (40–1000). Type a value and press Enter." />
+                                    </ContentControl>
+                                    <Slider x:Name="FactionFontSizeSlider"
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="Background letters faction font size"
+                                            ToolTip="Height of the faction letters in 1080p reference pixels (40–1000)."
+                                            Style="{StaticResource ZzzSliderStyle}"
+                                            Minimum="40"
+                                            Maximum="1000"
+                                            TickFrequency="1"
+                                            SmallChange="1"
+                                            LargeChange="25"
+                                            IsSnapToTickEnabled="False"
+                                            ValueChanged="FactionFontSizeSlider_ValueChanged" />
+                                </Grid>
+                            </HeaderedContentControl>
+
+                            <HeaderedContentControl Header="Letter gap"
+                                                    Style="{StaticResource ZzzParameterRowStyle}"
+                                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl x:Name="LetterGapCapsule"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource ZzzEditableValueCapsuleStyle}">
+                                        <TextBox x:Name="LetterGapBox"
+                                                 Style="{StaticResource ZzzParameterValueTextBoxStyle}"
+                                                 AutomationProperties.Name="Background letters letter gap"
+                                                 ToolTip="Extra spacing between letters in 1080p reference pixels (-40 to 20). Negative tightens the letters. Type a value and press Enter." />
+                                    </ContentControl>
+                                    <Slider x:Name="LetterGapSlider"
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="Background letters letter gap"
+                                            ToolTip="Extra spacing between letters in 1080p reference pixels (-40 to 20). Negative tightens the letters."
+                                            Style="{StaticResource ZzzSliderStyle}"
+                                            Minimum="-40"
+                                            Maximum="20"
+                                            TickFrequency="0.5"
+                                            SmallChange="0.5"
+                                            LargeChange="5"
+                                            IsSnapToTickEnabled="False"
+                                            ValueChanged="LetterGapSlider_ValueChanged" />
+                                </Grid>
+                            </HeaderedContentControl>
+
+                            <HeaderedContentControl Header="Name offset Y"
+                                                    Style="{StaticResource ZzzParameterRowStyle}"
+                                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl x:Name="NameOffsetYCapsule"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource ZzzEditableValueCapsuleStyle}">
+                                        <TextBox x:Name="NameOffsetYBox"
+                                                 Style="{StaticResource ZzzParameterValueTextBoxStyle}"
+                                                 AutomationProperties.Name="Background letters name offset Y"
+                                                 ToolTip="Vertical offset of the name line in physical screen pixels (-200 to 200). Positive moves it down. Type a value and press Enter." />
+                                    </ContentControl>
+                                    <Slider x:Name="NameOffsetYSlider"
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="Background letters name offset Y"
+                                            ToolTip="Vertical offset of the name line in physical screen pixels (-200 to 200). Positive moves it down."
+                                            Style="{StaticResource ZzzSliderStyle}"
+                                            Minimum="-200"
+                                            Maximum="200"
+                                            TickFrequency="1"
+                                            SmallChange="1"
+                                            LargeChange="20"
+                                            IsSnapToTickEnabled="False"
+                                            ValueChanged="NameOffsetYSlider_ValueChanged" />
+                                </Grid>
+                            </HeaderedContentControl>
+
+                            <HeaderedContentControl Header="Faction offset Y"
+                                                    Style="{StaticResource ZzzParameterRowStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl x:Name="FactionOffsetYCapsule"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource ZzzEditableValueCapsuleStyle}">
+                                        <TextBox x:Name="FactionOffsetYBox"
+                                                 Style="{StaticResource ZzzParameterValueTextBoxStyle}"
+                                                 AutomationProperties.Name="Background letters faction offset Y"
+                                                 ToolTip="Vertical offset of the faction line in physical screen pixels (-200 to 200). Positive moves it down. Type a value and press Enter." />
+                                    </ContentControl>
+                                    <Slider x:Name="FactionOffsetYSlider"
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="Background letters faction offset Y"
+                                            ToolTip="Vertical offset of the faction line in physical screen pixels (-200 to 200). Positive moves it down."
+                                            Style="{StaticResource ZzzSliderStyle}"
+                                            Minimum="-200"
+                                            Maximum="200"
+                                            TickFrequency="1"
+                                            SmallChange="1"
+                                            LargeChange="20"
+                                            IsSnapToTickEnabled="False"
+                                            ValueChanged="FactionOffsetYSlider_ValueChanged" />
+                                </Grid>
+                            </HeaderedContentControl>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
+                    </StackPanel>
+
+                    <!-- grey ring painted last -->
+                    <Border BorderBrush="{StaticResource Brush.Border1}"
+                            BorderThickness="4"
+                            CornerRadius="11"
+                            IsHitTestVisible="False" />
+                </Grid>
             </Grid>
         </Border>
 
@@ -1050,7 +2573,6 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0"
-                    Background="#9A3A3A"
                     Padding="6"
                     CornerRadius="0"
                     HorizontalAlignment="Left"
@@ -1058,12 +2580,14 @@
                     Margin="0,0,12,0">
                 <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="StartWithWindowsCheck"
+                              Style="{StaticResource ZzzCheckBoxStyle}"
                               Content="Start at boot"
                               VerticalAlignment="Center"
                               Margin="0,0,16,0"
                               Checked="StartWithWindows_Changed"
                               Unchecked="StartWithWindows_Changed" />
                     <CheckBox x:Name="StartMinimizedCheck"
+                              Style="{StaticResource ZzzCheckBoxStyle}"
                               Content="Start minimized"
                               VerticalAlignment="Center"
                               Checked="StartMinimized_Changed"

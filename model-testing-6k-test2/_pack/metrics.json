@@ -1,0 +1,1395 @@
+{
+  "pack": "sr6k-test2 visual comparison pack",
+  "generated_at": "2026-11-12T05:54:44+00:00",
+  "run_config": {
+    "target_height": 3456,
+    "ratio": 3.2,
+    "tta": true,
+    "model": "realesrgan-x4plus",
+    "band_px": 6,
+    "radius": 6,
+    "eps": 0.004
+  },
+  "canonical_regions_source": "../../model-testing-6k-test1/manifest.json",
+  "crop_alignment": {
+    "note": "every variant uses the identical (x, y, size) per region; every panel is a pure numpy slice of the 6K PNG",
+    "regions": [
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "detail",
+        "x": 3987,
+        "y": 397,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "edge",
+        "x": 6163,
+        "y": 2035,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "glow",
+        "x": 7129,
+        "y": 1677,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "soft",
+        "x": 6675,
+        "y": 1805,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "detail",
+        "x": 3348,
+        "y": 1037,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "edge",
+        "x": 4116,
+        "y": 397,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "glow",
+        "x": 7129,
+        "y": 1677,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "soft",
+        "x": 5268,
+        "y": 2035,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "detail",
+        "x": 3347,
+        "y": 1025,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "edge",
+        "x": 4115,
+        "y": 385,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "glow",
+        "x": 2451,
+        "y": 1537,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "soft",
+        "x": 6419,
+        "y": 1921,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "detail",
+        "x": 3040,
+        "y": 899,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "edge",
+        "x": 4704,
+        "y": 2038,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "glow",
+        "x": 1632,
+        "y": 2038,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "soft",
+        "x": 3680,
+        "y": 2038,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "detail",
+        "x": 3040,
+        "y": 896,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "edge",
+        "x": 4704,
+        "y": 2038,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "glow",
+        "x": 1632,
+        "y": 2038,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "soft",
+        "x": 4838,
+        "y": 512,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "detail",
+        "x": 3041,
+        "y": 890,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "edge",
+        "x": 4705,
+        "y": 2049,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "glow",
+        "x": 1761,
+        "y": 1274,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "soft",
+        "x": 4845,
+        "y": 634,
+        "size": 1024,
+        "variants": [
+          "smooth",
+          "model",
+          "hybrid"
+        ]
+      }
+    ]
+  },
+  "source_reference": {
+    "note": "output-space region mapped by ratio = output_height / source_height = 3.2, pasted at native size, centred, never resampled",
+    "regions": [
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "detail",
+        "out": {
+          "x": 3987,
+          "y": 397,
+          "size": 1024
+        },
+        "src": {
+          "x": 1246,
+          "y": 124,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "edge",
+        "out": {
+          "x": 6163,
+          "y": 2035,
+          "size": 1024
+        },
+        "src": {
+          "x": 1926,
+          "y": 636,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "glow",
+        "out": {
+          "x": 7129,
+          "y": 1677,
+          "size": 1024
+        },
+        "src": {
+          "x": 2228,
+          "y": 524,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c0",
+        "name": "soft",
+        "out": {
+          "x": 6675,
+          "y": 1805,
+          "size": 1024
+        },
+        "src": {
+          "x": 2086,
+          "y": 564,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "detail",
+        "out": {
+          "x": 3348,
+          "y": 1037,
+          "size": 1024
+        },
+        "src": {
+          "x": 1046,
+          "y": 324,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "edge",
+        "out": {
+          "x": 4116,
+          "y": 397,
+          "size": 1024
+        },
+        "src": {
+          "x": 1286,
+          "y": 124,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "glow",
+        "out": {
+          "x": 7129,
+          "y": 1677,
+          "size": 1024
+        },
+        "src": {
+          "x": 2228,
+          "y": 524,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c3",
+        "name": "soft",
+        "out": {
+          "x": 5268,
+          "y": 2035,
+          "size": 1024
+        },
+        "src": {
+          "x": 1646,
+          "y": 636,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "detail",
+        "out": {
+          "x": 3347,
+          "y": 1025,
+          "size": 1024
+        },
+        "src": {
+          "x": 1046,
+          "y": 320,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "edge",
+        "out": {
+          "x": 4115,
+          "y": 385,
+          "size": 1024
+        },
+        "src": {
+          "x": 1286,
+          "y": 120,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "glow",
+        "out": {
+          "x": 2451,
+          "y": 1537,
+          "size": 1024
+        },
+        "src": {
+          "x": 766,
+          "y": 480,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Anby",
+        "layer": "c6",
+        "name": "soft",
+        "out": {
+          "x": 6419,
+          "y": 1921,
+          "size": 1024
+        },
+        "src": {
+          "x": 2006,
+          "y": 600,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "detail",
+        "out": {
+          "x": 3040,
+          "y": 899,
+          "size": 1024
+        },
+        "src": {
+          "x": 950,
+          "y": 281,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "edge",
+        "out": {
+          "x": 4704,
+          "y": 2038,
+          "size": 1024
+        },
+        "src": {
+          "x": 1470,
+          "y": 637,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "glow",
+        "out": {
+          "x": 1632,
+          "y": 2038,
+          "size": 1024
+        },
+        "src": {
+          "x": 510,
+          "y": 637,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c0",
+        "name": "soft",
+        "out": {
+          "x": 3680,
+          "y": 2038,
+          "size": 1024
+        },
+        "src": {
+          "x": 1150,
+          "y": 637,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "detail",
+        "out": {
+          "x": 3040,
+          "y": 896,
+          "size": 1024
+        },
+        "src": {
+          "x": 950,
+          "y": 280,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "edge",
+        "out": {
+          "x": 4704,
+          "y": 2038,
+          "size": 1024
+        },
+        "src": {
+          "x": 1470,
+          "y": 637,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "glow",
+        "out": {
+          "x": 1632,
+          "y": 2038,
+          "size": 1024
+        },
+        "src": {
+          "x": 510,
+          "y": 637,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c3",
+        "name": "soft",
+        "out": {
+          "x": 4838,
+          "y": 512,
+          "size": 1024
+        },
+        "src": {
+          "x": 1512,
+          "y": 160,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "detail",
+        "out": {
+          "x": 3041,
+          "y": 890,
+          "size": 1024
+        },
+        "src": {
+          "x": 950,
+          "y": 278,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "edge",
+        "out": {
+          "x": 4705,
+          "y": 2049,
+          "size": 1024
+        },
+        "src": {
+          "x": 1470,
+          "y": 640,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "glow",
+        "out": {
+          "x": 1761,
+          "y": 1274,
+          "size": 1024
+        },
+        "src": {
+          "x": 550,
+          "y": 398,
+          "size": 320,
+          "ratio": 3.2
+        }
+      },
+      {
+        "character": "Nicole",
+        "layer": "c6",
+        "name": "soft",
+        "out": {
+          "x": 4845,
+          "y": 634,
+          "size": 1024
+        },
+        "src": {
+          "x": 1514,
+          "y": 198,
+          "size": 320,
+          "ratio": 3.2
+        }
+      }
+    ]
+  },
+  "images": [
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "variant": "smooth",
+      "path": "../Anby/c0/smooth.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 8.0,
+        "ramp_p90_px": 15.0,
+        "ramp_samples": 8309,
+        "glow_0_8_px": 2528,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 133,
+        "mean_abs_alpha_diff_vs_smooth": 0.0
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "variant": "model",
+      "path": "../Anby/c0/model.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 2.0,
+        "ramp_p90_px": 9.0,
+        "ramp_samples": 8323,
+        "glow_0_8_px": 32820,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 22,
+        "mean_abs_alpha_diff_vs_smooth": 0.488864
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "variant": "hybrid",
+      "path": "../Anby/c0/hybrid.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 4.0,
+        "ramp_p90_px": 15.0,
+        "ramp_samples": 8309,
+        "glow_0_8_px": 15163,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 22,
+        "mean_abs_alpha_diff_vs_smooth": 0.203646
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "variant": "smooth",
+      "path": "../Anby/c3/smooth.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 8.0,
+        "ramp_p90_px": 11.0,
+        "ramp_samples": 8312,
+        "glow_0_8_px": 541,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 71,
+        "mean_abs_alpha_diff_vs_smooth": 0.0
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "variant": "model",
+      "path": "../Anby/c3/model.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 2.0,
+        "ramp_p90_px": 8.0,
+        "ramp_samples": 8324,
+        "glow_0_8_px": 42599,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 0,
+        "mean_abs_alpha_diff_vs_smooth": 0.538228
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "variant": "hybrid",
+      "path": "../Anby/c3/hybrid.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 3.0,
+        "ramp_p90_px": 11.0,
+        "ramp_samples": 8312,
+        "glow_0_8_px": 15163,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 0,
+        "mean_abs_alpha_diff_vs_smooth": 0.251779
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "variant": "smooth",
+      "path": "../Anby/c6/smooth.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 12.0,
+        "ramp_p90_px": 19.0,
+        "ramp_samples": 8215,
+        "glow_0_8_px": 11576,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 92,
+        "mean_abs_alpha_diff_vs_smooth": 0.0
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "variant": "model",
+      "path": "../Anby/c6/model.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 2.0,
+        "ramp_p90_px": 13.0,
+        "ramp_samples": 8241,
+        "glow_0_8_px": 96538,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 152,
+        "mean_abs_alpha_diff_vs_smooth": 0.900129
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "variant": "hybrid",
+      "path": "../Anby/c6/hybrid.png",
+      "size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 11.0,
+        "ramp_p90_px": 19.0,
+        "ramp_samples": 8215,
+        "glow_0_8_px": 14956,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 125,
+        "mean_abs_alpha_diff_vs_smooth": 0.041266
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "variant": "smooth",
+      "path": "../Nicole/c0/smooth.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 11.0,
+        "ramp_p90_px": 20.0,
+        "ramp_samples": 6879,
+        "glow_0_8_px": 1095,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 87,
+        "mean_abs_alpha_diff_vs_smooth": 0.0
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "variant": "model",
+      "path": "../Nicole/c0/model.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 2.0,
+        "ramp_p90_px": 7.0,
+        "ramp_samples": 6887,
+        "glow_0_8_px": 51250,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 56,
+        "mean_abs_alpha_diff_vs_smooth": 0.898429
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "variant": "hybrid",
+      "path": "../Nicole/c0/hybrid.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 11.0,
+        "ramp_p90_px": 18.0,
+        "ramp_samples": 6883,
+        "glow_0_8_px": 20071,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 56,
+        "mean_abs_alpha_diff_vs_smooth": 0.353781
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "variant": "smooth",
+      "path": "../Nicole/c3/smooth.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 9.0,
+        "ramp_p90_px": 17.0,
+        "ramp_samples": 6882,
+        "glow_0_8_px": 6480,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 100,
+        "mean_abs_alpha_diff_vs_smooth": 0.0
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "variant": "model",
+      "path": "../Nicole/c3/model.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 2.0,
+        "ramp_p90_px": 3.0,
+        "ramp_samples": 6891,
+        "glow_0_8_px": 54798,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 1,
+        "mean_abs_alpha_diff_vs_smooth": 1.025762
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "variant": "hybrid",
+      "path": "../Nicole/c3/hybrid.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 8.0,
+        "ramp_p90_px": 15.0,
+        "ramp_samples": 6882,
+        "glow_0_8_px": 13408,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 1,
+        "mean_abs_alpha_diff_vs_smooth": 0.130779
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "variant": "smooth",
+      "path": "../Nicole/c6/smooth.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 11.0,
+        "ramp_p90_px": 21.8,
+        "ramp_samples": 6873,
+        "glow_0_8_px": 13651,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 97,
+        "mean_abs_alpha_diff_vs_smooth": 0.0
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "variant": "model",
+      "path": "../Nicole/c6/model.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 2.0,
+        "ramp_p90_px": 3.0,
+        "ramp_samples": 6889,
+        "glow_0_8_px": 102954,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 59,
+        "mean_abs_alpha_diff_vs_smooth": 1.438599
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "variant": "hybrid",
+      "path": "../Nicole/c6/hybrid.png",
+      "size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "metrics": {
+        "ramp_p50_px": 11.0,
+        "ramp_p90_px": 21.0,
+        "ramp_samples": 6876,
+        "glow_0_8_px": 20357,
+        "exterior_max_u8": 0,
+        "interior_min_u8": 59,
+        "mean_abs_alpha_diff_vs_smooth": 0.078031
+      }
+    }
+  ],
+  "strips": [
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "name": "detail",
+      "path": "strips/Anby_c0__detail.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "name": "edge",
+      "path": "strips/Anby_c0__edge.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "name": "glow",
+      "path": "strips/Anby_c0__glow.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "name": "soft",
+      "path": "strips/Anby_c0__soft.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "name": "detail",
+      "path": "strips/Anby_c3__detail.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "name": "edge",
+      "path": "strips/Anby_c3__edge.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "name": "glow",
+      "path": "strips/Anby_c3__glow.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "name": "soft",
+      "path": "strips/Anby_c3__soft.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "name": "detail",
+      "path": "strips/Anby_c6__detail.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "name": "edge",
+      "path": "strips/Anby_c6__edge.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "name": "glow",
+      "path": "strips/Anby_c6__glow.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "name": "soft",
+      "path": "strips/Anby_c6__soft.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "name": "detail",
+      "path": "strips/Nicole_c0__detail.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "name": "edge",
+      "path": "strips/Nicole_c0__edge.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "name": "glow",
+      "path": "strips/Nicole_c0__glow.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "name": "soft",
+      "path": "strips/Nicole_c0__soft.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "name": "detail",
+      "path": "strips/Nicole_c3__detail.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "name": "edge",
+      "path": "strips/Nicole_c3__edge.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "name": "glow",
+      "path": "strips/Nicole_c3__glow.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "name": "soft",
+      "path": "strips/Nicole_c3__soft.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "name": "detail",
+      "path": "strips/Nicole_c6__detail.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "name": "edge",
+      "path": "strips/Nicole_c6__edge.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "name": "glow",
+      "path": "strips/Nicole_c6__glow.png",
+      "size": [
+        4120,
+        1078
+      ]
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "name": "soft",
+      "path": "strips/Nicole_c6__soft.png",
+      "size": [
+        4120,
+        1078
+      ]
+    }
+  ],
+  "counts": {
+    "panels": 96,
+    "strips": 24
+  },
+  "layout": {
+    "panels": 1024,
+    "gap_px": 8,
+    "strip_width_px": 4120,
+    "strip_height_px": 1078,
+    "strip_background": [
+      34,
+      34,
+      38
+    ],
+    "header_px": 28,
+    "caption_px": 26
+  }
+}

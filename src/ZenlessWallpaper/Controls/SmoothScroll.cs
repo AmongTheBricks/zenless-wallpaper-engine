@@ -100,6 +100,27 @@ public static class SmoothScroll
             });
     }
 
+    /// <summary>
+    /// Cancels any in-flight glide and leaves the viewer where it is rendered.
+    /// Called when a dropdown closes so a hidden popup cannot keep animating.
+    /// </summary>
+    public static void Stop(ScrollViewer viewer)
+    {
+        // Pin the base value to the rendered offset first: clearing a HoldEnd
+        // animation otherwise reverts the attached property to its default 0.0
+        // and yanks the viewer back to the top.
+        viewer.SetValue(AnimatedOffsetProperty, viewer.VerticalOffset);
+        viewer.SetValue(AnimatedHorizontalOffsetProperty, viewer.HorizontalOffset);
+        viewer.BeginAnimation(AnimatedOffsetProperty, null);
+        viewer.BeginAnimation(AnimatedHorizontalOffsetProperty, null);
+
+        if (States.TryGetValue(viewer, out var state))
+        {
+            state.PendingVertical = viewer.VerticalOffset;
+            state.PendingHorizontal = viewer.HorizontalOffset;
+        }
+    }
+
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not ScrollViewer viewer)

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sr6k test2 - smooth vs model vs hybrid</title>
+<style>
+body { background: #1e1e22; color: #d8d8de; font: 14px/1.5 system-ui, Segoe UI, Arial, sans-serif;
+       margin: 0 auto; padding: 24px; max-width: 4240px; }
+h1 { font-size: 22px; margin: 0 0 4px 0; }
+h2 { font-size: 18px; margin: 32px 0 8px 0; border-bottom: 1px solid #39393f; padding-bottom: 4px; }
+h3 { font-size: 15px; margin: 20px 0 6px 0; }
+p, li { color: #b9b9c2; }
+table { border-collapse: collapse; margin: 10px 0 18px 0; font-size: 13px; }
+th, td { border: 1px solid #3a3a41; padding: 4px 8px; text-align: right; }
+th { background: #26262c; color: #e6e6ec; font-weight: 600; }
+td:nth-child(-n+3), th:nth-child(-n+3) { text-align: left; }
+tbody tr:nth-child(odd) { background: #212126; }
+.v-smooth { color: #6eaaff; } .v-model { color: #ffbe5a; } .v-hybrid { color: #8cdc8c; }
+figure { margin: 18px 0 26px 0; }
+figure img { display: block; image-rendering: pixelated; border: 1px solid #3a3a41; }
+figcaption { color: #cfcfd8; margin-bottom: 6px; font-size: 13px; }
+code { background: #2a2a31; padding: 1px 4px; border-radius: 3px; color: #e6e6ec; }
+.note { color: #9d9da6; font-size: 12px; }
+a { color: #7fc0ff; }
+</style>
+</head>
+<body>
+<h1>sr6k test2 &mdash; smooth vs model (AAA) vs hybrid</h1>
+<p class="note">Generated 2026-11-12T05:54:44+00:00 &middot; dependency-free page &middot; panels and strips are written next to this file.</p>
+
+<h2>Run configuration</h2>
+<table>
+<thead><tr><th>setting</th><th>value</th></tr></thead>
+<tbody>
+<tr><td>target_height</td><td>3456</td></tr><tr><td>ratio</td><td>3.2</td></tr><tr><td>tta</td><td>on</td></tr><tr><td>model</td><td>realesrgan-x4plus</td></tr><tr><td>band_px</td><td>6</td></tr><tr><td>radius</td><td>6</td></tr><tr><td>eps</td><td>0.004</td></tr>
+</tbody>
+</table>
+<p class="note">ratios per character: Anby 8166x3456 (3.199843 width / 3.2 height), Nicole 6144x3456 (3.2 / 3.2).
+band_px 6 is the value recorded in the alpha_meta blocks of the test2 manifests
+(policy: <code>ceil(max(out/src ratio)) + 2</code> when unset, clamped by the run to 6).</p>
+
+<h2>Measured metrics</h2>
+<p>Alpha channel metrics over the whole 6K PNG, at native resolution (no resampling, no crop).
+<code>glow 0&lt;a&lt;8</code> counts near-transparent halo pixels, <code>exterior max</code> is the largest alpha
+where the nearest-neighbour source alpha is 0, <code>interior min</code> the smallest alpha where it is 255.</p>
+<table>
+<thead><tr><th>image</th><th>variant</th><th>size</th><th>ramp p50 (px)</th><th>ramp p90 (px)</th><th>ramp samples</th><th>glow 0&lt;a&lt;8</th><th>exterior max</th><th>interior min</th><th>mean |dA| vs smooth</th></tr></thead>
+<tbody>
+<tr><td>Anby c0</td><td class="v-smooth">smooth</td><td>8166x3456</td><td>8</td><td>15</td><td>8309</td><td>2528</td><td>0</td><td>133</td><td>0</td></tr>
+<tr><td>Anby c0</td><td class="v-model">model</td><td>8166x3456</td><td>2</td><td>9</td><td>8323</td><td>32820</td><td>0</td><td>22</td><td>0.4889</td></tr>
+<tr><td>Anby c0</td><td class="v-hybrid">hybrid</td><td>8166x3456</td><td>4</td><td>15</td><td>8309</td><td>15163</td><td>0</td><td>22</td><td>0.2036</td></tr>
+<tr><td>Anby c3</td><td class="v-smooth">smooth</td><td>8166x3456</td><td>8</td><td>11</td><td>8312</td><td>541</td><td>0</td><td>71</td><td>0</td></tr>
+<tr><td>Anby c3</td><td class="v-model">model</td><td>8166x3456</td><td>2</td><td>8</td><td>8324</td><td>42599</td><td>0</td><td>0</td><td>0.5382</td></tr>
+<tr><td>Anby c3</td><td class="v-hybrid">hybrid</td><td>8166x3456</td><td>3</td><td>11</td><td>8312</td><td>15163</td><td>0</td><td>0</td><td>0.2518</td></tr>
+<tr><td>Anby c6</td><td class="v-smooth">smooth</td><td>8166x3456</td><td>12</td><td>19</td><td>8215</td><td>11576</td><td>0</td><td>92</td><td>0</td></tr>
+<tr><td>Anby c6</td><td class="v-model">model</td><td>8166x3456</td><td>2</td><td>13</td><td>8241</td><td>96538</td><td>0</td><td>152</td><td>0.9001</td></tr>
+<tr><td>Anby c6</td><td class="v-hybrid">hybrid</td><td>8166x3456</td><td>11</td><td>19</td><td>8215</td><td>14956</td><td>0</td><td>125</td><td>0.0413</td></tr>
+<tr><td>Nicole c0</td><td class="v-smooth">smooth</td><td>6144x3456</td><td>11</td><td>20</td><td>6879</td><td>1095</td><td>0</td><td>87</td><td>0</td></tr>
+<tr><td>Nicole c0</td><td class="v-model">model</td><td>6144x3456</td><td>2</td><td>7</td><td>6887</td><td>51250</td><td>0</td><td>56</td><td>0.8984</td></tr>
+<tr><td>Nicole c0</td><td class="v-hybrid">hybrid</td><td>6144x3456</td><td>11</td><td>18</td><td>6883</td><td>20071</td><td>0</td><td>56</td><td>0.3538</td></tr>
+<tr><td>Nicole c3</td><td class="v-smooth">smooth</td><td>6144x3456</td><td>9</td><td>17</td><td>6882</td><td>6480</td><td>0</td><td>100</td><td>0</td></tr>
+<tr><td>Nicole c3</td><td class="v-model">model</td><td>6144x3456</td><td>2</td><td>3</td><td>6891</td><td>54798</td><td>0</td><td>1</td><td>1.0258</td></tr>
+<tr><td>Nicole c3</td><td class="v-hybrid">hybrid</td><td>6144x3456</td><td>8</td><td>15</td><td>6882</td><td>13408</td><td>0</td><td>1</td><td>0.1308</td></tr>
+<tr><td>Nicole c6</td><td class="v-smooth">smooth</td><td>6144x3456</td><td>11</td><td>21.8</td><td>6873</td><td>13651</td><td>0</td><td>97</td><td>0</td></tr>
+<tr><td>Nicole c6</td><td class="v-model">model</td><td>6144x3456</td><td>2</td><td>3</td><td>6889</td><td>102954</td><td>0</td><td>59</td><td>1.4386</td></tr>
+<tr><td>Nicole c6</td><td class="v-hybrid">hybrid</td><td>6144x3456</td><td>11</td><td>21</td><td>6876</td><td>20357</td><td>0</td><td>59</td><td>0.078</td></tr>
+</tbody>
+</table>
+<p class="note">The 1080p source is not listed: its alpha lives on a 3.2x smaller grid, so its ramp widths are not
+comparable with the upscaled columns.</p>
+
+<h2>Regions</h2>
+<table>
+<thead><tr><th>character</th><th>layer</th><th>region</th><th>out (x,y)</th><th>out size</th><th>src (x,y)</th><th>src size</th></tr></thead>
+<tbody>
+<tr><td>Anby</td><td>c0</td><td><a href="strips/Anby_c0__detail.png">detail</a></td><td>3987,397</td><td>1024</td><td>1246,124</td><td>320</td></tr>
+<tr><td>Anby</td><td>c0</td><td><a href="strips/Anby_c0__edge.png">edge</a></td><td>6163,2035</td><td>1024</td><td>1926,636</td><td>320</td></tr>
+<tr><td>Anby</td><td>c0</td><td><a href="strips/Anby_c0__glow.png">glow</a></td><td>7129,1677</td><td>1024</td><td>2228,524</td><td>320</td></tr>
+<tr><td>Anby</td><td>c0</td><td><a href="strips/Anby_c0__soft.png">soft</a></td><td>6675,1805</td><td>1024</td><td>2086,564</td><td>320</td></tr>
+<tr><td>Anby</td><td>c3</td><td><a href="strips/Anby_c3__detail.png">detail</a></td><td>3348,1037</td><td>1024</td><td>1046,324</td><td>320</td></tr>
+<tr><td>Anby</td><td>c3</td><td><a href="strips/Anby_c3__edge.png">edge</a></td><td>4116,397</td><td>1024</td><td>1286,124</td><td>320</td></tr>
+<tr><td>Anby</td><td>c3</td><td><a href="strips/Anby_c3__glow.png">glow</a></td><td>7129,1677</td><td>1024</td><td>2228,524</td><td>320</td></tr>
+<tr><td>Anby</td><td>c3</td><td><a href="strips/Anby_c3__soft.png">soft</a></td><td>5268,2035</td><td>1024</td><td>1646,636</td><td>320</td></tr>
+<tr><td>Anby</td><td>c6</td><td><a href="strips/Anby_c6__detail.png">detail</a></td><td>3347,1025</td><td>1024</td><td>1046,320</td><td>320</td></tr>
+<tr><td>Anby</td><td>c6</td><td><a href="strips/Anby_c6__edge.png">edge</a></td><td>4115,385</td><td>1024</td><td>1286,120</td><td>320</td></tr>
+<tr><td>Anby</td><td>c6</td><td><a href="strips/Anby_c6__glow.png">glow</a></td><td>2451,1537</td><td>1024</td><td>766,480</td><td>320</td></tr>
+<tr><td>Anby</td><td>c6</td><td><a href="strips/Anby_c6__soft.png">soft</a></td><td>6419,1921</td><td>1024</td><td>2006,600</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c0</td><td><a href="strips/Nicole_c0__detail.png">detail</a></td><td>3040,899</td><td>1024</td><td>950,281</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c0</td><td><a href="strips/Nicole_c0__edge.png">edge</a></td><td>4704,2038</td><td>1024</td><td>1470,637</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c0</td><td><a href="strips/Nicole_c0__glow.png">glow</a></td><td>1632,2038</td><td>1024</td><td>510,637</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c0</td><td><a href="strips/Nicole_c0__soft.png">soft</a></td><td>3680,2038</td><td>1024</td><td>1150,637</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c3</td><td><a href="strips/Nicole_c3__detail.png">detail</a></td><td>3040,896</td><td>1024</td><td>950,280</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c3</td><td><a href="strips/Nicole_c3__edge.png">edge</a></td><td>4704,2038</td><td>1024</td><td>1470,637</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c3</td><td><a href="strips/Nicole_c3__glow.png">glow</a></td><td>1632,2038</td><td>1024</td><td>510,637</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c3</td><td><a href="strips/Nicole_c3__soft.png">soft</a></td><td>4838,512</td><td>1024</td><td>1512,160</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c6</td><td><a href="strips/Nicole_c6__detail.png">detail</a></td><td>3041,890</td><td>1024</td><td>950,278</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c6</td><td><a href="strips/Nicole_c6__edge.png">edge</a></td><td>4705,2049</td><td>1024</td><td>1470,640</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c6</td><td><a href="strips/Nicole_c6__glow.png">glow</a></td><td>1761,1274</td><td>1024</td><td>550,398</td><td>320</td></tr>
+<tr><td>Nicole</td><td>c6</td><td><a href="strips/Nicole_c6__soft.png">soft</a></td><td>4845,634</td><td>1024</td><td>1514,198</td><td>320</td></tr>
+</tbody>
+</table>
+
+<h2>Strips</h2>
+<p>Order in every strip: <span class="v-smooth">source (native 1:1)</span> |
+<span class="v-smooth">smooth</span> | <span class="v-model">model (AAA)</span> |
+<span class="v-hybrid">hybrid</span>. Panels are pasted as pure slices and composited over the dark
+strip background (34,34,38); nothing is rescaled.</p>
+<figure><figcaption>Anby c0 &middot; detail &middot; out (3987,397) 1024px &middot; source native (1246,124) 320px</figcaption><a href="strips/Anby_c0__detail.png"><img src="strips/Anby_c0__detail.png" width="4120" height="1078" alt="Anby c0 detail"></a></figure><figure><figcaption>Anby c0 &middot; edge &middot; out (6163,2035) 1024px &middot; source native (1926,636) 320px</figcaption><a href="strips/Anby_c0__edge.png"><img src="strips/Anby_c0__edge.png" width="4120" height="1078" alt="Anby c0 edge"></a></figure><figure><figcaption>Anby c0 &middot; glow &middot; out (7129,1677) 1024px &middot; source native (2228,524) 320px</figcaption><a href="strips/Anby_c0__glow.png"><img src="strips/Anby_c0__glow.png" width="4120" height="1078" alt="Anby c0 glow"></a></figure><figure><figcaption>Anby c0 &middot; soft &middot; out (6675,1805) 1024px &middot; source native (2086,564) 320px</figcaption><a href="strips/Anby_c0__soft.png"><img src="strips/Anby_c0__soft.png" width="4120" height="1078" alt="Anby c0 soft"></a></figure><figure><figcaption>Anby c3 &middot; detail &middot; out (3348,1037) 1024px &middot; source native (1046,324) 320px</figcaption><a href="strips/Anby_c3__detail.png"><img src="strips/Anby_c3__detail.png" width="4120" height="1078" alt="Anby c3 detail"></a></figure><figure><figcaption>Anby c3 &middot; edge &middot; out (4116,397) 1024px &middot; source native (1286,124) 320px</figcaption><a href="strips/Anby_c3__edge.png"><img src="strips/Anby_c3__edge.png" width="4120" height="1078" alt="Anby c3 edge"></a></figure><figure><figcaption>Anby c3 &middot; glow &middot; out (7129,1677) 1024px &middot; source native (2228,524) 320px</figcaption><a href="strips/Anby_c3__glow.png"><img src="strips/Anby_c3__glow.png" width="4120" height="1078" alt="Anby c3 glow"></a></figure><figure><figcaption>Anby c3 &middot; soft &middot; out (5268,2035) 1024px &middot; source native (1646,636) 320px</figcaption><a href="strips/Anby_c3__soft.png"><img src="strips/Anby_c3__soft.png" width="4120" height="1078" alt="Anby c3 soft"></a></figure><figure><figcaption>Anby c6 &middot; detail &middot; out (3347,1025) 1024px &middot; source native (1046,320) 320px</figcaption><a href="strips/Anby_c6__detail.png"><img src="strips/Anby_c6__detail.png" width="4120" height="1078" alt="Anby c6 detail"></a></figure><figure><figcaption>Anby c6 &middot; edge &middot; out (4115,385) 1024px &middot; source native (1286,120) 320px</figcaption><a href="strips/Anby_c6__edge.png"><img src="strips/Anby_c6__edge.png" width="4120" height="1078" alt="Anby c6 edge"></a></figure><figure><figcaption>Anby c6 &middot; glow &middot; out (2451,1537) 1024px &middot; source native (766,480) 320px</figcaption><a href="strips/Anby_c6__glow.png"><img src="strips/Anby_c6__glow.png" width="4120" height="1078" alt="Anby c6 glow"></a></figure><figure><figcaption>Anby c6 &middot; soft &middot; out (6419,1921) 1024px &middot; source native (2006,600) 320px</figcaption><a href="strips/Anby_c6__soft.png"><img src="strips/Anby_c6__soft.png" width="4120" height="1078" alt="Anby c6 soft"></a></figure><figure><figcaption>Nicole c0 &middot; detail &middot; out (3040,899) 1024px &middot; source native (950,281) 320px</figcaption><a href="strips/Nicole_c0__detail.png"><img src="strips/Nicole_c0__detail.png" width="4120" height="1078" alt="Nicole c0 detail"></a></figure><figure><figcaption>Nicole c0 &middot; edge &middot; out (4704,2038) 1024px &middot; source native (1470,637) 320px</figcaption><a href="strips/Nicole_c0__edge.png"><img src="strips/Nicole_c0__edge.png" width="4120" height="1078" alt="Nicole c0 edge"></a></figure><figure><figcaption>Nicole c0 &middot; glow &middot; out (1632,2038) 1024px &middot; source native (510,637) 320px</figcaption><a href="strips/Nicole_c0__glow.png"><img src="strips/Nicole_c0__glow.png" width="4120" height="1078" alt="Nicole c0 glow"></a></figure><figure><figcaption>Nicole c0 &middot; soft &middot; out (3680,2038) 1024px &middot; source native (1150,637) 320px</figcaption><a href="strips/Nicole_c0__soft.png"><img src="strips/Nicole_c0__soft.png" width="4120" height="1078" alt="Nicole c0 soft"></a></figure><figure><figcaption>Nicole c3 &middot; detail &middot; out (3040,896) 1024px &middot; source native (950,280) 320px</figcaption><a href="strips/Nicole_c3__detail.png"><img src="strips/Nicole_c3__detail.png" width="4120" height="1078" alt="Nicole c3 detail"></a></figure><figure><figcaption>Nicole c3 &middot; edge &middot; out (4704,2038) 1024px &middot; source native (1470,637) 320px</figcaption><a href="strips/Nicole_c3__edge.png"><img src="strips/Nicole_c3__edge.png" width="4120" height="1078" alt="Nicole c3 edge"></a></figure><figure><figcaption>Nicole c3 &middot; glow &middot; out (1632,2038) 1024px &middot; source native (510,637) 320px</figcaption><a href="strips/Nicole_c3__glow.png"><img src="strips/Nicole_c3__glow.png" width="4120" height="1078" alt="Nicole c3 glow"></a></figure><figure><figcaption>Nicole c3 &middot; soft &middot; out (4838,512) 1024px &middot; source native (1512,160) 320px</figcaption><a href="strips/Nicole_c3__soft.png"><img src="strips/Nicole_c3__soft.png" width="4120" height="1078" alt="Nicole c3 soft"></a></figure><figure><figcaption>Nicole c6 &middot; detail &middot; out (3041,890) 1024px &middot; source native (950,278) 320px</figcaption><a href="strips/Nicole_c6__detail.png"><img src="strips/Nicole_c6__detail.png" width="4120" height="1078" alt="Nicole c6 detail"></a></figure><figure><figcaption>Nicole c6 &middot; edge &middot; out (4705,2049) 1024px &middot; source native (1470,640) 320px</figcaption><a href="strips/Nicole_c6__edge.png"><img src="strips/Nicole_c6__edge.png" width="4120" height="1078" alt="Nicole c6 edge"></a></figure><figure><figcaption>Nicole c6 &middot; glow &middot; out (1761,1274) 1024px &middot; source native (550,398) 320px</figcaption><a href="strips/Nicole_c6__glow.png"><img src="strips/Nicole_c6__glow.png" width="4120" height="1078" alt="Nicole c6 glow"></a></figure><figure><figcaption>Nicole c6 &middot; soft &middot; out (4845,634) 1024px &middot; source native (1514,198) 320px</figcaption><a href="strips/Nicole_c6__soft.png"><img src="strips/Nicole_c6__soft.png" width="4120" height="1078" alt="Nicole c6 soft"></a></figure>
+
+<h2>Full-size PNGs</h2>
+<h3>Anby c0</h3>
+<ul>
+<li><a href="../source/Anby/image-c0.png">Anby c0 - 1080p source (2552x1080)</a> <span class="note">(../source/Anby/image-c0.png)</span></li>
+<li><a href="../Anby/c0/smooth.png">Anby c0 - smooth (8166x3456)</a> <span class="note">(../Anby/c0/smooth.png)</span></li>
+<li><a href="../Anby/c0/model.png">Anby c0 - model (8166x3456)</a> <span class="note">(../Anby/c0/model.png)</span></li>
+<li><a href="../Anby/c0/hybrid.png">Anby c0 - hybrid (8166x3456)</a> <span class="note">(../Anby/c0/hybrid.png)</span></li>
+</ul><h3>Anby c3</h3>
+<ul>
+<li><a href="../source/Anby/image-c3.png">Anby c3 - 1080p source (2552x1080)</a> <span class="note">(../source/Anby/image-c3.png)</span></li>
+<li><a href="../Anby/c3/smooth.png">Anby c3 - smooth (8166x3456)</a> <span class="note">(../Anby/c3/smooth.png)</span></li>
+<li><a href="../Anby/c3/model.png">Anby c3 - model (8166x3456)</a> <span class="note">(../Anby/c3/model.png)</span></li>
+<li><a href="../Anby/c3/hybrid.png">Anby c3 - hybrid (8166x3456)</a> <span class="note">(../Anby/c3/hybrid.png)</span></li>
+</ul><h3>Anby c6</h3>
+<ul>
+<li><a href="../source/Anby/image-c6.png">Anby c6 - 1080p source (2552x1080)</a> <span class="note">(../source/Anby/image-c6.png)</span></li>
+<li><a href="../Anby/c6/smooth.png">Anby c6 - smooth (8166x3456)</a> <span class="note">(../Anby/c6/smooth.png)</span></li>
+<li><a href="../Anby/c6/model.png">Anby c6 - model (8166x3456)</a> <span class="note">(../Anby/c6/model.png)</span></li>
+<li><a href="../Anby/c6/hybrid.png">Anby c6 - hybrid (8166x3456)</a> <span class="note">(../Anby/c6/hybrid.png)</span></li>
+</ul><h3>Nicole c0</h3>
+<ul>
+<li><a href="../source/Nicole/image-c0.png">Nicole c0 - 1080p source (1920x1080)</a> <span class="note">(../source/Nicole/image-c0.png)</span></li>
+<li><a href="../Nicole/c0/smooth.png">Nicole c0 - smooth (6144x3456)</a> <span class="note">(../Nicole/c0/smooth.png)</span></li>
+<li><a href="../Nicole/c0/model.png">Nicole c0 - model (6144x3456)</a> <span class="note">(../Nicole/c0/model.png)</span></li>
+<li><a href="../Nicole/c0/hybrid.png">Nicole c0 - hybrid (6144x3456)</a> <span class="note">(../Nicole/c0/hybrid.png)</span></li>
+</ul><h3>Nicole c3</h3>
+<ul>
+<li><a href="../source/Nicole/image-c3.png">Nicole c3 - 1080p source (1920x1080)</a> <span class="note">(../source/Nicole/image-c3.png)</span></li>
+<li><a href="../Nicole/c3/smooth.png">Nicole c3 - smooth (6144x3456)</a> <span class="note">(../Nicole/c3/smooth.png)</span></li>
+<li><a href="../Nicole/c3/model.png">Nicole c3 - model (6144x3456)</a> <span class="note">(../Nicole/c3/model.png)</span></li>
+<li><a href="../Nicole/c3/hybrid.png">Nicole c3 - hybrid (6144x3456)</a> <span class="note">(../Nicole/c3/hybrid.png)</span></li>
+</ul><h3>Nicole c6</h3>
+<ul>
+<li><a href="../source/Nicole/image-c6.png">Nicole c6 - 1080p source (1920x1080)</a> <span class="note">(../source/Nicole/image-c6.png)</span></li>
+<li><a href="../Nicole/c6/smooth.png">Nicole c6 - smooth (6144x3456)</a> <span class="note">(../Nicole/c6/smooth.png)</span></li>
+<li><a href="../Nicole/c6/model.png">Nicole c6 - model (6144x3456)</a> <span class="note">(../Nicole/c6/model.png)</span></li>
+<li><a href="../Nicole/c6/hybrid.png">Nicole c6 - hybrid (6144x3456)</a> <span class="note">(../Nicole/c6/hybrid.png)</span></li>
+</ul>
+
+<h2>Contents</h2>
+<p>96 panels under <a href="panels/">panels/</a> (RGBA, 1024x1024, compress_level=1) and
+24 strips under <a href="strips/">strips/</a>. Raw numbers: <a href="metrics.json">metrics.json</a>.</p>
+</body>
+</html>

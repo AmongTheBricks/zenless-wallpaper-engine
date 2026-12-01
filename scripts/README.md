@@ -1,161 +1,122 @@
-# Wallpaper upscaler (`scripts/`)
+# Wallpaper upscaling (`scripts/`)
 
-Batch-upscale the library PNGs with Real-ESRGAN x4 and Lanczos-resize to an
-exact height (default 2160), preserving aspect, straight alpha and ICC.
-`upscale_wallpapers.py` is a thin shim; `zzz_upscale` is importable on its own.
+`upscale_wallpapers.py` is the single entry point (`python -m sr6k` is
+equivalent). It upscales the library PNGs to a target height (default 3456)
+while preserving aspect ratio, straight alpha and ICC.
 
-## Layout
+## Pipeline
 
-| File | Responsibility |
-|---|---|
-| `upscale_wallpapers.py` | CLI shim (`sys.path` + `main`) |
-| `zzz_upscale/config.py` | defaults, `Settings`, `UpscaleResult`, GPU parsing |
-| `zzz_upscale/paths.py` | deterministic PNG discovery, exact geometry |
-| `zzz_upscale/imaging.py` | normalisation, alpha, model passes, atomic output |
-| `zzz_upscale/blend.py` | blur mask and integer-exact soft/sharp blend |
-| `zzz_upscale/upscalers.py` | native, ncnn and fake upscalers, tile sizing |
-| `zzz_upscale/backends.py` | backend discovery and `check_env` |
-| `zzz_upscale/pipeline.py` | `process_image`, OOM retry, move/compare |
-| `zzz_upscale/workers.py` | spawn worker pool and serial fallback |
-| `zzz_upscale/reporting.py` | dry run, progress, summary |
-| `zzz_upscale/cli.py` | argument parser and `main` |
+1. **One generative x4 pass** per layer with Real-ESRGAN x4 (TTA optional:
+   8 forwards, else 1). A detail-protect blend pushes intentionally soft source
+   regions (depth of field, glow, flat shading) toward an interpolation fallback
+   so the GAN does not hallucinate grain; disable with `--detail-protect off`.
+2. **Linear-light exact-area resolve** from the native x4 grid to
+   `--target-height` (linearise -> area resample -> delinearise).
+3. **Guided alpha reconstruction**, always hybrid (see below).
+4. **Single final 8-bit quantisation + dither + atomic PNG write.** There is no
+   earlier 8-bit step anywhere in the pipeline.
+
+## Alpha is always hybrid
+
+There is no alpha-mode flag of any kind. Every job builds
+alpha from a smooth guided-filter base and overwrites only the hard silhouette
+band, which gets the dedicated alpha model forward:
+
+* smooth base — coarse resize + guided filter inside a dilated band around the
+  `0 < alpha < 1` ramp, using the resolved RGB luma as guide. Alpha is never
+  linearised and never enters the RGB pass.
+* hard edge — source alpha replicated to AAA, one x4 model forward, resolved
+  with the same exact-area resampler, blended in over a feathered mask.
+
+Measured on the six 6K renders in `model-testing-6k-test2` (10–90 % alpha rise):
+
+| region | interpolation only | model only | hybrid |
+|---|---|---|---|
+| hard silhouette | 7 px | 3 px | **3 px** |
+| soft ramp | 20 px | 4 px | **20 px** |
+| glow | 21 px | 5 px | **21 px** |
+
+So the hybrid keeps the model's crisp hard edges while preserving soft ramps
+and glows; the model alone collapses them to 4–5 px and turns a deliberate glow
+into a cutout.
 
 ## Install
 
-Python 3.10+ with Pillow and numpy: `python -m pip install -r scripts/requirements.txt`.
+```powershell
+python -m pip install -r scripts/requirements.txt
+```
 
-RTX 5080 (Blackwell, sm_120) needs the cu128 PyTorch wheel:
+`torch`, `realesrgan` and `basicsr` are required for the native (recommended)
+backend; install a CUDA build of torch for your card. Model weights are not
+downloaded automatically: put `RealESRGAN_x4plus.pth` in `scripts/models/`.
+If no torch stack is available, the `realesrgan-ncnn-vulkan` release binary can
+be used instead, placed on `PATH` or passed via `--ncnn-exe`.
+
+## Usage
 
 ```powershell
-python -m pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu128
-python -m pip install realesrgan basicsr
+# environment report (torch, CUDA, weights, ncnn); exit 3 if no backend
+python scripts/upscale_wallpapers.py --probe
+
+# plan only: no dirs, no lock, no model
+python scripts/upscale_wallpapers.py --dry-run --characters Anby,Nicole --layers c0,c3,c6
+
+# render
+python scripts/upscale_wallpapers.py --characters Anby,Nicole --layers c0,c3,c6 --target-height 3456
+
+# labelled run: the label becomes the output filename stem
+python scripts/upscale_wallpapers.py --characters Anby --layers c0 `
+    --models realesrgan-x4plus-anime --label anime
 ```
 
-Download `RealESRGAN_x4plus.pth` manually into `scripts/models/` (or pass
-`--weights-dir`).  RTX 3060 (Ampere, sm_86) uses the same cu128 wheel (or an
-existing cu121).  Check both cards with:
+Defaults: `--characters Anby,Nicole`, `--layers c0,c3,c6`,
+`--target-height 3456`, `--output model-testing-6k-test1`, `--source-root
+originalArt`, `--family "Cunning Hares"`, `--tile 512`, TTA on.
 
-```powershell
-python scripts/upscale_wallpapers.py --check-env
+## Output layout
+
+```
+<output>/
+  <Character>/<cX>/<label>.png     # label = --label, else the model name
+  _compare/<Char>_image-<cX>.png   # opt-in index sheet (--sheets)
+  _compare/crops/                  # 1:1 native-pixel crops (default on)
+  manifest.json
+  run.log
+  .sr6k.lock                       # removed on exit
 ```
 
-It prints torch/CUDA versions, devices, VRAM, compute capability and whether
-`sm_<cap>` is in the arch list; exits 2 when torch/CUDA is missing.
+`manifest.json` is rewritten atomically after every job and keys each entry on
+`(character, layer, label)` with size + SHA-256. A rerun skips entries whose
+file already matches, so an interrupted run resumes; `--force` re-renders.
 
-## Backends
+## Modes and evidence
 
-- `native` — PyTorch `realesrgan` + CUDA; needs torch, realesrgan, basicsr
-  and the weights file (best quality).
-- `ncnn` — `realesrgan-ncnn-vulkan.exe` on `PATH` or via `--realesrgan-exe`;
-  no Python ML stack.
-- `auto` (default) — native if available, else ncnn.
-- `--fake-upscaler` — deterministic bicubic x4, no torch (tests only).
+* `--verify-only` recomputes size and SHA-256 of every manifest entry and
+  reports mismatches; it never renders.
+* `--sheets-only` regenerates crops (and index sheets with `--sheets`) from
+  existing outputs.
+* 1:1 crops are written by default (`--no-crops` disables) to
+  `_compare/crops/`; they are pure array slices at native resolution and are the
+  evidence for judging detail.
+* `--sheets` is opt-in and produces a 480 px BOX-downscaled index sheet only;
+  never judge sharpness from it.
 
-`--tile 0` auto-sizes per device: ≤12 GiB → 512, ≤20 GiB → 640, else 768.
-Nothing is downloaded automatically.
-## Commands
+Exit codes: `0` success, `2` config/usage error, `3` no usable backend or
+weights, `1` job error.
 
-```powershell
-# one GPU, serial
-python scripts/upscale_wallpapers.py --gpu-id 0 --tile 0 --limit 5
+## Other tools in this folder
 
-# both GPUs, one spawn worker per device
-python scripts/upscale_wallpapers.py --gpus 0,1 --workers 2
-```
+| Path | Purpose |
+|---|---|
+| `parse_asset_dump.py`, `asset_parse/` | import and organise an asset dump |
+| `trim_transparent_rows.py` | trim fully transparent rows/regions |
+| `align_layers.py` | compute layer alignment data |
+| `models/` | local Real-ESRGAN weights (not committed) |
+| `asset_dump_mapping.toml` | asset-dump path/name mapping |
+| `layer_viewer.py` | interactive three-layer viewer, top-left aligned and downscaled to a common height; 1/2/3 toggle c0/c3/c6, left/right click steps through characters |
 
-`--gpus auto` uses every CUDA device for native and `[0]` for ncnn/fake;
-`--single-process` forces the serial loop.
+## Removed
 
-## Alpha upscaling
-
-`--alpha-upscale {smooth,model}` (default `smooth`) controls how the alpha band
-is enlarged:
-
-- `smooth` — the source alpha is resized directly to the target with Lanczos,
-  so wide soft halo/glow gradients survive instead of being sharpened.
-- `model` — legacy behaviour: the alpha band runs through Real-ESRGAN (three
-  replicated gray channels) like the RGB passes.
-
-Alpha stays straight (never premultiplied) in both modes.
-
-`--halo-protect {on,off}` (default `on`) keeps Real-ESRGAN RGB for opaque
-content and, inside semi-transparent halos (feathered at the opaque boundary),
-transfers the guided model's luminance detail onto the source halo RGB via a
-clamped luminance ratio.  This preserves the source hue/saturation while
-removing flat-area grain and source-upscale staircasing.  It is independent of
-`--alpha-upscale` (mainly useful with `smooth`); `off` restores the previous
-behaviour.
-
-`--halo-dither {on,off}` (default `on`) adds a deterministic ±1 LSB triangular
-dither inside semi-transparent halos (alpha 8..247), breaking 8-bit contour
-banding on large diffuse glows; set `off` for bit-identical pre-dither alpha.
-
-`--halo-blur SIGMA` (default `1.2`, `0` disables) applies a masked Gaussian blur
-only inside the semi-transparent halo, after the guided halo pass and before
-dithering. It smooths residual alpha/RGB blocking while keeping opaque
-(alpha 255) and fully transparent (alpha 0) pixels unchanged.
-
-## Blur A/B comparison
-
-```powershell
-python scripts/upscale_wallpapers.py --blur-protect on --compare-dir .ab
-```
-
-In-place gets the selected mode; `.ab/<Faction>/<Character>/image-cN.png` gets
-the opposite one, from the same model pass.  `--blur-debug DIR` dumps the mask;
-a dry run reports alternates without writing.  Originals move to
-`originalArt/<Faction>/<Character>/<file>` (override with `--originals-root`,
-or keep them with `--no-move-originals`).
-
-## Model A/B and denoise pre-pass
-
-`model_ab_test.py` upscales the RGB of the six 1080p Cunning Hares sources with
-the four 4x models in `MODEL_ORDER` (`realesrgan-x4plus`,
-`realesrgan-x4plus-anime`, `4x-AnimeSharp`, `4x-UltraSharp`; SeedVR2 is listed
-but skipped), Lanczos-resizes to `--target-height` and re-attaches the
-Lanczos-resized source alpha. Contact sheets get one row per model plus a
-`source` row:
-
-```powershell
-python scripts/model_ab_test.py --target-height 3456 --output model-testing-6k
-```
-
-`--source-root` (default `originalArt`) selects the input tree; it may be the
-directory holding `<Character>/image-cN.png` or one nesting it under
-`Cunning Hares`.  The same tree is copied to `<output>/source/`.
-
-`denoise_sources.py` runs a `spandrel` 1x denoiser over the RGB channels only
-(alpha copied bit-identically) and writes RGBA PNGs plus a `_denoise.json`
-report with the weight hash, per-image seconds and mean absolute RGB change:
-
-```powershell
-python scripts/denoise_sources.py --strength 1.0
-python scripts/model_ab_test.py --source-root model-testing-6k-denoised/source `
-    --target-height 3456 --output model-testing-6k-denoised
-```
-
-`denoise_final_pass.py --tree <tree>` is the second, final denoiser pass. It
-loads that tree's model from `model-testing-6k-denoised/_models`, runs a
-`[RGB, AAA]` batch through it (alpha replicated to three channels, tiled
-inference, fp16 on `cuda:0`) and writes RGBA to `<tree>/_denoise-final/` plus
-32 px checkerboard previews to `<tree>/_denoise-final/_preview/`. The alpha is
-the mean of the three denoised alpha channels; there is no feather or blur.
-
-```powershell
-python scripts/denoise_final_pass.py --tree model-testing-6k-denoised/Archiver-Soft
-```
-
-The older `model_testing_alpha_pass.py --root <tree>` blurs, clamps and feathers
-the alpha into `<tree>/_alpha-pass/`; `_denoise-final/` supersedes that
-feather+blur path.
-
-## Library use
-
-```python
-from argparse import Namespace
-from pathlib import Path
-from zzz_upscale import Settings, resolve_backend, process_image
-settings = Settings(root=Path("art"), originals_root=Path("orig"), target_height=2160)
-backend = resolve_backend(Namespace(backend="auto", fake_upscaler=False, model="realesrgan-x4plus", tile=0, gpu_id=0, weights_dir=Path("scripts/models"), realesrgan_exe="realesrgan-ncnn-vulkan"))
-print(process_image(Path("art/Faction/Character/image-c1.png"), backend, settings).status)
-```
+The old legacy upscale package, the alpha feather/blur/edge-clean scripts, the
+denoise scripts, the model A/B harness and the upscale-preview tools were
+deleted once this hybrid pipeline replaced them.

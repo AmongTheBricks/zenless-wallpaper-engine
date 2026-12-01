@@ -117,16 +117,46 @@ def existing_output_valid(
         return False
 
 
+def layer_key(entry: dict) -> tuple[Any, Any, Any]:
+    """Upsert/lookup key: ``(character, layer, label)``.
+
+    ``--tree`` entries carry ``rel_path``; it is the shard/merge identity and
+    keeps same-named characters in different folders apart.  Older manifests
+    have no ``label``; fall back to ``model`` so existing
+    ``model-testing-6k-test1`` manifests keep working unchanged.
+    """
+    rel_path = entry.get("rel_path")
+    if rel_path:
+        return ("rel_path", str(rel_path))
+    label = entry.get("label")
+    if not label:
+        label = entry.get("model")
+    return (entry.get("character"), entry.get("layer"), label)
+
+
+def entry_output_rel(entry: dict) -> str | None:
+    """Relative output path of a layer entry (``<character>/<layer>/<stem>``).
+
+    Uses ``path`` when present (both schemas record it) and otherwise derives
+    it from ``character``/``layer``/``label`` (falling back to ``model``).
+    """
+    path = entry.get("path")
+    if path:
+        return str(path)
+    character = entry.get("character")
+    layer = entry.get("layer")
+    _, _, label = layer_key(entry)
+    if character and layer and label:
+        return f"{character}/{layer}/{label}.png"
+    return None
+
+
 def merge_layer_result(manifest: dict, entry: dict) -> dict:
-    """Upsert a layer entry keyed on ``(character, layer, model)``."""
+    """Upsert a layer entry keyed on ``(character, layer, label)``."""
     layers = manifest.setdefault("layers", [])
-    key = (entry.get("character"), entry.get("layer"), entry.get("model"))
+    key = layer_key(entry)
     for index, existing in enumerate(layers):
-        if (
-            existing.get("character"),
-            existing.get("layer"),
-            existing.get("model"),
-        ) == key:
+        if layer_key(existing) == key:
             layers[index] = entry
             return manifest
     layers.append(entry)

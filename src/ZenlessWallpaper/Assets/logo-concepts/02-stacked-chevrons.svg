@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Zenless Wallpapers ZW monogram">
+  <title>02 Stacked Chevrons — split W slabs</title>
+  <rect width="512" height="512" rx="112" fill="#0A0A0C"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="butt" stroke-linejoin="bevel">
+    <polyline points="150,72 370,72 126,206 346,206" stroke-width="54"/>
+    <polyline points="96,272 180,432 264,322" stroke-width="60"/>
+    <polyline points="288,322 372,432 432,272" stroke-width="60"/>
+  </g>
+</svg>

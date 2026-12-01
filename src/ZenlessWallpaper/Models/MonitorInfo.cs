@@ -29,6 +29,18 @@ public sealed class MonitorInfo
     public required bool IsPrimary { get; init; }
 
     /// <summary>
+    /// Win32 monitor handle from <c>EnumDisplayMonitors</c>. Zero when the
+    /// monitor was not created by that enumeration.
+    /// </summary>
+    public nint HMonitor { get; init; }
+
+    /// <summary>
+    /// DXGI adapter LUID (as a 64-bit value) that drives this monitor. Zero
+    /// when display config did not report an adapter.
+    /// </summary>
+    public long AdapterLuid { get; init; }
+
+    /// <summary>
     /// Current mode refresh rate in Hz. Falls back to 60 when the query fails.
     /// </summary>
     public uint RefreshHz { get; init; } = 60;
@@ -48,7 +60,7 @@ public sealed class MonitorInfo
 
     public string ScaleLabel => $"{Math.Round(ScaleX * 100.0)}%";
 
-    public string ResolutionLabel => $"{Bounds.Width} x {Bounds.Height}";
+    public string ResolutionLabel => $"{Bounds.Width} \u00D7 {Bounds.Height}";
 
     public override string ToString() =>
         $"{DisplayName} {(IsPrimary ? "(primary) " : string.Empty)}{Bounds} dpi={DpiX}x{DpiY} " +

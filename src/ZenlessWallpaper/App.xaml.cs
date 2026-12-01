@@ -28,9 +28,12 @@ public partial class App : Application
     private LibraryService? _libraryService;
     private MonitorService? _monitorService;
     private RevealManager? _revealManager;
+    private readonly OverlaySharedTomlService _sharedOverlayService = new();
     private WatchdogService? _watchdog;
     private TrayIcon? _trayIcon;
     private SettingsWindow? _settingsWindow;
+    private CancellationTokenSource? _startupApplyCts;
+    private readonly CancellationTokenSource _shutdownCts = new();
 
     private AppConfig _config = new();
     private IReadOnlyList<CharacterEntry> _characters = Array.Empty<CharacterEntry>();
@@ -170,9 +173,13 @@ public partial class App : Application
         LogStartupSummary();
 
         StartupService.Reconcile(_config.StartWithWindows);
-        ApplyWallpaperAndReveal();
 
-        _watchdog = new WatchdogService(OnWatchdogTick);
+        // Start the first reveal apply behind the settings window instead of
+        // blocking startup on decoding/building overlays.
+        _startupApplyCts = new CancellationTokenSource();
+        _ = InitializeApplyAsync(_startupApplyCts);
+
+        _watchdog = new WatchdogService(OnWatchdogTickAsync);
         _watchdog.Start();
 
         _trayIcon = new TrayIcon(OpenSettings, Reload, FixNvidiaOverlay, ExitApplication);
@@ -190,26 +197,75 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Runs the first reveal apply asynchronously behind the apply gate so the
+    /// settings window can open immediately.
+    /// </summary>
+    private async Task InitializeApplyAsync(CancellationTokenSource startupCts)
+    {
+        try
+        {
+            await _applyGate.WaitAsync(startupCts.Token);
+            try
+            {
+                if (_isExiting || startupCts.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                var result = await ApplyWallpaperAndRevealAsync(
+                    _config.Clone(),
+                    generation: 0,
+                    startupCts.Token);
+
+                if (!result.Cancelled && !result.Success)
+                {
+                    LogService.Warn("Reveal overlays absent after the initial apply.");
+                }
+            }
+            finally
+            {
+                _applyGate.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            LogService.Info("Initial reveal apply was superseded.");
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Initial reveal apply failed", exception);
+        }
+    }
+
     private IReadOnlyList<CharacterEntry> ResolveCharacters(string? libraryArgument, bool persist)
+    {
+        return ResolveCharacters(_config, libraryArgument, persist);
+    }
+
+    private IReadOnlyList<CharacterEntry> ResolveCharacters(
+        AppConfig config,
+        string? libraryArgument,
+        bool persist)
     {
         if (_libraryService is null)
         {
             return Array.Empty<CharacterEntry>();
         }
 
-        var resolution = _libraryService.Resolve(libraryArgument, _config.LibraryFolder);
+        var resolution = _libraryService.Resolve(libraryArgument, config.LibraryFolder);
         LogService.Info(
             $"Library resolution: source={resolution.Source}, path={resolution.Path ?? "(none)"}, persist={resolution.ShouldPersist}.");
 
         if (persist
             && resolution.ShouldPersist
             && resolution.Path is not null
-            && !string.Equals(_config.LibraryFolder, resolution.Path, StringComparison.OrdinalIgnoreCase))
+            && !string.Equals(config.LibraryFolder, resolution.Path, StringComparison.OrdinalIgnoreCase))
         {
-            _config.LibraryFolder = resolution.Path;
+            config.LibraryFolder = resolution.Path;
             try
             {
-                _configService?.Save(_config);
+                _configService?.Save(config);
             }
             catch (Exception exception)
             {
@@ -222,31 +278,7 @@ public partial class App : Application
             : _libraryService.Scan(resolution.Path);
     }
 
-    /// <summary>
-    /// Applies the DirectComposition overlay for the current characters and
-    /// monitors. The Windows wallpaper is never modified by this app, so the
-    /// user's image, position and background color stay exactly as set.
-    /// </summary>
-    private bool ApplyWallpaperAndReveal()
-    {
-        _lastApplyUtc = DateTime.UtcNow;
-
-        var revealed = _revealManager?.Apply(_config, _characters, _monitors) ?? false;
-        if (!revealed
-            && HasAssignedCharacter(_config)
-            && _characters.Count > 0)
-        {
-            LogService.Warn("Reveal overlays absent after apply.");
-        }
-
-        LogService.Info(
-            $"Reveal apply result: revealed={revealed}, " +
-            $"characters={_characters.Count}, monitors={_monitors.Count}.");
-
-        return revealed;
-    }
-
-    private bool OnWatchdogTick()
+    private async Task<bool> OnWatchdogTickAsync()
     {
         if (_isExiting
             || _monitorService is null
@@ -255,74 +287,102 @@ public partial class App : Application
             return false;
         }
 
-        var monitors = _monitorService.GetMonitors();
-        if (monitors.Count == 0 && _monitors.Count > 0)
+        try
         {
-            // A transient empty enumeration (for example during a desktop
-            // switch) must not disturb the current overlays.
-            return false;
-        }
-
-        var signature = MonitorService.Signature(monitors);
-        var monitorChanged = !string.Equals(signature, _monitorSignature, StringComparison.Ordinal);
-        var now = DateTime.UtcNow;
-        var rebuilt = false;
-
-        if (monitorChanged
-            && now - _lastWatchdogRebuildUtc >= WatchdogDebounce
-            && now - _lastApplyUtc >= WatchdogDebounce)
-        {
-            _lastWatchdogRebuildUtc = now;
-            _monitors = monitors;
-            _monitorSignature = signature;
-
-            LogService.Info(
-                $"Watchdog reapply: monitorChanged={monitorChanged}, " +
-                $"monitors={monitors.Count}.");
-
-            ApplyWallpaperAndReveal();
-            rebuilt = true;
-        }
-
-        if (_revealManager.EnsureDesktopZOrder())
-        {
-            LogService.Warn("Desktop z-order repaired (DefView above / WorkerW bottom re-asserted).");
-        }
-
-        if (!_revealManager.IsVisible
-            && HasAssignedCharacter(_config)
-            && _characters.Count > 0
-            && (now - _lastRevealRetry) >= TimeSpan.FromSeconds(15))
-        {
-            LogService.Warn("No reveal overlays; retrying Apply.");
-            _lastRevealRetry = now;
-            if (_revealManager.Apply(_config, _characters, _monitors))
+            var monitorService = _monitorService;
+            var monitorSnapshot = _monitors;
+            var monitors = await Task.Run(() => monitorService.GetMonitors());
+            if (monitors.Count == 0 && monitorSnapshot.Count > 0)
             {
-                LogService.Info("Reveal overlays recovered.");
+                // A transient empty enumeration (for example during a desktop
+                // switch) must not disturb the current overlays.
+                return false;
             }
 
-            rebuilt = true;
+            var signature = MonitorService.Signature(monitors);
+            var monitorChanged = !string.Equals(signature, _monitorSignature, StringComparison.Ordinal);
+            var now = DateTime.UtcNow;
+            var rebuilt = false;
+
+            if (monitorChanged
+                && !_revealManager.IsApplyInFlight
+                && now - _lastWatchdogRebuildUtc >= WatchdogDebounce
+                && now - _lastApplyUtc >= WatchdogDebounce)
+            {
+                _lastWatchdogRebuildUtc = now;
+                _monitors = monitors;
+                _monitorSignature = signature;
+
+                LogService.Info(
+                    $"Watchdog reapply: monitorChanged={monitorChanged}, " +
+                    $"monitors={monitors.Count}.");
+
+                await _applyGate.WaitAsync();
+                try
+                {
+                    if (!_isExiting)
+                    {
+                        await ApplyWallpaperAndRevealAsync(
+                            _config.Clone(),
+                            generation: 0,
+                            _shutdownCts.Token);
+                    }
+                }
+                finally
+                {
+                    _applyGate.Release();
+                }
+
+                rebuilt = true;
+            }
+
+            if (await _revealManager.EnsureDesktopZOrderAsync())
+            {
+                LogService.Warn("Desktop z-order repaired (DefView above / WorkerW bottom re-asserted).");
+            }
+
+            if (!_revealManager.IsApplyInFlight
+                && await _revealManager.NeedsRecoveryAsync(
+                    _config,
+                    _characters,
+                    _monitors,
+                    CancellationToken.None)
+                && (now - _lastRevealRetry) >= TimeSpan.FromSeconds(15))
+            {
+                LogService.Warn("Reveal overlays missing or faulted; retrying Apply.");
+                _lastRevealRetry = now;
+
+                await _applyGate.WaitAsync();
+                try
+                {
+                    if (!_isExiting)
+                    {
+                        var recovery = await ApplyWallpaperAndRevealAsync(
+                            _config.Clone(),
+                            generation: 0,
+                            _shutdownCts.Token);
+                        if (recovery.Success)
+                        {
+                            LogService.Info(
+                                $"Reveal overlays recovered (built {recovery.BuiltCount}/{recovery.ExpectedCount}).");
+                        }
+                    }
+                }
+                finally
+                {
+                    _applyGate.Release();
+                }
+
+                rebuilt = true;
+            }
+
+            return rebuilt;
         }
-
-        return rebuilt;
-    }
-
-    private static bool HasAssignedCharacter(AppConfig config)
-    {
-        if (config.Assignments is null)
+        catch (Exception exception)
         {
+            LogService.Exception("Watchdog check failed", exception);
             return false;
         }
-
-        foreach (var pair in config.Assignments)
-        {
-            if (!string.IsNullOrWhiteSpace(pair.Value))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void OpenSettings()
@@ -350,7 +410,8 @@ public partial class App : Application
                     GetMonitors,
                     ApplySettingsAsync,
                     GetEffectiveConfigSnapshot,
-                    PersistConfigSnapshot);
+                    PersistConfigSnapshot,
+                    CreateSharedOverlayStoreCallbacks());
                 _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             }
             else
@@ -402,8 +463,41 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Read/persist/apply surface for the shared "Background letters" sidecar.
+    /// The settings window consumes this in the Stage 2 UI wiring.
+    /// </summary>
+    internal SharedOverlayStoreCallbacks CreateSharedOverlayStoreCallbacks()
+    {
+        return new SharedOverlayStoreCallbacks(
+            Load: libraryFolder => _sharedOverlayService.Load(libraryFolder),
+            Persist: (libraryFolder, settings) =>
+                _sharedOverlayService.Save(libraryFolder, settings),
+            Apply: ApplySettingsWithSharedAsync);
+    }
+
     private async Task<ApplyOutcome> ApplySettingsAsync(
         AppConfig updated,
+        ApplyScope scope,
+        long generation,
+        CancellationToken cancellationToken)
+    {
+        return await ApplySettingsWithSharedAsync(
+            updated,
+            sharedWrite: null,
+            scope,
+            generation,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Applies a settings change and, when present, persists the pending
+    /// "Background letters" TOML before the overlays are rebuilt. Exposed to
+    /// the settings window through <see cref="SharedOverlayStoreCallbacks"/>.
+    /// </summary>
+    internal async Task<ApplyOutcome> ApplySettingsWithSharedAsync(
+        AppConfig updated,
+        SharedOverlayWriteRequest? sharedWrite,
         ApplyScope scope,
         long generation,
         CancellationToken cancellationToken)
@@ -412,6 +506,9 @@ public partial class App : Application
         {
             return new ApplyOutcome(false, "cancelled");
         }
+
+        // A user save supersedes any still-running startup apply.
+        _startupApplyCts?.Cancel();
 
         try
         {
@@ -435,42 +532,81 @@ public partial class App : Application
                 return new ApplyOutcome(false, "cancelled");
             }
 
-            _configService?.Save(candidate);
+            // Disk I/O must never block the UI thread that drives the settings
+            // window and the overlay host.
+            await Task.Run(() => _configService?.Save(candidate), cancellationToken);
+
+            if (sharedWrite is not null)
+            {
+                var write = sharedWrite;
+                var saveResult = await Task.Run(
+                    () => _sharedOverlayService.Save(write.LibraryFolder, write.Settings),
+                    cancellationToken);
+
+                if (!saveResult.Success)
+                {
+                    return new ApplyOutcome(
+                        false,
+                        saveResult.ErrorMessage
+                        ?? "The shared overlay settings could not be saved.");
+                }
+            }
 
             // _config is intentionally not assigned yet: the async reveal apply
             // may be superseded, and a stale apply must not become the live
             // config. It is committed only after the apply succeeds.
             if (scope == ApplyScope.Full)
             {
-                StartupService.Reconcile(candidate.StartWithWindows);
-
                 var libraryFolder = candidate.LibraryFolder;
-                _characters = libraryFolder is null
-                    ? Array.Empty<CharacterEntry>()
-                    : await Task.Run(() => ScanLibrary(libraryFolder, CancellationToken.None));
+                var startWithWindows = candidate.StartWithWindows;
+                var monitorService = _monitorService;
 
-                if (_monitorService is not null)
+                var fullScope = await Task.Run(
+                    () =>
+                    {
+                        StartupService.Reconcile(startWithWindows);
+
+                        IReadOnlyList<CharacterEntry> characters = libraryFolder is null
+                            ? Array.Empty<CharacterEntry>()
+                            : ScanLibrary(libraryFolder, CancellationToken.None);
+                        IReadOnlyList<MonitorInfo>? enumerated = monitorService?.GetMonitors();
+                        return (Characters: characters, Monitors: enumerated);
+                    },
+                    cancellationToken);
+
+                _characters = fullScope.Characters;
+                if (fullScope.Monitors is not null)
                 {
-                    _monitors = _monitorService.GetMonitors();
+                    _monitors = fullScope.Monitors;
                     _monitorSignature = MonitorService.Signature(_monitors);
                 }
             }
 
-            var applied = await ApplyWallpaperAndRevealAsync(
+            var applyResult = await ApplyWallpaperAndRevealAsync(
                 candidate,
                 generation,
                 cancellationToken);
 
-            if (applied)
+            if (applyResult.Cancelled)
             {
-                _config = candidate.Clone();
-                _config.Normalize();
-                LogStartupSummary();
-                return new ApplyOutcome(true, null);
+                // Superseded, cancelled or disposed: leave _config untouched.
+                return new ApplyOutcome(false, "cancelled");
             }
 
-            // Superseded, cancelled or disposed: leave _config untouched.
-            return new ApplyOutcome(false, "cancelled");
+            if (!applyResult.Success)
+            {
+                return new ApplyOutcome(
+                    false,
+                    applyResult.ErrorMessage ?? "Reveal overlays could not be applied.");
+            }
+
+            _config = candidate.Clone();
+            _config.Normalize();
+            LogStartupSummary();
+
+            // Success also carries a partial-coverage warning when only some
+            // assigned monitors could be hosted; the settings status shows it.
+            return new ApplyOutcome(true, applyResult.ErrorMessage);
         }
         catch (OperationCanceledException)
         {
@@ -487,18 +623,26 @@ public partial class App : Application
         }
     }
 
-    private async Task<bool> ApplyWallpaperAndRevealAsync(
+    private async Task<RevealApplyResult> ApplyWallpaperAndRevealAsync(
         AppConfig config,
         long generation,
         CancellationToken ct)
     {
-        var applied = _revealManager is not null
-            && await _revealManager.ApplyAsync(config, _characters, _monitors, generation, ct);
+        var result = _revealManager is null
+            ? new RevealApplyResult(
+                Cancelled: false,
+                Success: false,
+                BuiltCount: 0,
+                ExpectedCount: 0,
+                ErrorMessage: "The reveal manager is unavailable.")
+            : await _revealManager.ApplyAsync(config, _characters, _monitors, generation, ct);
+
         _lastApplyUtc = DateTime.UtcNow;
         LogService.Info(
-            $"Reveal async apply result: applied={applied}, " +
+            $"Reveal async apply result: success={result.Success}, " +
+            $"cancelled={result.Cancelled}, built={result.BuiltCount}/{result.ExpectedCount}, " +
             $"characters={_characters.Count}, monitors={_monitors.Count}.");
-        return applied;
+        return result;
     }
 
     private void FixNvidiaOverlay()
@@ -543,25 +687,71 @@ public partial class App : Application
             return;
         }
 
+        _ = ReloadAsync();
+    }
+
+    /// <summary>
+    /// Loads the config, rescans the library, re-enumerates monitors and
+    /// reconciles startup state off the UI thread, then applies behind the same
+    /// gate as Save &amp; Apply so the two cannot cancel each other.
+    /// </summary>
+    private async Task ReloadAsync()
+    {
+        if (_isExiting)
+        {
+            return;
+        }
+
         try
         {
+            // A tray reload supersedes any still-running startup apply.
+            _startupApplyCts?.Cancel();
             LogService.Info("Reload requested from tray.");
-            _config = _configService?.Load() ?? new AppConfig();
-            _characters = ResolveCharacters(libraryArgument: null, persist: true);
 
-            if (_monitorService is not null)
+            await _applyGate.WaitAsync();
+            try
             {
-                _monitors = _monitorService.GetMonitors();
+                if (_isExiting)
+                {
+                    return;
+                }
+
+                var configService = _configService;
+                var monitorService = _monitorService;
+
+                var reloaded = await Task.Run(
+                    () =>
+                    {
+                        var config = configService?.Load() ?? new AppConfig();
+                        var characters = ResolveCharacters(
+                            config,
+                            libraryArgument: null,
+                            persist: true);
+                        IReadOnlyList<MonitorInfo> monitors = monitorService?.GetMonitors()
+                            ?? Array.Empty<MonitorInfo>();
+                        StartupService.Reconcile(config.StartWithWindows);
+                        return (Config: config, Characters: characters, Monitors: monitors);
+                    });
+
+                _config = reloaded.Config;
+                _characters = reloaded.Characters;
+                _monitors = reloaded.Monitors;
                 _monitorSignature = MonitorService.Signature(_monitors);
+                LogStartupSummary();
+
+                await ApplyWallpaperAndRevealAsync(
+                    _config.Clone(),
+                    generation: 0,
+                    _shutdownCts.Token);
+
+                if (_settingsWindow is { IsVisible: true })
+                {
+                    _settingsWindow.UpdateData(_config, _characters, _monitors);
+                }
             }
-
-            StartupService.Reconcile(_config.StartWithWindows);
-            LogStartupSummary();
-            ApplyWallpaperAndReveal();
-
-            if (_settingsWindow is { IsVisible: true })
+            finally
             {
-                _settingsWindow.UpdateData(_config, _characters, _monitors);
+                _applyGate.Release();
             }
         }
         catch (Exception exception)
@@ -594,6 +784,27 @@ public partial class App : Application
 
         _isExiting = true;
         LogService.Info("Exit requested.");
+
+        try
+        {
+            _startupApplyCts?.Cancel();
+            _startupApplyCts?.Dispose();
+            _startupApplyCts = null;
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Cancelling the startup apply failed", exception);
+        }
+
+        try
+        {
+            _shutdownCts.Cancel();
+            _shutdownCts.Dispose();
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Cancelling the shutdown token failed", exception);
+        }
 
         try
         {
@@ -699,12 +910,18 @@ public partial class App : Application
         LogService.Info(
             $"Startup summary: config={_configService?.ConfigPath ?? "(none)"}, " +
             $"library={_config.LibraryFolder ?? "(none)"}, characters={_characters.Count}, " +
-            $"monitors={_monitors.Count}, radius={_config.RadiusDips:0.#}, " +
+            $"monitors={_monitors.Count}, radius={_config.RadiusUnits:0.#}u, " +
+            $"edgeBlur={_config.EdgeBlurUnits:0.##}u, " +
+            $"monitorSizes={_config.MonitorDiagonalInches.Count}, " +
             $"startWithWindows={_config.StartWithWindows}, assignments={_config.Assignments.Count}.");
 
         foreach (var monitor in _monitors)
         {
-            LogService.Info($"Monitor: {monitor}");
+            var diagonalInches = _config.GetMonitorDiagonalInches(monitor.DeviceName);
+            var pxPerUnit = RevealManager.ResolvePixelsPerUnit(monitor, diagonalInches);
+            LogService.Info(
+                $"Monitor: {monitor} | diag={diagonalInches:0.##}in | " +
+                $"pxPerUnit={pxPerUnit:0.###}");
         }
     }
 

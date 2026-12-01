@@ -9,7 +9,8 @@ namespace ZenlessWallpaper.Reveal;
 internal readonly record struct MonitorChangePlan(
     MonitorInfo Monitor,
     CharacterEntry Character,
-    bool C6Enabled,
+    LayerVariant FrontLayer,
+    LayerVariant BackLayer,
     IReadOnlyList<string> ImagePaths,
     string TextKey,
     double TextScale);

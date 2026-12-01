@@ -42,6 +42,96 @@ _TTA_MIN_TILE = 64
 _MIN_TILE_PAD = 32
 
 
+def is_explicit_device(value: str) -> bool:
+    """``True`` for ``cpu`` or ``cuda`` / ``cuda:N`` (indexed syntax)."""
+    text = str(value).strip().lower()
+    if text == "cpu" or text == "cuda":
+        return True
+    if text.startswith("cuda:"):
+        return text[5:].isdigit()
+    return False
+
+
+def resolve_device_name(names: list[str], query: str) -> int:
+    """Resolve a device-name substring to its torch CUDA index.
+
+    Matching is case-insensitive and substring based.  Zero or multiple matches
+    raise :class:`Sr6kConfigError` listing the available device names.  This is
+    a pure function so it can be tested without a GPU or a torch import.
+
+    Note that torch and ``nvidia-smi`` index GPUs differently: torch orders by
+    CUDA enumeration (0 = RTX 5080, 1 = RTX 3060 on the reference machine)
+    while ``nvidia-smi`` reports PCI order (0 = RTX 3060).  Prefer
+    ``--device 5080`` over a numeric index when the order is unclear.
+    """
+    text = str(query).strip().lower()
+    available = (
+        "; ".join(f"{index}={name}" for index, name in enumerate(names))
+        or "(no CUDA devices)"
+    )
+    if not text:
+        raise Sr6kConfigError(
+            "--device requires a name, 'cuda' or 'cuda:N'",
+            hints=[f"available CUDA device names: {available}"],
+        )
+    matches = [
+        index
+        for index, name in enumerate(names)
+        if text in str(name).strip().lower()
+    ]
+    if not matches:
+        raise Sr6kConfigError(
+            f"no CUDA device name matches {query!r}",
+            hints=[
+                f"available CUDA device names: {available}",
+                "names come from torch.cuda.get_device_name(i)",
+            ],
+        )
+    if len(matches) > 1:
+        raise Sr6kConfigError(
+            f"device name {query!r} is ambiguous: "
+            + ", ".join(f"cuda:{index} ({names[index]})" for index in matches),
+            hints=[
+                f"available CUDA device names: {available}",
+                "pass a longer, unique substring or an explicit cuda:N",
+            ],
+        )
+    return int(matches[0])
+
+
+def resolve_device(
+    device: str | None, names: list[str] | None = None
+) -> str | None:
+    """Normalise ``--device``; unknown values resolve by CUDA device name.
+
+    ``None``/``cpu``/``cuda``/``cuda:N`` pass through unchanged.  Any other
+    value is matched against the supplied device names, or (lazily) against
+    ``torch.cuda.get_device_name(i)``.
+    """
+    if device is None:
+        return None
+    text = str(device).strip()
+    if not text:
+        return None
+    if is_explicit_device(text):
+        return text
+    if names is None:
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                names = [
+                    str(torch.cuda.get_device_name(index))
+                    for index in range(int(torch.cuda.device_count()))
+                ]
+            else:
+                names = []
+        except Exception:  # pragma: no cover - torch missing/broken
+            names = []
+    index = resolve_device_name(list(names), text)
+    return f"cuda:{index}"
+
+
 def _scale_for(name: str) -> int:
     return int(KNOWN_SCALES.get(name, 4))
 
@@ -326,7 +416,8 @@ class TorchRealesrganBackend:
         if device is None:
             device_obj = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         else:
-            device_obj = torch.device(device)
+            device = resolve_device(str(device))
+            device_obj = torch.device(str(device))
         self.device = str(device_obj)
         self._torch = torch
         self.scale = 4

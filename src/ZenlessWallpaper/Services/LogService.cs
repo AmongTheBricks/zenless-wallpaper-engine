@@ -122,6 +122,12 @@ internal static class LogService
         };
     }
 
+    /// <summary>
+    /// True when the exception (or any inner exception) is a runtime failure
+    /// that must not be swallowed by a dispatcher exception handler.
+    /// </summary>
+    internal static bool IsFatal(Exception exception) => ContainsFatal(exception);
+
     private static bool ContainsFatal(Exception exception)
     {
         try

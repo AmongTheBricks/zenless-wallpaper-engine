@@ -1,0 +1,225 @@
+{
+  "generated_at": "2026-11-13T00:01:51+00:00",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "pipeline": {
+    "id": "sr6k-test1",
+    "target_height": "auto",
+    "width_rule": "src_w * model_native_scale (auto)",
+    "rgb_upscale": "one generative x4 pass per TTA orientation",
+    "detail_protect": {
+      "enabled": true,
+      "window": 7,
+      "normalise": "p95 of local luma variance",
+      "ramp": [
+        0.15,
+        0.35
+      ],
+      "ramp_kind": "smoothstep",
+      "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+      "mask_upsample": "Pillow mode-F BILINEAR",
+      "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+    },
+    "final_resize": "exact area (box) overlap in linear light",
+    "alpha": {
+      "upscale": "model-aaa",
+      "method": "alpha replicated to 3 channels, one x4 model pass, collapsed to grey by the arithmetic mean of the 3 channels, exact-area resolve, clamped to [0,1]; no hybrid blend, no guided refinement, no binarisation; never linearised",
+      "passes": 1,
+      "collapse": "arithmetic-mean-rgb",
+      "binary": false,
+      "notes": "soft mask: extremes are not forced; exterior/interior values are reported, not asserted"
+    },
+    "tta": true,
+    "tta_orientations": [
+      "id",
+      "hflip",
+      "vflip",
+      "hvflip",
+      "r90",
+      "r90_hflip",
+      "r90_vflip",
+      "r90_hvflip"
+    ],
+    "tile": 512,
+    "tile_pad": 32,
+    "dither": true,
+    "seed": 0,
+    "quantisation": "single 8-bit triangular dither (band pixels only)",
+    "png": {
+      "compress_level": 1,
+      "icc": "preserved when present"
+    },
+    "no_crop": true,
+    "no_alignment": true,
+    "no_feather": true,
+    "shard": {
+      "index": 39,
+      "count": 191
+    }
+  },
+  "no_crop": true,
+  "no_alignment": true,
+  "no_feather": true,
+  "source_root": "trimmed-organized-asset-dump",
+  "sources": [
+    {
+      "character": "Anby",
+      "layer": "image-c0",
+      "path": "source/Cunning Hares/Anby/image-c0.png",
+      "size": [
+        1786,
+        832
+      ],
+      "bytes": 998224,
+      "sha256": "3600b88d5aa8e3974cca153ef21d2758c4a4b0a63de1b447b6e12d45d1a81525",
+      "rel_path": "Cunning Hares/Anby/image-c0.png"
+    }
+  ],
+  "models": [
+    {
+      "model": "realesrgan-x4plus-anime",
+      "status": "ok",
+      "installed": true,
+      "note": "weights: RealESRGAN_x4plus_anime_6B.pth",
+      "scale": 4,
+      "kind": "torch",
+      "weights": "C:\\Users\\wstap\\Documents\\dev\\Git\\background-zenless\\scripts\\models\\RealESRGAN_x4plus_anime_6B.pth",
+      "backend": {
+        "kind": "torch-realesrgan",
+        "scale": 4,
+        "tile": 512,
+        "tile_pad": 32,
+        "device": "cuda",
+        "quantized_io": false
+      },
+      "total_seconds": 20.86,
+      "layer_count": 1
+    }
+  ],
+  "layers": [
+    {
+      "character": "Anby",
+      "layer": "image-c0",
+      "label": "image-c0",
+      "model": "realesrgan-x4plus-anime",
+      "source": "trimmed-organized-asset-dump/Cunning Hares/Anby/image-c0.png",
+      "source_size": [
+        1786,
+        832
+      ],
+      "path": "Cunning Hares/Anby/image-c0.png",
+      "output_size": [
+        7144,
+        3328
+      ],
+      "target_size": [
+        7144,
+        3328
+      ],
+      "scale": 4,
+      "ratio": [
+        4.0,
+        4.0
+      ],
+      "evals": 9,
+      "seconds": 20.86,
+      "sha256": "bf56d0eed9e63ecb08a1e20baed87565b2f62cc5b71c6d972026204ff9a1d25b",
+      "bytes": 15370144,
+      "metrics": {
+        "bbox_growth_px_per_side": 0.0,
+        "exterior_max_u8": 255,
+        "ramp_width_median_px": 1.0,
+        "ramp_width_p90_px": 7.0,
+        "ramp_samples": 10415
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "collapse": "mean",
+        "model": "torch-realesrgan",
+        "upscale": "model-aaa",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "binary": false,
+        "ratio": [
+          4.0,
+          4.0
+        ],
+        "band_pixels": 14472045,
+        "bbox_growth_px_per_side": 0.0,
+        "exterior_max": 0.010457516647875309,
+        "interior_min": 0.9947712421417236,
+        "exterior_max_full": 1.0,
+        "interior_min_full": 0.007843137718737125
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.8858344263475536,
+      "blur_ratio": 0.8540195107244379,
+      "detail_extra": {
+        "mask_mean": 0.8845735192298889,
+        "p95_variance": 0.004488191345967843
+      },
+      "error": null,
+      "rel_path": "Cunning Hares/Anby/image-c0.png",
+      "compare": {
+        "index": null,
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 2190,
+            "y": 387,
+            "size": 1024,
+            "path": "_compare/crops/Cunning Hares_Anby_image-image-c0__detail__realesrgan-x4plus-anime.png"
+          },
+          {
+            "name": "edge",
+            "x": 4878,
+            "y": 2300,
+            "size": 1024,
+            "path": "_compare/crops/Cunning Hares_Anby_image-image-c0__edge__realesrgan-x4plus-anime.png"
+          },
+          {
+            "name": "glow",
+            "x": 5390,
+            "y": 2300,
+            "size": 1024,
+            "path": "_compare/crops/Cunning Hares_Anby_image-image-c0__glow__realesrgan-x4plus-anime.png"
+          },
+          {
+            "name": "soft",
+            "x": 3726,
+            "y": 1923,
+            "size": 1024,
+            "path": "_compare/crops/Cunning Hares_Anby_image-image-c0__soft__realesrgan-x4plus-anime.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    }
+  ],
+  "wall_seconds": 21.096,
+  "verification": {
+    "ok": false,
+    "problems": [
+      "crop window 1024px exceeds source 1786x832 for Cunning Hares_Anby/image-c0; skipped"
+    ],
+    "widths": {
+      "Cunning Hares/Anby/image-c0.png": [
+        7144,
+        3328
+      ]
+    }
+  }
+}

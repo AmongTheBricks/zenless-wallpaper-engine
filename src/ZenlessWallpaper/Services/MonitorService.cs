@@ -66,16 +66,21 @@ internal sealed class MonitorService
                         ? $"DISPLAY{monitors.Count + 1}"
                         : info.szDevice;
                     var refreshHz = QueryRefreshHz(deviceName);
+                    var displayConfig = QueryDisplayConfigInfo(deviceName);
 
                     monitors.Add(new MonitorInfo
                     {
                         DeviceName = deviceName,
-                        FriendlyName = QueryFriendlyName(deviceName),
+                        FriendlyName = !string.IsNullOrWhiteSpace(displayConfig.FriendlyName)
+                            ? displayConfig.FriendlyName
+                            : QueryFriendlyNameFallback(deviceName),
                         Bounds = ToPixelRect(info.rcMonitor),
                         WorkArea = ToPixelRect(info.rcWork),
                         DpiX = dpiX,
                         DpiY = dpiY,
                         IsPrimary = (info.dwFlags & NativeMethods.MONITORINFOF_PRIMARY) != 0,
+                        HMonitor = hMonitor,
+                        AdapterLuid = displayConfig.AdapterLuid,
                         RefreshHz = refreshHz,
                     });
 
@@ -108,7 +113,8 @@ internal sealed class MonitorService
             .Select(monitor =>
                 $"{monitor.DeviceName}|{monitor.Bounds.Left},{monitor.Bounds.Top}," +
                 $"{monitor.Bounds.Width},{monitor.Bounds.Height}|{monitor.DpiX}x{monitor.DpiY}|" +
-                $"{monitor.RefreshHz}Hz|{(monitor.IsPrimary ? "P" : "S")}");
+                $"{monitor.RefreshHz}Hz|{(monitor.IsPrimary ? "P" : "S")}|" +
+                $"luid=0x{monitor.AdapterLuid:X}");
 
         return string.Join(";", parts);
     }
@@ -174,7 +180,7 @@ internal sealed class MonitorService
     /// When two or more monitors report the same EDID name, append (1), (2), ...
     /// ordered by screen position so the UI can distinguish them.
     /// </summary>
-    private static void ApplyFriendlyNameSuffixes(List<MonitorInfo> monitors)
+    internal static void ApplyFriendlyNameSuffixes(List<MonitorInfo> monitors)
     {
         var duplicateGroups = monitors
             .Where(monitor => !string.IsNullOrWhiteSpace(monitor.FriendlyName))
@@ -198,15 +204,13 @@ internal sealed class MonitorService
         }
     }
 
-    private static string? QueryFriendlyName(string deviceName)
-    {
-        var displayConfigName = QueryDisplayConfigFriendlyName(deviceName);
-        return !string.IsNullOrWhiteSpace(displayConfigName)
-            ? displayConfigName
-            : QueryFriendlyNameFallback(deviceName);
-    }
+    /// <summary>
+    /// Display config details for one GDI device: the EDID-friendly name (when
+    /// available) and the DXGI adapter LUID that drives it.
+    /// </summary>
+    private readonly record struct DisplayConfigInfo(string? FriendlyName, long AdapterLuid);
 
-    private static string? QueryDisplayConfigFriendlyName(string gdiDeviceName)
+    private static DisplayConfigInfo QueryDisplayConfigInfo(string gdiDeviceName)
     {
         try
         {
@@ -217,7 +221,7 @@ internal sealed class MonitorService
                         out var pathCount,
                         out var modeCount) != 0)
                 {
-                    return null;
+                    return default;
                 }
 
                 var paths = new NativeMethods.DISPLAYCONFIG_PATH_INFO[pathCount];
@@ -238,7 +242,7 @@ internal sealed class MonitorService
 
                 if (result != 0)
                 {
-                    return null;
+                    return default;
                 }
 
                 foreach (var path in paths)
@@ -269,6 +273,8 @@ internal sealed class MonitorService
                         continue;
                     }
 
+                    var adapterLuid = ToLuid64(path.sourceInfo.adapterId);
+
                     var target = new NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME
                     {
                         header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
@@ -284,7 +290,7 @@ internal sealed class MonitorService
 
                     if (NativeMethods.DisplayConfigGetDeviceInfo(ref target) != 0)
                     {
-                        continue;
+                        return new DisplayConfigInfo(null, adapterLuid);
                     }
 
                     var name = target.monitorFriendlyDeviceName?.Trim();
@@ -292,11 +298,13 @@ internal sealed class MonitorService
                         && !name.Contains("Generic PnP Monitor", StringComparison.OrdinalIgnoreCase)
                         && !name.Contains("Generic Non-PnP Monitor", StringComparison.OrdinalIgnoreCase))
                     {
-                        return name;
+                        return new DisplayConfigInfo(name, adapterLuid);
                     }
+
+                    return new DisplayConfigInfo(null, adapterLuid);
                 }
 
-                return null;
+                return default;
             }
         }
         catch (Exception exception)
@@ -305,8 +313,11 @@ internal sealed class MonitorService
                 $"DisplayConfig friendly-name query failed for {gdiDeviceName}: {exception.Message}");
         }
 
-        return null;
+        return default;
     }
+
+    internal static long ToLuid64(NativeMethods.LUID luid) =>
+        ((long)luid.HighPart << 32) | luid.LowPart;
 
     private static string? QueryFriendlyNameFallback(string deviceName)
     {

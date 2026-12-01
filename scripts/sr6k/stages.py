@@ -1,7 +1,10 @@
 """Pipeline stages: planning, per-job execution, final quantisation.
 
-The generative model runs exactly once per TTA orientation.  Alpha never goes
-through the model.  There is exactly ONE 8-bit quantisation, at the very end, in
+The generative model runs exactly once per TTA orientation for the colour
+planes, plus exactly one extra forward for the alpha plane.  Alpha is the same
+AAA model path (replicate to 3 channels, one forward, arithmetic-mean collapse,
+exact-area resolve, clamp) with no hybrid blend, guided refinement or binary
+re-assert.  There is exactly ONE 8-bit quantisation, at the very end, in
 :func:`quantize_dither`.
 """
 
@@ -14,28 +17,35 @@ from pathlib import Path
 
 import numpy as np
 
-from .alpha import opaque_alpha, reconstruct_alpha
+from .alpha import ALPHA_COLLAPSE, alpha_via_model, opaque_alpha
 from .detail import DETAIL_SETTINGS, protect_detail
 from .errors import Sr6kConfigError, Sr6kJobError
 from .io_png import read_png_size, read_source, sha256_file, write_png_atomic
-from .resample import luma_srgb, resolve_rgb, target_size
+from .resample import (
+    is_auto_target,
+    native_target_size,
+    resolve_rgb,
+    target_size,
+)
 from .tta import TTA_ORIENTATIONS, tta_upscale
 from .types import JobPlan, ModelSpec
 from .verify import silhouette_metrics
 
-PROTECTED_DIRS = ("originalArt", "scripts/zzz_upscale", "model-testing-6k")
+PROTECTED_DIRS = ("originalArt", "model-testing-6k")
+
+# ``--tree`` discovery prunes these directory names (case-insensitive).
+TREE_EXCLUDED_DIRS = frozenset(
+    {"__pycache__", "_compare", "_pack", "_tmp", ".git"}
+)
 
 
 @dataclass(frozen=True)
 class PipelineConfig:
-    target_height: int = 3456
+    # ``int`` (6K height) or the literal ``"auto"`` (native model x scale).
+    target_height: int | str = 3456
     tile: int = 512
     tile_pad: int = 32
     tta: bool = True
-    coarse_filter: str = "HAMMING"
-    alpha_radius: int = 6
-    alpha_eps: float = 4e-3
-    band_px: int = 3
     dither: bool = True
     seed: int = 0
     compress_level: int = 1
@@ -43,10 +53,20 @@ class PipelineConfig:
     detail_protect: bool = True
 
     def to_manifest_pipeline(self) -> dict:
+        """Manifest pipeline block."""
+        auto_target = is_auto_target(self.target_height)
+        target_value: int | str = (
+            "auto" if auto_target else int(self.target_height)
+        )
+        width_rule = (
+            "src_w * model_native_scale (auto)"
+            if auto_target
+            else "(src_w * target_h * 2 + src_h) // (2 * src_h)"
+        )
         return {
             "id": "sr6k-test1",
-            "target_height": int(self.target_height),
-            "width_rule": "(src_w * target_h * 2 + src_h) // (2 * src_h)",
+            "target_height": target_value,
+            "width_rule": width_rule,
             "rgb_upscale": "one generative x4 pass per TTA orientation",
             "detail_protect": {
                 **DETAIL_SETTINGS,
@@ -54,25 +74,26 @@ class PipelineConfig:
             },
             "final_resize": "exact area (box) overlap in linear light",
             "alpha": {
+                "upscale": "model-aaa",
                 "method": (
-                    "coarse Pillow F resize + guided-filter band refine; "
-                    "never through the model, never linearised"
+                    "alpha replicated to 3 channels, one x4 model pass, "
+                    "collapsed to grey by the arithmetic mean of the 3 "
+                    "channels, exact-area resolve, clamped to [0,1]; no hybrid "
+                    "blend, no guided refinement, no binarisation; never "
+                    "linearised"
                 ),
-                "guide": "rec709-luma-srgb-final",
-                "guide_fallback": "self-guided only when luma is unavailable",
-                "coarse_filter": str(self.coarse_filter),
-                "radius": int(self.alpha_radius),
-                "eps": float(self.alpha_eps),
-                "band_px": int(self.band_px),
+                "passes": 1,
+                "collapse": ALPHA_COLLAPSE,
+                "binary": False,
+                "notes": (
+                    "soft mask: extremes are not forced; exterior/interior "
+                    "values are reported, not asserted"
+                ),
             },
             "tta": bool(self.tta),
             "tta_orientations": list(TTA_ORIENTATIONS) if self.tta else ["id"],
             "tile": int(self.tile),
             "tile_pad": int(self.tile_pad),
-            "coarse_filter": str(self.coarse_filter),
-            "alpha_radius": int(self.alpha_radius),
-            "alpha_eps": float(self.alpha_eps),
-            "band_px": int(self.band_px),
             "dither": bool(self.dither),
             "seed": int(self.seed),
             "quantisation": "single 8-bit triangular dither (band pixels only)",
@@ -110,18 +131,92 @@ def _assert_safe_output(out_path: str | os.PathLike[str]) -> None:
             )
 
 
+def discover_tree_pngs(
+    source_root: str | os.PathLike[str],
+) -> list[tuple[str, Path]]:
+    """Recursively discover PNGs under ``source_root`` in ``--tree`` mode.
+
+    Returns ``(rel_path, path)`` pairs using POSIX separators, sorted
+    case-sensitively by relative path.  Directory names in
+    :data:`TREE_EXCLUDED_DIRS` (``__pycache__``, ``_compare``, ``_pack``,
+    ``_tmp``, ``.git``) are pruned; the extension check is case-insensitive.
+    """
+    base = Path(source_root)
+    if not base.is_dir():
+        raise Sr6kConfigError(
+            f"source tree root is not a directory: {base}",
+            hints=[
+                "--tree expects --source-root to be a directory tree root",
+                "drop --tree to use the originalArt/<family>/<Character> layout",
+            ],
+        )
+    found: list[tuple[str, Path]] = []
+    lowered_excluded = {name.lower() for name in TREE_EXCLUDED_DIRS}
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = sorted(
+            name for name in dirnames if name.lower() not in lowered_excluded
+        )
+        for filename in filenames:
+            if Path(filename).suffix.lower() != ".png":
+                continue
+            full = Path(dirpath) / filename
+            rel = full.relative_to(base).as_posix()
+            found.append((rel, full))
+    found.sort(key=lambda item: item[0])
+    return found
+
+
+def _resolve_target(
+    src_w: int,
+    src_h: int,
+    target_height: int | str,
+    model: ModelSpec,
+    source: str | os.PathLike[str],
+) -> tuple[int, int, tuple[float, float]]:
+    """Concrete target size for one source/model pair.
+
+    ``target_height="auto"`` means the model's native output size
+    (``src * model.scale``) with no resolve/downscale.  An explicit height
+    keeps the original 6K behaviour and the overshoot guard.
+    """
+    if is_auto_target(target_height):
+        scale = int(getattr(model, "scale", 4) or 4)
+        tgt_w, tgt_h = native_target_size(src_w, src_h, scale)
+        return tgt_w, tgt_h, (float(scale), float(scale))
+
+    height = int(target_height)
+    tgt_w, tgt_h = target_size(src_w, src_h, height)
+    scale = int(getattr(model, "scale", 4) or 4)
+    if scale * src_h < height or scale * src_w < tgt_w:
+        raise Sr6kConfigError(
+            f"target {tgt_w}x{tgt_h} exceeds native x{scale} upscale of "
+            f"{src_w}x{src_h} ({scale * src_w}x{scale * src_h}) for {source}",
+            hints=[
+                f"lower --target-height below {scale * src_h}",
+                "or pass --target-height auto for the native model output",
+            ],
+        )
+    return tgt_w, tgt_h, (tgt_w / src_w, tgt_h / src_h)
+
+
 def plan_jobs(
     characters: list[str],
     layers: list[str],
     models: list[ModelSpec],
     source_root: str | os.PathLike[str],
     family: str,
-    target_height: int,
+    target_height: int | str,
     output_root: str | os.PathLike[str],
     cfg: PipelineConfig,
     limit: int | None = None,
+    label: str | None = None,
 ) -> list[JobPlan]:
-    """Plan jobs in character -> layer -> model order."""
+    """Plan jobs in character -> layer -> model order.
+
+    Output layout is ``<output_root>/<character>/<layer>/<stem>.png`` where
+    ``stem`` is ``label`` when given, else the model name.  ``label`` lets
+    several runs (different models or settings) share one root.
+    """
     if not characters:
         raise Sr6kConfigError("no characters requested")
     if not layers:
@@ -140,38 +235,99 @@ def plan_jobs(
                     hints=[f"check --source-root {source_root} and --family {family}"],
                 )
             src_w, src_h = read_png_size(src)
-            tgt_w, tgt_h = target_size(src_w, src_h, target_height)
-            if 4 * src_h < target_height or 4 * src_w < tgt_w:
-                raise Sr6kConfigError(
-                    f"target {tgt_w}x{tgt_h} exceeds native x4 upscale of "
-                    f"{src_w}x{src_h} ({4 * src_w}x{4 * src_h}) for {src}",
-                    hints=[
-                        f"lower --target-height below {4 * src_h}",
-                        "the generative pass always runs at native x4",
-                    ],
-                )
-            est_evals = 8 if cfg.tta else 1
+            est_evals = 9 if cfg.tta else 2
             for model in models:
-                out = out_root / character / layer / f"{model.name}.png"
+                tgt_w, tgt_h, ratio = _resolve_target(
+                    src_w, src_h, target_height, model, src
+                )
+                stem = label or model.name
+                out = out_root / character / layer / f"{stem}.png"
                 preview = (
                     out_root
                     / "_preview"
                     / character
                     / layer
-                    / f"{model.name}.png"
+                    / f"{stem}.png"
                 )
                 jobs.append(
                     JobPlan(
-                        key=f"{character}|{layer}|{model.name}",
+                        key=f"{character}|{layer}|{stem}",
                         source_path=_rel_posix(src),
                         source_size=(src_w, src_h),
                         target_size=(tgt_w, tgt_h),
-                        ratio=(tgt_w / src_w, tgt_h / src_h),
+                        ratio=ratio,
                         est_evals=int(est_evals),
                         out_path=_rel_posix(out),
                         preview_path=_rel_posix(preview),
+                        label=stem,
+                        model_name=model.name,
                     )
                 )
+    if limit is not None:
+        jobs = jobs[: int(limit)]
+    return jobs
+
+
+def plan_tree_jobs(
+    models: list[ModelSpec],
+    source_root: str | os.PathLike[str],
+    target_height: int | str,
+    output_root: str | os.PathLike[str],
+    cfg: PipelineConfig,
+    limit: int | None = None,
+) -> list[JobPlan]:
+    """Plan ``--tree`` jobs, one per discovered PNG and model.
+
+    The job key and manifest identity is the source-relative path (POSIX
+    separators); the output keeps the exact relative path and filename under
+    ``output_root``.  ``character`` is the immediate parent folder and
+    ``layer`` the filename stem, for manifest schema compatibility.
+    """
+    if not models:
+        raise Sr6kConfigError("no models requested")
+    discovered = discover_tree_pngs(source_root)
+    if not discovered:
+        raise Sr6kConfigError(
+            f"no PNG files found under {Path(source_root)}",
+            hints=[
+                "check --source-root points at the tree that holds the PNGs",
+                "_pack/, _compare/, _tmp/, __pycache__/ and .git/ are ignored",
+            ],
+        )
+    out_root = Path(output_root)
+    jobs: list[JobPlan] = []
+    for rel_path, src in discovered:
+        parts = rel_path.split("/")
+        src_w, src_h = read_png_size(src)
+        character = parts[-2] if len(parts) >= 2 else ""
+        layer = Path(parts[-1]).stem
+        est_evals = 9 if cfg.tta else 2
+        for model in models:
+            tgt_w, tgt_h, ratio = _resolve_target(
+                src_w, src_h, target_height, model, src
+            )
+            out = out_root.joinpath(*parts)
+            preview = out_root / "_preview"
+            for part in parts:
+                preview = preview / part
+            jobs.append(
+                JobPlan(
+                    key=rel_path,
+                    source_path=_rel_posix(src),
+                    source_size=(src_w, src_h),
+                    target_size=(tgt_w, tgt_h),
+                    ratio=ratio,
+                    est_evals=int(est_evals),
+                    out_path=_rel_posix(out),
+                    preview_path=_rel_posix(preview),
+                    label=layer,
+                    model_name=model.name,
+                    rel_path=rel_path,
+                    character_name=character,
+                    layer_name=layer,
+                )
+            )
+    jobs.sort(key=lambda job: (job.rel_path, job.model_name))
     if limit is not None:
         jobs = jobs[: int(limit)]
     return jobs
@@ -185,7 +341,7 @@ def quantize_dither(
     alpha_present: bool,
 ) -> np.ndarray:
     """The ONLY 8-bit quantisation in the pipeline."""
-    rgb = np.asarray(rgb_srgb, dtype=np.float64)
+    rgb = np.asarray(rgb_srgb, dtype=np.float32)
     alpha_arr = np.asarray(alpha, dtype=np.float64)
     band_arr = np.asarray(band, dtype=bool)
     if rgb.ndim != 3 or rgb.shape[2] != 3:
@@ -206,18 +362,73 @@ def quantize_dither(
     else:
         dither_mask = np.zeros((h, w), dtype=bool)
 
+    # Same triangular +/-1 LSB dither, same seeding scheme (two uniform draws
+    # per triplet), but drawn and applied in float32 instead of float64.
+    # Rounding the continuous triangular difference to the nearest integer
+    # keeps the discrete {-1,0,1} triangular distribution and guarantees the
+    # applied noise is within 0.5 LSB of the previous realisation.
     rng = np.random.default_rng(int(seed))
-    noise = rng.random((h, w, 3), dtype=np.float64) - rng.random(
-        (h, w, 3), dtype=np.float64
-    )
-    scaled = rgb * 255.0
+    noise = rng.random((h, w, 3), dtype=np.float32)
+    noise -= rng.random((h, w, 3), dtype=np.float32)
+    np.rint(noise, out=noise)
+
+    scaled = rgb * np.float32(255.0)
     if dither_mask.any():
-        scaled = scaled + np.where(dither_mask[:, :, None], noise, 0.0)
+        scaled += np.where(
+            dither_mask[:, :, None], noise, np.float32(0.0)
+        )
     rgb_u8 = np.clip(np.rint(scaled), 0, 255).astype(np.uint8)
 
     if alpha_present:
         return np.dstack([rgb_u8, alpha_u8])
     return rgb_u8
+
+
+def skipped_existing_entry(job: JobPlan, scale: int) -> dict | None:
+    """Manifest entry for an already-rendered ``--skip-existing`` output.
+
+    Returns ``None`` unless ``job.out_path`` exists as a PNG whose pixel size
+    is exactly ``job.target_size``.  The entry is built from the file on disk
+    (sha256 + byte size), so the merge/verify steps see a complete layer
+    without rendering anything.  No GPU/backend is touched.
+    """
+    out_path = Path(job.out_path)
+    if not out_path.is_file():
+        return None
+    try:
+        size = read_png_size(out_path)
+    except Sr6kJobError:
+        return None
+    out_w, out_h = int(job.target_size[0]), int(job.target_size[1])
+    if tuple(int(v) for v in size) != (out_w, out_h):
+        return None
+
+    entry = {
+        "character": job.character,
+        "layer": job.layer,
+        "label": job.stem,
+        "model": job.model,
+        "source": job.source_path,
+        "source_size": [int(job.source_size[0]), int(job.source_size[1])],
+        "path": (
+            job.rel_path
+            if job.rel_path
+            else "/".join(Path(job.out_path).parts[-3:])
+        ),
+        "output_size": [out_w, out_h],
+        "target_size": [out_w, out_h],
+        "scale": int(scale),
+        "ratio": [round(float(job.ratio[0]), 6), round(float(job.ratio[1]), 6)],
+        "evals": 0,
+        "seconds": 0.0,
+        "sha256": sha256_file(out_path),
+        "bytes": int(out_path.stat().st_size),
+        "skipped": "existing",
+        "error": None,
+    }
+    if job.rel_path:
+        entry["rel_path"] = job.rel_path
+    return entry
 
 
 def estimate_resources(job: JobPlan) -> dict:
@@ -228,7 +439,7 @@ def estimate_resources(job: JobPlan) -> dict:
     seconds = (16.0 * mp_src + 0.5) * job.est_evals + 0.20 * mp_out + 0.4
     peak_mb = (
         mp_out * 3 * 4 * 3  # rgb + x4 TTA accumulator (rough)
-        + mp_out * 4 * 8  # float64 alpha/guided temporaries
+        + mp_out * 4 * 8  # float64 alpha model temporaries
         + 256.0
     )
     return {
@@ -251,7 +462,6 @@ def run_job(
     backend,
     cfg: PipelineConfig,
     tmp_dir: str | os.PathLike[str] | None = None,
-    guide_flag: bool = True,
 ) -> dict:
     """Execute one job and return its manifest layer entry."""
     started = time.perf_counter()
@@ -270,6 +480,18 @@ def run_job(
     def forward(patch: np.ndarray) -> np.ndarray:
         calls["n"] += 1
         return backend.upscale(patch)
+
+    class _AlphaBackend:
+        """Counting adapter so the alpha pass uses the same forward path.
+
+        ``alpha_via_model`` calls ``backend.forward`` when present, else
+        ``backend.upscale``.  Only the latter exists here, so exposing
+        ``upscale`` keeps the backend contract unchanged while still counting
+        the alpha forward.
+        """
+
+        def upscale(self, patch: np.ndarray) -> np.ndarray:
+            return forward(patch)
 
     orientations = TTA_ORIENTATIONS if cfg.tta else ("id",)
     model_rgb, evals = tta_upscale(forward, src.rgb, orientations)
@@ -310,30 +532,46 @@ def run_job(
     if src.fully_opaque:
         alpha = opaque_alpha(out_w, out_h)
         band = np.zeros((out_h, out_w), dtype=bool)
+        # Fully opaque sources need no alpha model pass: the answer is exactly
+        # 1.0 and the extra forward is skipped (8 RGB forwards with TTA, or 1
+        # with --no-tta, instead of 9 / 2).
         alpha_meta = {
-            "coarse_filter": cfg.coarse_filter,
-            "radius": int(cfg.alpha_radius),
-            "eps": float(cfg.alpha_eps),
-            "band_px": int(cfg.band_px),
+            "guide": "skipped",
+            "passes": 0,
+            "collapse": ALPHA_COLLAPSE,
+            "upscale": "model-aaa",
+            "binary": False,
             "band_pixels": 0,
-            "refined_pixels": 0,
             "exterior_max": 0.0,
             "interior_min": 1.0,
-            "guide": "skipped",
             "skipped": "fully_opaque",
+            "model": {"skipped": "fully_opaque", "passes": 0},
         }
     else:
-        guide_luma = luma_srgb(rgb).astype(np.float32)
-        alpha, band, alpha_meta = reconstruct_alpha(
+        alpha, model_meta = alpha_via_model(
             src.alpha,
-            out_w,
-            out_h,
-            coarse_filter=cfg.coarse_filter,
-            radius=cfg.alpha_radius,
-            eps=cfg.alpha_eps,
-            band_px=cfg.band_px,
-            guide=guide_flag,
-            guide_luma=guide_luma,
+            _AlphaBackend(),
+            passes=1,
+            out_w=out_w,
+            out_h=out_h,
+            back=getattr(getattr(backend, "info", None), "kind", None),
+            ratio=job.ratio,
+        )
+        band = (alpha > 0.0) & (alpha < 1.0)
+        alpha_meta = {
+            **model_meta,
+            "band_pixels": int(np.count_nonzero(band)),
+            "binary": False,
+        }
+
+    # Expected forwards: 9 with TTA (8 RGB + 1 alpha) or 2 with --no-tta
+    # (1 RGB + 1 alpha).  Fully opaque sources skip the alpha forward.
+    expected_total = expected_evals + (0 if src.fully_opaque else 1)
+    if calls["n"] != expected_total:
+        raise Sr6kJobError(
+            f"total forward pass count {calls['n']} != expected "
+            f"{expected_total} ({expected_evals} rgb + "
+            f"{0 if src.fully_opaque else 1} alpha)"
         )
 
     alpha_u8 = np.clip(np.rint(alpha * 255.0), 0, 255).astype(np.uint8)
@@ -350,7 +588,7 @@ def run_job(
             f"{(out_h, out_w, expected_channels)}"
         )
 
-    write_png_atomic(
+    digest = write_png_atomic(
         job.out_path,
         pixels,
         src.icc,
@@ -359,18 +597,23 @@ def run_job(
     )
 
     seconds = time.perf_counter() - started
-    digest = sha256_file(job.out_path)
     entry = {
         "character": job.character,
         "layer": job.layer,
+        "label": job.stem,
         "model": job.model,
         "source": job.source_path,
         "source_size": [int(job.source_size[0]), int(job.source_size[1])],
-        "path": "/".join(Path(job.out_path).parts[-3:]),
+        "path": (
+            job.rel_path
+            if job.rel_path
+            else "/".join(Path(job.out_path).parts[-3:])
+        ),
         "output_size": [int(out_w), int(out_h)],
         "target_size": [int(out_w), int(out_h)],
+        "scale": int(scale),
         "ratio": [round(float(job.ratio[0]), 6), round(float(job.ratio[1]), 6)],
-        "evals": int(evals),
+        "evals": int(calls["n"]),
         "seconds": round(float(seconds), 3),
         "sha256": digest,
         "bytes": int(os.path.getsize(job.out_path)),
@@ -382,4 +625,6 @@ def run_job(
         "detail_extra": detail_extra,
         "error": None,
     }
+    if job.rel_path:
+        entry["rel_path"] = job.rel_path
     return entry

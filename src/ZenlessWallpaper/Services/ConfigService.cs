@@ -49,7 +49,9 @@ internal sealed class ConfigService
             config.Normalize();
             LogService.Info(
                 $"Config loaded: version={config.Version}, library={(config.LibraryFolder ?? "(none)")}, " +
-                $"radius={config.RadiusDips:0.#}, assignments={config.Assignments.Count}, " +
+                $"radius={config.RadiusUnits:0.#}u, edgeBlur={config.EdgeBlurUnits:0.##}u, " +
+                $"monitorSizes={config.MonitorDiagonalInches.Count}, " +
+                $"assignments={config.Assignments.Count}, " +
                 $"startWithWindows={config.StartWithWindows}");
             return config;
         }

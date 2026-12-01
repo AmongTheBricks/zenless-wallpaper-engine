@@ -57,23 +57,65 @@ internal sealed class WorkerWService
 
     public WorkerWDiscovery Discover()
     {
-        // Enumerate first. Explorer only needs WM_SPAWN_WORKER when no usable
-        // host exists at all; sending it while the desktop stack is healthy
+        // Explorer only spawns a desktop WorkerW in response to WM_SPAWN_WORKER.
+        // The Progman/DefView fallback alone cannot leave room for overlays
+        // below DefView when Explorer has not created the WorkerW, so try to
+        // spawn it when none exists. The invariant is strict: never send the
+        // message while a WorkerW handle is already present, because that
         // makes Explorer reshuffle/recreate WorkerW and breaks the cached
         // handles the overlays were hosted against.
         var discovery = DiscoverCore();
-        if (discovery.HostingFeasible || discovery.Progman == IntPtr.Zero)
+        if (discovery.WorkerW != IntPtr.Zero || discovery.Progman == IntPtr.Zero)
         {
             return discovery;
         }
 
         var notes = new StringBuilder();
-        LogService.Info("WorkerW missing; sent WM_SPAWN_WORKER.");
-        SendSpawnMessage(discovery.Progman, 0, 0, notes);
+        var progman = discovery.Progman;
 
-        var rechecked = DiscoverCore();
+        SendSpawnMessage(progman, 0, 0, notes);
+        LogService.Info(
+            $"WorkerW missing; sent WM_SPAWN_WORKER (0,0) to progman=0x{progman.ToInt64():X}.");
+
+        // Give Explorer a short window to create the WorkerW before trying the
+        // Windows 11 24H2/26H2 (0x0D,0x01) parameter pair.
+        var rechecked = WaitForWorkerW();
+        if (rechecked.WorkerW == IntPtr.Zero)
+        {
+            SendSpawnMessage(progman, 0x0D, 0x01, notes);
+            LogService.Info(
+                "WorkerW still missing after (0,0); sent WM_SPAWN_WORKER (0x0D,0x01).");
+            rechecked = WaitForWorkerW();
+        }
+
         var combinedNotes = $"{notes.ToString().Trim()} {rechecked.Notes}".Trim();
         return rechecked with { Notes = combinedNotes };
+    }
+
+    /// <summary>
+    /// Re-runs discovery a few times with a short delay. Explorer creates the
+    /// desktop WorkerW asynchronously, so the first recheck can legitimately
+    /// still see nothing even after a successful spawn message.
+    /// </summary>
+    private WorkerWDiscovery WaitForWorkerW()
+    {
+        var result = DiscoverCore();
+        for (var attempt = 0; attempt < 2 && result.WorkerW == IntPtr.Zero; attempt++)
+        {
+            try
+            {
+                Thread.Sleep(75);
+            }
+            catch
+            {
+                // A sleep interruption only ends the short wait; discovery is
+                // still authoritative.
+            }
+
+            result = DiscoverCore();
+        }
+
+        return result;
     }
 
     private WorkerWDiscovery DiscoverCore()
@@ -114,23 +156,6 @@ internal sealed class WorkerWService
             if (workerW == IntPtr.Zero)
             {
                 notes.Append("Top-level sibling search failed. ");
-
-                defViewHost = FindDefViewHost(out defViewChild);
-                if (defViewHost != IntPtr.Zero)
-                {
-                    var sibling = NativeMethods.FindWindowEx(
-                        IntPtr.Zero,
-                        defViewHost,
-                        "WorkerW",
-                        null);
-
-                    if (IsUsableWorkerW(sibling, out var siblingRect))
-                    {
-                        workerW = sibling;
-                        workerRect = siblingRect;
-                        source = "top-level sibling after retry";
-                    }
-                }
             }
         }
 
@@ -360,7 +385,7 @@ internal sealed class WorkerWService
             $"success={attempt.Success}";
     }
 
-    private static List<HostTarget> BuildHostTargets(WorkerWDiscovery discovery, IntPtr preferredHost)
+    internal static List<HostTarget> BuildHostTargets(WorkerWDiscovery discovery, IntPtr preferredHost)
     {
         var targets = new List<HostTarget>();
 
@@ -413,7 +438,7 @@ internal sealed class WorkerWService
             : "WorkerW";
     }
 
-    private sealed record HostTarget(string HostName, IntPtr Hwnd, IntPtr InsertAfter);
+    internal sealed record HostTarget(string HostName, IntPtr Hwnd, IntPtr InsertAfter);
 
     private static void SendSpawnMessage(IntPtr progman, int wParam, int lParam, StringBuilder notes)
     {

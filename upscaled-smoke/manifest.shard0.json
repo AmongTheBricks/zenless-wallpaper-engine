@@ -1,0 +1,234 @@
+{
+  "generated_at": "2026-11-12T21:53:40+00:00",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "pipeline": {
+    "id": "sr6k-test1",
+    "target_height": "auto",
+    "width_rule": "src_w * model_native_scale (auto)",
+    "rgb_upscale": "one generative x4 pass per TTA orientation",
+    "detail_protect": {
+      "enabled": true,
+      "window": 7,
+      "normalise": "p95 of local luma variance",
+      "ramp": [
+        0.15,
+        0.35
+      ],
+      "ramp_kind": "smoothstep",
+      "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+      "mask_upsample": "Pillow mode-F BILINEAR",
+      "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+    },
+    "final_resize": "exact area (box) overlap in linear light",
+    "alpha": {
+      "upscale": "hybrid",
+      "method": "coarse HAMMING upsample + guided-filter band refine (guide = Rec.709 luma of the final resolved RGB) blended with model-upscaled alpha on hard source silhouettes via a feathered mask; alpha is never linearised; the model output is downscaled with exact-area integration",
+      "hybrid": {
+        "hard_gradient_threshold": 0.5,
+        "feather_px": 6,
+        "dilate_px": 5
+      },
+      "guide": "rec709-luma-srgb-final",
+      "guide_fallback": "self-guided only when luma is unavailable",
+      "coarse_filter": "HAMMING",
+      "radius": 6,
+      "eps": 0.004,
+      "band_px": null,
+      "band_px_policy": "suggest_band_px = ceil(max(out/src ratio)) + 2 when unset",
+      "band_from": "coarse interpolated alpha (never nearest grid)",
+      "reassert": "saturate exact 0/1 outside the dilated coarse band (interior first, exterior last; never source-derived)"
+    },
+    "tta": false,
+    "tta_orientations": [
+      "id"
+    ],
+    "tile": 512,
+    "tile_pad": 32,
+    "coarse_filter": "HAMMING",
+    "alpha_radius": 6,
+    "alpha_eps": 0.004,
+    "alpha_band_px": null,
+    "band_px": null,
+    "dither": true,
+    "seed": 0,
+    "quantisation": "single 8-bit triangular dither (band pixels only)",
+    "png": {
+      "compress_level": 1,
+      "icc": "preserved when present"
+    },
+    "no_crop": true,
+    "no_alignment": true,
+    "no_feather": true
+  },
+  "no_crop": true,
+  "no_alignment": true,
+  "no_feather": true,
+  "source_root": "trimmed-organized-asset-dump",
+  "sources": [
+    {
+      "character": "Sigrid de L'Azur",
+      "layer": "image-c0",
+      "path": "source/Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+      "size": [
+        1860,
+        891
+      ],
+      "bytes": 1418355,
+      "sha256": "db2cd4cde3b5a3563b79b86dbf5a109ffd65006b764ab014520013c3792ab14f",
+      "rel_path": "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png"
+    }
+  ],
+  "models": [
+    {
+      "model": "realesrgan-x4plus",
+      "status": "ok",
+      "installed": true,
+      "note": "weights: RealESRGAN_x4plus.pth",
+      "scale": 4,
+      "kind": "torch",
+      "weights": "C:\\Users\\wstap\\Documents\\dev\\Git\\background-zenless\\scripts\\models\\RealESRGAN_x4plus.pth",
+      "backend": {
+        "kind": "torch-realesrgan",
+        "scale": 4,
+        "tile": 512,
+        "tile_pad": 32,
+        "device": "cuda",
+        "quantized_io": false
+      },
+      "total_seconds": 51.85,
+      "layer_count": 1
+    }
+  ],
+  "layers": [
+    {
+      "character": "Sigrid de L'Azur",
+      "layer": "image-c0",
+      "label": "image-c0",
+      "model": "realesrgan-x4plus",
+      "source": "trimmed-organized-asset-dump/Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+      "source_size": [
+        1860,
+        891
+      ],
+      "path": "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+      "output_size": [
+        7440,
+        3564
+      ],
+      "target_size": [
+        7440,
+        3564
+      ],
+      "scale": 4,
+      "ratio": [
+        4.0,
+        4.0
+      ],
+      "evals": 1,
+      "seconds": 51.85,
+      "sha256": "e73708f9ef558a16ab3c774ec60c539e6c8160193e134d6a8e2bcd2111c703ce",
+      "bytes": 23968717,
+      "metrics": {
+        "bbox_growth_px_per_side": 0.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 13.0,
+        "ramp_samples": 10946
+      },
+      "alpha_meta": {
+        "guide": "hybrid-hard-model-soft-smooth",
+        "hard_fraction": 0.004922583058783776,
+        "hard_fraction_out": 0.01903899357976419,
+        "feather_px": 6,
+        "dilate_px": 5,
+        "upscale": "hybrid",
+        "exterior_max": 0.0,
+        "interior_min": 1.0,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.028804602101445198,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 657765,
+        "refined_pixels": 0,
+        "smooth": {
+          "coarse_filter": "HAMMING",
+          "radius": 6,
+          "eps": 0.004,
+          "band_px": 6,
+          "band_pixels": 791736,
+          "refined_pixels": 791736,
+          "guide": "rec709-luma-srgb-final",
+          "upscale": "smooth",
+          "exterior_max": 0.0,
+          "interior_min": 1.0,
+          "exterior_max_full": 0.0,
+          "interior_min_full": 0.340081125497818,
+          "reassert": "saturate-outside-dilated-coarse-band"
+        },
+        "model": {
+          "guide": "aaa-model",
+          "passes": 1,
+          "model": "torch-realesrgan",
+          "upscale": "model",
+          "resolve": "exact-area-2d-coverage",
+          "alpha_linearised": false,
+          "ratio": [
+            4.0,
+            4.0
+          ],
+          "bbox_growth_px_per_side": 4.0,
+          "exterior_max": 0.0,
+          "interior_min": 0.9751634001731873,
+          "exterior_max_full": 0.0,
+          "interior_min_full": 0.028758171945810318,
+          "reassert": "saturate-outside-dilated-coarse-band"
+        },
+        "hybrid": {
+          "guide": "hybrid-hard-model-soft-smooth",
+          "hard_fraction": 0.004922583058783776,
+          "hard_fraction_out": 0.01903899357976419,
+          "feather_px": 6,
+          "dilate_px": 5,
+          "upscale": "hybrid",
+          "exterior_max": 0.0,
+          "interior_min": 1.0,
+          "exterior_max_full": 0.0,
+          "interior_min_full": 0.028804602101445198,
+          "reassert": "saturate-outside-dilated-coarse-band"
+        }
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.8698540437227713,
+      "blur_ratio": 0.8496204578641855,
+      "detail_extra": {
+        "mask_mean": 0.8694738745689392,
+        "p95_variance": 0.026758427012265953
+      },
+      "error": null,
+      "rel_path": "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png"
+    }
+  ],
+  "wall_seconds": 52.355,
+  "verification": {
+    "ok": true,
+    "problems": [],
+    "widths": {
+      "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png": [
+        7440,
+        3564
+      ]
+    }
+  }
+}

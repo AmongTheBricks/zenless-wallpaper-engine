@@ -241,17 +241,15 @@ internal static class DCompProbeService
                                 BufferCount = 2,
                                 Scaling = Scaling.Stretch,
                                 SwapEffect = SwapEffect.FlipSequential,
-                                AlphaMode = hostInProgman
-                                    ? AlphaMode.Ignore
-                                    : AlphaMode.Premultiplied,
+                                AlphaMode = AlphaMode.Premultiplied,
                                 Flags = SwapChainFlags.None,
                             };
 
                             swapChain = factory.CreateSwapChainForComposition(device, description);
-                report.AppendLine(
-                    $"CreateSwapChainForComposition: SUCCESS, {probeWidth}x{probeHeight}, " +
-                    $"B8G8R8A8_UNorm, 2 buffers, FlipSequential, " +
-                    $"AlphaMode={(hostInProgman ? "Ignore" : "Premultiplied")}.");
+                            report.AppendLine(
+                                $"CreateSwapChainForComposition: SUCCESS, {probeWidth}x{probeHeight}, " +
+                                $"B8G8R8A8_UNorm, 2 buffers, FlipSequential, " +
+                                "AlphaMode=Premultiplied (matches the live overlay).");
 
                             var contentResult = visual.SetContent(swapChain);
                             if (contentResult.Success)

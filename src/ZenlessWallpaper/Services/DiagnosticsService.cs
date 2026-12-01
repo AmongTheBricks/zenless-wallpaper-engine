@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ZenlessWallpaper.Interop;
 using ZenlessWallpaper.Models;
+using ZenlessWallpaper.Reveal;
 
 namespace ZenlessWallpaper.Services;
 
@@ -127,8 +128,23 @@ internal static class DiagnosticsService
 
         report.AppendLine($"Version: {config.Version}");
         report.AppendLine($"LibraryFolder (config): {config.LibraryFolder ?? "(null)"}");
-        report.AppendLine($"RadiusDips: {config.RadiusDips:0.#}");
-        report.AppendLine($"EdgeBlurDips: {config.EdgeBlurDips:0.#}");
+        report.AppendLine($"RadiusUnits: {config.RadiusUnits:0.#}");
+        report.AppendLine($"EdgeBlurUnits: {config.EdgeBlurUnits:0.##}");
+        if (config.MonitorDiagonalInches.Count == 0)
+        {
+            report.AppendLine(
+                $"MonitorDiagonalInches: (default {AppConfig.DefaultMonitorDiagonalInches:0.##}in)");
+        }
+        else
+        {
+            report.AppendLine("MonitorDiagonalInches:");
+            foreach (var pair in config.MonitorDiagonalInches
+                         .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                report.AppendLine($"  {pair.Key} => {pair.Value:0.##}in");
+            }
+        }
+
         report.AppendLine($"TrailSpeed: {config.TrailSpeed:0.00}");
         report.AppendLine($"StartWithWindows: {config.StartWithWindows.ToString().ToLowerInvariant()}");
         report.AppendLine($"Assignments: {config.Assignments.Count}");
@@ -185,12 +201,43 @@ internal static class DiagnosticsService
 
         foreach (var monitor in monitors)
         {
+            var diagonalInches = config.GetMonitorDiagonalInches(monitor.DeviceName);
+            var pxPerUnit = RevealManager.ResolvePixelsPerUnit(monitor, diagonalInches);
+            var (radiusPx, featherPx) = RevealManager.ResolveCircleMetrics(
+                monitor,
+                config.RadiusUnits,
+                config.EdgeBlurUnits,
+                diagonalInches);
+
+            var width = (double)monitor.Bounds.Width;
+            var height = (double)monitor.Bounds.Height;
+            var ppi = Math.Sqrt((width * width) + (height * height)) / diagonalInches;
+
+            var hasExplicitDiagonal = false;
+            if (config.MonitorDiagonalInches is not null)
+            {
+                foreach (var key in config.MonitorDiagonalInches.Keys)
+                {
+                    if (string.Equals(
+                            key?.Trim(),
+                            monitor.DeviceName,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasExplicitDiagonal = true;
+                        break;
+                    }
+                }
+            }
+
             report.AppendLine(
                 $"  {monitor.DeviceName} | primary={(monitor.IsPrimary ? "yes" : "no")} | " +
                 $"bounds=({monitor.Bounds.Left},{monitor.Bounds.Top}) {monitor.Bounds.Width}x{monitor.Bounds.Height} | " +
                 $"work=({monitor.WorkArea.Left},{monitor.WorkArea.Top}) {monitor.WorkArea.Width}x{monitor.WorkArea.Height} | " +
                 $"dpi={monitor.DpiX}x{monitor.DpiY} | scale={monitor.ScaleLabel} | " +
-                $"refresh={monitor.RefreshHz}Hz");
+                $"refresh={monitor.RefreshHz}Hz | diag={diagonalInches:0.##}in" +
+                $"{(hasExplicitDiagonal ? string.Empty : " (default)")} | " +
+                $"pxPerUnit={pxPerUnit:0.###} | ppi={ppi:0.#} | " +
+                $"reveal={radiusPx:0.#}px/{featherPx:0.#}px");
             report.AppendLine($"MonitorRefresh: {monitor.DeviceName}={monitor.RefreshHz}Hz");
         }
 

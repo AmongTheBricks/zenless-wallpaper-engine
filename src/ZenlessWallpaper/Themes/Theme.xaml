@@ -10,6 +10,8 @@
     <Color x:Key="Color.Text.AltActive">#CCCCCC</Color>
     <Color x:Key="Color.Text.Passive">#666666</Color>
     <Color x:Key="Color.Text.AltPassive">#B4B4B4</Color>
+    <Color x:Key="Color.Text.Passive2">#8E8E8E</Color>
+    <Color x:Key="Color.Text.AltPassive2">#747474</Color>
 
     <Color x:Key="Color.Pattern.AngularStrips1.A">#2A2A2A</Color>
     <Color x:Key="Color.Pattern.AngularStrips1.B">#202020</Color>
@@ -39,6 +41,7 @@
 
     <Color x:Key="Color.Border1">#313131</Color>
     <Color x:Key="Color.BorderHighlight1">#4A4A4A</Color>
+    <Color x:Key="Color.SeparationBar">#1A1A1A</Color>
 
     <!-- Solid brushes -->
     <SolidColorBrush x:Key="Brush.Black" Color="{StaticResource Color.Black}" />
@@ -46,6 +49,8 @@
     <SolidColorBrush x:Key="Brush.Text.AltActive" Color="{StaticResource Color.Text.AltActive}" />
     <SolidColorBrush x:Key="Brush.Text.Passive" Color="{StaticResource Color.Text.Passive}" />
     <SolidColorBrush x:Key="Brush.Text.AltPassive" Color="{StaticResource Color.Text.AltPassive}" />
+    <SolidColorBrush x:Key="Brush.Text.Passive2" Color="{StaticResource Color.Text.Passive2}" />
+    <SolidColorBrush x:Key="Brush.Text.AltPassive2" Color="{StaticResource Color.Text.AltPassive2}" />
     <SolidColorBrush x:Key="Brush.Fill1" Color="{StaticResource Color.Fill1}" />
     <SolidColorBrush x:Key="Brush.Fill1.TopHighlight" Color="{StaticResource Color.Fill1.TopHighlight}" />
     <SolidColorBrush x:Key="Brush.Fill2" Color="{StaticResource Color.Fill2}" />
@@ -70,6 +75,7 @@
         <GradientStop Color="{StaticResource Color.Accent3}" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="Brush.BorderHighlight1" Color="{StaticResource Color.BorderHighlight1}" />
+    <SolidColorBrush x:Key="Brush.SeparationBar" Color="{StaticResource Color.SeparationBar}" />
 
     <!-- Pattern brushes -->
     <LinearGradientBrush x:Key="Brush.Pattern.AngularStrips1"

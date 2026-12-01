@@ -45,18 +45,38 @@ class JobPlan:
     est_evals: int
     out_path: str
     preview_path: str
+    # ``label`` is the output filename stem (defaults to the model name);
+    # ``model_name`` keeps the weight name even when the two differ.
+    label: str = ""
+    model_name: str = ""
+    # ``--tree`` jobs keep the source-relative path as the job key and record
+    # the derived character/layer explicitly (the key is no longer ``a|b|c``).
+    rel_path: str = ""
+    character_name: str = ""
+    layer_name: str = ""
 
     @property
     def character(self) -> str:
+        if self.character_name:
+            return self.character_name
         return self.key.split("|", 2)[0]
 
     @property
     def layer(self) -> str:
+        if self.layer_name:
+            return self.layer_name
         return self.key.split("|", 2)[1]
 
     @property
     def model(self) -> str:
+        if self.model_name:
+            return self.model_name
         return self.key.split("|", 2)[2]
+
+    @property
+    def stem(self) -> str:
+        """Output filename stem: explicit label, else the model name."""
+        return self.label or self.model
 
 
 @dataclass(frozen=True)

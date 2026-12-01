@@ -44,7 +44,8 @@ internal static class OverlayTomlReader
             GradientTopRight = GetString(table, "gradient-top-right"),
             GradientBottomRight = GetString(table, "gradient-bottom-right"),
             AltGradientDirection = GetString(table, "alt-gradient-direction"),
-            BackgroundStyle = GetString(table, "background-style"),
+            BackgroundStyle = GetString(table, "background-style")
+                ?? GetString(table, "backgroundStyle"),
         };
     }
 

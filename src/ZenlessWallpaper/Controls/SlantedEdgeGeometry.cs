@@ -5,12 +5,34 @@ namespace ZenlessWallpaper.Controls;
 
 public static class SlantedEdgeGeometry
 {
+    /// <summary>
+    /// Angle of the slanted seam, in degrees. Shared with callers that need to line
+    /// segments up with the geometry (see SettingsWindow's layer pill).
+    /// </summary>
+    internal const double SlantAngleDegrees = 30.0;
+
+    /// <summary>
+    /// Horizontal run per unit of height for the slanted seam.
+    /// </summary>
+    internal static readonly double SlantSlope =
+        Math.Tan(SlantAngleDegrees * Math.PI / 180.0);
+
+    /// <summary>
+    /// Builds the slanted-edge shape used by buttons and pill segments.
+    /// </summary>
+    /// <param name="acuteCornerRadius">
+    /// Radius of the sharp corners. Scale this down for short tracks (for example the
+    /// 22px layer pill) so the seam stays a crisp cut instead of bowing open.
+    /// </param>
+    /// <param name="obtuseCornerRadius">Radius of the blunt corners.</param>
     public static Geometry Create(
         double width,
         double height,
         string? side,
         double inset,
-        double originalInset)
+        double originalInset,
+        double acuteCornerRadius = 6.0,
+        double obtuseCornerRadius = 12.0)
     {
         if (double.IsNaN(width) || double.IsNaN(height)
             || double.IsInfinity(width) || double.IsInfinity(height)
@@ -21,7 +43,7 @@ public static class SlantedEdgeGeometry
 
         inset = Math.Max(0.0, inset);
 
-        var slant = Math.Min(height * Math.Tan(30.0 * Math.PI / 180.0), width);
+        var slant = Math.Min(height * SlantSlope, width);
         var top = inset;
         var bottom = height - inset;
 
@@ -95,20 +117,20 @@ public static class SlantedEdgeGeometry
         {
             radii = new[]
             {
-                6.0 + adjustment,
+                acuteCornerRadius + adjustment,
                 basePillRadius + adjustment,
                 basePillRadius + adjustment,
-                12.0 + adjustment,
+                obtuseCornerRadius + adjustment,
             };
         }
         else if (string.Equals(side, "Both", StringComparison.OrdinalIgnoreCase))
         {
             radii = new[]
             {
-                6.0 + adjustment,
-                12.0 + adjustment,
-                6.0 + adjustment,
-                12.0 + adjustment,
+                acuteCornerRadius + adjustment,
+                obtuseCornerRadius + adjustment,
+                acuteCornerRadius + adjustment,
+                obtuseCornerRadius + adjustment,
             };
         }
         else
@@ -116,8 +138,8 @@ public static class SlantedEdgeGeometry
             radii = new[]
             {
                 basePillRadius + adjustment,
-                12.0 + adjustment,
-                6.0 + adjustment,
+                obtuseCornerRadius + adjustment,
+                acuteCornerRadius + adjustment,
                 basePillRadius + adjustment,
             };
         }

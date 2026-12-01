@@ -1,0 +1,5925 @@
+{
+  "generated_at": "2026-11-26T02:16:01+00:00",
+  "method": "continuous sub-pixel affine mapping of viewer-space alignments; exact 1-D piecewise-linear cumulative-sum area integral in float64; alpha is a coverage plane normalised by the full pixel span; linear-light RGB is normalised by the in-bounds span so padded edges never fringe; one 8-bit quantisation at the end with optional triangular +/-1 LSB RGB dither. Standalone PNGs use downscale_assets.downscale_one (exact area, linear light).",
+  "source_root": "upscaled-trimmed-asset",
+  "output_root": "upscaled-trimmed-asset-2280",
+  "alignment": "_layer_alignment.toml",
+  "target_height": 2280,
+  "dither": true,
+  "seed": 0,
+  "compress_level": 1,
+  "jobs": 8,
+  "job_info": {
+    "cpu_count": 32,
+    "requested": 8,
+    "ram_available_bytes": 38664953856,
+    "ram_budget_gib": 25.21,
+    "ram_cap_jobs": 21,
+    "jobs": 8,
+    "per_worker_gib": 1.2
+  },
+  "counts": {
+    "characters": 62,
+    "aligned_layers": 186,
+    "aligned_resumed": 0,
+    "standalone": 5,
+    "standalone_downscaled": 5,
+    "standalone_resumed": 0,
+    "standalone_skipped": 0
+  },
+  "characters": [
+    {
+      "folder": "Airspace Patrol Department/Sigrid de L'Azur",
+      "out_size": [
+        4784,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7414.921348314607,
+        "y_min": 11.9,
+        "y_max": 3545.74340904,
+        "width": 7414.921348314607,
+        "height": 3533.84340904,
+        "out_scale": 0.64518987858
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+          "out_rel": "Airspace Patrol Department/Sigrid de L'Azur/image-c0.png",
+          "src_size": [
+            7440,
+            3560
+          ],
+          "out_size": [
+            4784,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996629213483,
+          "total_scale": 0.643015081237,
+          "src_x_start": 0.0,
+          "src_y_start": 11.940248027057,
+          "sha256": "2a3e5fc08563ee6dba537e0636429058f6044a05499e7af2eacd210945e67c18",
+          "resumed": false,
+          "seconds": 44.929
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Airspace Patrol Department/Sigrid de L'Azur/image-c3.png",
+          "out_rel": "Airspace Patrol Department/Sigrid de L'Azur/image-c3.png",
+          "src_size": [
+            7440,
+            3560
+          ],
+          "out_size": [
+            4784,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996629213483,
+          "total_scale": 0.643015081237,
+          "src_x_start": 0.0,
+          "src_y_start": 11.940248027057,
+          "sha256": "b2adcbc7b2586b452f297e2e1a0095237e6cd99c67ad19bb732164e951094d89",
+          "resumed": false,
+          "seconds": 44.895
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Airspace Patrol Department/Sigrid de L'Azur/image-c6.png",
+          "out_rel": "Airspace Patrol Department/Sigrid de L'Azur/image-c6.png",
+          "src_size": [
+            7440,
+            3548
+          ],
+          "out_size": [
+            4784,
+            2280
+          ],
+          "transform": {
+            "dx": 2.3,
+            "dy": 11.9,
+            "scale": 0.99600998
+          },
+          "viewer_scale": 0.99600998,
+          "total_scale": 0.642615558061,
+          "src_x_start": -2.309213809283,
+          "src_y_start": 0.0,
+          "sha256": "dc6e9c65b0e83888cbfc08cb421af189aaf09da75893fb7c881b7391bb1e327a",
+          "resumed": false,
+          "seconds": 46.803
+        }
+      ]
+    },
+    {
+      "folder": "Angels of Delusion/Aria",
+      "out_size": [
+        4368,
+        2280
+      ],
+      "view": {
+        "x_min": -79.6,
+        "x_max": 6785.094104560622,
+        "y_min": 0.0,
+        "y_max": 3583.3,
+        "width": 6864.694104560623,
+        "height": 3583.3,
+        "out_scale": 0.636284988698
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Angels of Delusion/Aria/image-c0.png",
+          "out_rel": "Angels of Delusion/Aria/image-c0.png",
+          "src_size": [
+            6724,
+            3596
+          ],
+          "out_size": [
+            4368,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997775305895,
+          "total_scale": 0.634869449234,
+          "src_x_start": -79.777480490524,
+          "src_y_start": 0.0,
+          "sha256": "a5bb3ce36e55f9c386e4a27a8b5e5f37d1a60277cf71dad6e9eb6728b0535bed",
+          "resumed": false,
+          "seconds": 42.817
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Angels of Delusion/Aria/image-c3.png",
+          "out_rel": "Angels of Delusion/Aria/image-c3.png",
+          "src_size": [
+            6880,
+            3596
+          ],
+          "out_size": [
+            4368,
+            2280
+          ],
+          "transform": {
+            "dx": -79.6,
+            "dy": -0.3,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997775305895,
+          "total_scale": 0.634869449234,
+          "src_x_start": 0.0,
+          "src_y_start": 0.300668896321,
+          "sha256": "c415449331276cafbd6db62aa9af9b7658076c7c3263d74e6e29f0dc9b1bfe10",
+          "resumed": false,
+          "seconds": 45.141
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Angels of Delusion/Aria/image-c6.png",
+          "out_rel": "Angels of Delusion/Aria/image-c6.png",
+          "src_size": [
+            6724,
+            3588
+          ],
+          "out_size": [
+            4368,
+            2280
+          ],
+          "transform": {
+            "dx": -4.0,
+            "dy": -4.7,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.636284988698,
+          "src_x_start": -75.6,
+          "src_y_start": 4.7,
+          "sha256": "ec60c788c2cb30818a4a05b5569cd2ee4b99ee660a3d5601eadec6fc34311d82",
+          "resumed": false,
+          "seconds": 43.284
+        }
+      ]
+    },
+    {
+      "folder": "Angels of Delusion/Nangong Yu",
+      "out_size": [
+        4011,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7085.029469548133,
+        "y_min": 9.7,
+        "y_max": 4037.400492316,
+        "width": 7085.029469548133,
+        "height": 4027.700492316,
+        "out_scale": 0.566079827522
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Angels of Delusion/Nangong Yu/image-c0.png",
+          "out_rel": "Angels of Delusion/Nangong Yu/image-c0.png",
+          "src_size": [
+            7120,
+            4072
+          ],
+          "out_size": [
+            4011,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995088408644,
+          "total_scale": 0.563299474734,
+          "src_x_start": 0.0,
+          "src_y_start": 9.747877591313,
+          "sha256": "3604d5d6039374342a1d193f1f4a0b491b3cbd1e5db861065f45e24c096b4e46",
+          "resumed": false,
+          "seconds": 45.065
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Angels of Delusion/Nangong Yu/image-c3.png",
+          "out_rel": "Angels of Delusion/Nangong Yu/image-c3.png",
+          "src_size": [
+            7120,
+            4072
+          ],
+          "out_size": [
+            4011,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995088408644,
+          "total_scale": 0.563299474734,
+          "src_x_start": 0.0,
+          "src_y_start": 9.747877591313,
+          "sha256": "745081274982b9382a948b8cfaf070defc5544cba53886e6298839c65bcb337b",
+          "resumed": false,
+          "seconds": 44.807
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Angels of Delusion/Nangong Yu/image-c6.png",
+          "out_rel": "Angels of Delusion/Nangong Yu/image-c6.png",
+          "src_size": [
+            7120,
+            4052
+          ],
+          "out_size": [
+            4011,
+            2280
+          ],
+          "transform": {
+            "dx": 4.0,
+            "dy": 9.7,
+            "scale": 0.994003083
+          },
+          "viewer_scale": 0.994003083,
+          "total_scale": 0.562685093781,
+          "src_x_start": -4.024132387927,
+          "src_y_start": 0.0,
+          "sha256": "3971afe4635520dc812f911f62488f57e1bd1128d479fdd8283e9b5edf37348d",
+          "resumed": false,
+          "seconds": 39.69
+        }
+      ]
+    },
+    {
+      "folder": "Angels of Delusion/Sunna",
+      "out_size": [
+        4636,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7347.631578947368,
+        "y_min": 8.6,
+        "y_max": 3622.449276128,
+        "width": 7347.631578947368,
+        "height": 3613.849276128,
+        "out_scale": 0.630906223749
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Angels of Delusion/Sunna/image-c0.png",
+          "out_rel": "Angels of Delusion/Sunna/image-c0.png",
+          "src_size": [
+            7380,
+            3648
+          ],
+          "out_size": [
+            4636,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995614035088,
+          "total_scale": 0.628139091189,
+          "src_x_start": 0.0,
+          "src_y_start": 8.637885462555,
+          "sha256": "7e9e60281369f7f4498120f8e40e011e9cafa7ad39b4b5037edbf636086205b1",
+          "resumed": false,
+          "seconds": 44.973
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Angels of Delusion/Sunna/image-c3.png",
+          "out_rel": "Angels of Delusion/Sunna/image-c3.png",
+          "src_size": [
+            7380,
+            3648
+          ],
+          "out_size": [
+            4636,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995614035088,
+          "total_scale": 0.628139091189,
+          "src_x_start": 0.0,
+          "src_y_start": 8.637885462555,
+          "sha256": "d181d3842e3b0a2ee3f2b69aadb43df670ddd04708a0a848d234e81166dc1bd9",
+          "resumed": false,
+          "seconds": 46.186
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Angels of Delusion/Sunna/image-c6.png",
+          "out_rel": "Angels of Delusion/Sunna/image-c6.png",
+          "src_size": [
+            6960,
+            3632
+          ],
+          "out_size": [
+            4636,
+            2280
+          ],
+          "transform": {
+            "dx": 1.9,
+            "dy": 8.6,
+            "scale": 0.995002554
+          },
+          "viewer_scale": 0.995002554,
+          "total_scale": 0.627753303965,
+          "src_x_start": -1.909542837214,
+          "src_y_start": 0.0,
+          "sha256": "366c528afb74d4324c888a6e92c7f8a22603a0310e3a448e824bbf7709f6e441",
+          "resumed": false,
+          "seconds": 43.745
+        }
+      ]
+    },
+    {
+      "folder": "Belobog Heavy Industries/Anton",
+      "out_size": [
+        4611,
+        2280
+      ],
+      "view": {
+        "x_min": -2.8,
+        "x_max": 6693.2,
+        "y_min": 0.0,
+        "y_max": 3311.3,
+        "width": 6696.0,
+        "height": 3311.3,
+        "out_scale": 0.688551324253
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Belobog Heavy Industries/Anton/image-c0.png",
+          "out_rel": "Belobog Heavy Industries/Anton/image-c0.png",
+          "src_size": [
+            6680,
+            3312
+          ],
+          "out_size": [
+            4611,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688551324253,
+          "src_x_start": -2.8,
+          "src_y_start": 0.0,
+          "sha256": "886c2d4f0515349faeabb63c4a06afaa820647f26c919aa76c4292bbe6e26560",
+          "resumed": false,
+          "seconds": 35.281
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Belobog Heavy Industries/Anton/image-c3.png",
+          "out_rel": "Belobog Heavy Industries/Anton/image-c3.png",
+          "src_size": [
+            6696,
+            3316
+          ],
+          "out_size": [
+            4611,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998793727382,
+          "total_scale": 0.687720743645,
+          "src_x_start": -2.803381642512,
+          "src_y_start": 0.0,
+          "sha256": "6c3e8d08453feb428685cdf896831e46455244c4632ff083930997008935d41d",
+          "resumed": false,
+          "seconds": 36.464
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Belobog Heavy Industries/Anton/image-c6.png",
+          "out_rel": "Belobog Heavy Industries/Anton/image-c6.png",
+          "src_size": [
+            6696,
+            3312
+          ],
+          "out_size": [
+            4611,
+            2280
+          ],
+          "transform": {
+            "dx": -2.8,
+            "dy": -0.7,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688551324253,
+          "src_x_start": 0.0,
+          "src_y_start": 0.7,
+          "sha256": "caff6b1dfbe78a00573017335e2e1349e382d5d72e07a5623962e52e3a99b6cd",
+          "resumed": false,
+          "seconds": 37.141
+        }
+      ]
+    },
+    {
+      "folder": "Belobog Heavy Industries/Ben",
+      "out_size": [
+        6423,
+        2280
+      ],
+      "view": {
+        "x_min": -1266.8,
+        "x_max": 8064.0,
+        "y_min": 0.0,
+        "y_max": 3312.0,
+        "width": 9330.8,
+        "height": 3312.0,
+        "out_scale": 0.688405797101
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Belobog Heavy Industries/Ben/image-c0.png",
+          "out_rel": "Belobog Heavy Industries/Ben/image-c0.png",
+          "src_size": [
+            8064,
+            3312
+          ],
+          "out_size": [
+            6423,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688405797101,
+          "src_x_start": -1266.8,
+          "src_y_start": 0.0,
+          "sha256": "eccaa8345eeacd3da23bac186433cbb608d7daff9dea88b4e8bde3f06bdefd38",
+          "resumed": false,
+          "seconds": 47.733
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Belobog Heavy Industries/Ben/image-c3.png",
+          "out_rel": "Belobog Heavy Industries/Ben/image-c3.png",
+          "src_size": [
+            9328,
+            3312
+          ],
+          "out_size": [
+            6423,
+            2280
+          ],
+          "transform": {
+            "dx": -1266.8,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688405797101,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "7d47d035256161e379d278f195e3dedde9fe40a1d43820ebf8e133cdeb5a5636",
+          "resumed": false,
+          "seconds": 46.603
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Belobog Heavy Industries/Ben/image-c6.png",
+          "out_rel": "Belobog Heavy Industries/Ben/image-c6.png",
+          "src_size": [
+            8244,
+            3312
+          ],
+          "out_size": [
+            6423,
+            2280
+          ],
+          "transform": {
+            "dx": -182.8,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688405797101,
+          "src_x_start": -1084.0,
+          "src_y_start": 0.0,
+          "sha256": "cb7f5f1a107d80a88c33873e680829cf46fdc017e222a03cae5ecda6afb71973",
+          "resumed": false,
+          "seconds": 44.877
+        }
+      ]
+    },
+    {
+      "folder": "Belobog Heavy Industries/Grace",
+      "out_size": [
+        5471,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 8001.1,
+        "y_min": 3.8,
+        "y_max": 3337.9,
+        "width": 8001.1,
+        "height": 3334.1,
+        "out_scale": 0.683842716175
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Belobog Heavy Industries/Grace/image-c0.png",
+          "out_rel": "Belobog Heavy Industries/Grace/image-c0.png",
+          "src_size": [
+            8000,
+            3340
+          ],
+          "out_size": [
+            5471,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683842716175,
+          "src_x_start": 0.0,
+          "src_y_start": 3.8,
+          "sha256": "7327eb27574cb0ebf032babdcb36e226fa8078e105ad818b300c83528f45869d",
+          "resumed": false,
+          "seconds": 41.296
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Belobog Heavy Industries/Grace/image-c3.png",
+          "out_rel": "Belobog Heavy Industries/Grace/image-c3.png",
+          "src_size": [
+            8000,
+            3340
+          ],
+          "out_size": [
+            5471,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 3.8,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683842716175,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "a5481f2007de31913f430b253898935e578c4be4b943b5ee098db3757e7540d6",
+          "resumed": false,
+          "seconds": 44.689
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Belobog Heavy Industries/Grace/image-c6.png",
+          "out_rel": "Belobog Heavy Industries/Grace/image-c6.png",
+          "src_size": [
+            7652,
+            3340
+          ],
+          "out_size": [
+            5471,
+            2280
+          ],
+          "transform": {
+            "dx": 349.1,
+            "dy": -2.1,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683842716175,
+          "src_x_start": -349.1,
+          "src_y_start": 5.9,
+          "sha256": "dff5ebe322b515eec8c6824b3c984319fcc126949c9b97cbd00725978dfff6eb",
+          "resumed": false,
+          "seconds": 39.936
+        }
+      ]
+    },
+    {
+      "folder": "Belobog Heavy Industries/Koleda",
+      "out_size": [
+        7027,
+        2280
+      ],
+      "view": {
+        "x_min": -0.3,
+        "x_max": 10208.0,
+        "y_min": 0.0,
+        "y_max": 3312.0,
+        "width": 10208.3,
+        "height": 3312.0,
+        "out_scale": 0.688405797101
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Belobog Heavy Industries/Koleda/image-c0.png",
+          "out_rel": "Belobog Heavy Industries/Koleda/image-c0.png",
+          "src_size": [
+            10208,
+            3312
+          ],
+          "out_size": [
+            7027,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688405797101,
+          "src_x_start": -0.3,
+          "src_y_start": 0.0,
+          "sha256": "7bb9b094f40fc32a2015c5a096d3442d92e9a2f75f910d2ad477fd14eaa1db4b",
+          "resumed": false,
+          "seconds": 49.22
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Belobog Heavy Industries/Koleda/image-c3.png",
+          "out_rel": "Belobog Heavy Industries/Koleda/image-c3.png",
+          "src_size": [
+            10208,
+            3312
+          ],
+          "out_size": [
+            7027,
+            2280
+          ],
+          "transform": {
+            "dx": -0.3,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688405797101,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "3d599c0c8e7269bf146245bd0538334393f2b838263806cd3ea02e55db8ef498",
+          "resumed": false,
+          "seconds": 48.5
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Belobog Heavy Industries/Koleda/image-c6.png",
+          "out_rel": "Belobog Heavy Industries/Koleda/image-c6.png",
+          "src_size": [
+            10208,
+            3312
+          ],
+          "out_size": [
+            7027,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688405797101,
+          "src_x_start": -0.3,
+          "src_y_start": 0.0,
+          "sha256": "d0392cc4ac88518937adbb49bb31948b44ab2adb9fc5a17b59fb767fc543d3d7",
+          "resumed": false,
+          "seconds": 44.161
+        }
+      ]
+    },
+    {
+      "folder": "Covenant of Dayat/Remielle Dan",
+      "out_size": [
+        6144,
+        2280
+      ],
+      "view": {
+        "x_min": -118.0,
+        "x_max": 10180.477580813347,
+        "y_min": 6.4,
+        "y_max": 3828.0,
+        "width": 10298.477580813347,
+        "height": 3821.6,
+        "out_scale": 0.596608750262
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Covenant of Dayat/Remielle Dan/image-c0.png",
+          "out_rel": "Covenant of Dayat/Remielle Dan/image-c0.png",
+          "src_size": [
+            10200,
+            3836
+          ],
+          "out_size": [
+            6144,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997914494265,
+          "total_scale": 0.595364519291,
+          "src_x_start": -118.246603970742,
+          "src_y_start": 6.413375130617,
+          "sha256": "7dee1ee586e1e3f2c3d2da93a23712c2086b4208b886e2ddc7316cbe87fb2bd0",
+          "resumed": false,
+          "seconds": 33.775
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Covenant of Dayat/Remielle Dan/image-c3.png",
+          "out_rel": "Covenant of Dayat/Remielle Dan/image-c3.png",
+          "src_size": [
+            10320,
+            3836
+          ],
+          "out_size": [
+            6144,
+            2280
+          ],
+          "transform": {
+            "dx": -118.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997914494265,
+          "total_scale": 0.595364519291,
+          "src_x_start": 0.0,
+          "src_y_start": 6.413375130617,
+          "sha256": "8fed919a5c0db2ed42b1bffc2d9f499f267f29d72ab3b9ac1de28e5f72aef801",
+          "resumed": false,
+          "seconds": 35.163
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Covenant of Dayat/Remielle Dan/image-c6.png",
+          "out_rel": "Covenant of Dayat/Remielle Dan/image-c6.png",
+          "src_size": [
+            8516,
+            3828
+          ],
+          "out_size": [
+            6144,
+            2280
+          ],
+          "transform": {
+            "dx": -8.0,
+            "dy": 6.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.596608750262,
+          "src_x_start": -110.0,
+          "src_y_start": 0.0,
+          "sha256": "7ec3982ebc0eae7b9bc585295f20d4bde622dff3516631e89a795de2b50f00a2",
+          "resumed": false,
+          "seconds": 29.962
+        }
+      ]
+    },
+    {
+      "folder": "Criminal Investigation Special Response Team/Jane Doe",
+      "out_size": [
+        6870,
+        2280
+      ],
+      "view": {
+        "x_min": -2511.3,
+        "x_max": 7488.7,
+        "y_min": 0.0,
+        "y_max": 3319.0,
+        "width": 10000.0,
+        "height": 3319.0,
+        "out_scale": 0.686953901778
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Criminal Investigation Special Response Team/Jane Doe/image-c0.png",
+          "out_rel": "Criminal Investigation Special Response Team/Jane Doe/image-c0.png",
+          "src_size": [
+            7472,
+            3320
+          ],
+          "out_size": [
+            6870,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.686953901778,
+          "src_x_start": -2511.3,
+          "src_y_start": 0.0,
+          "sha256": "b0b9d7534d1aa51fcda7fbb7973e6df249322381cd79efc6e59205b7c947e45d",
+          "resumed": false,
+          "seconds": 27.459
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Criminal Investigation Special Response Team/Jane Doe/image-c3.png",
+          "out_rel": "Criminal Investigation Special Response Team/Jane Doe/image-c3.png",
+          "src_size": [
+            10000,
+            3320
+          ],
+          "out_size": [
+            6870,
+            2280
+          ],
+          "transform": {
+            "dx": -2511.3,
+            "dy": -0.9,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.686953901778,
+          "src_x_start": 0.0,
+          "src_y_start": 0.9,
+          "sha256": "ae160f4c5d1287390aec3f5f1ebfcdd78454374a52e8cf9ac000bc7157d42fce",
+          "resumed": false,
+          "seconds": 33.744
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Criminal Investigation Special Response Team/Jane Doe/image-c6.png",
+          "out_rel": "Criminal Investigation Special Response Team/Jane Doe/image-c6.png",
+          "src_size": [
+            7472,
+            3320
+          ],
+          "out_size": [
+            6870,
+            2280
+          ],
+          "transform": {
+            "dx": 1.4,
+            "dy": -1.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.686953901778,
+          "src_x_start": -2512.7,
+          "src_y_start": 1.0,
+          "sha256": "95af721ac8be3ea0a3df1d5c2399334e22c074865578862c5c11bbdd4bfbc8b9",
+          "resumed": false,
+          "seconds": 27.341
+        }
+      ]
+    },
+    {
+      "folder": "Criminal Investigation Special Response Team/Qingyi",
+      "out_size": [
+        6051,
+        2280
+      ],
+      "view": {
+        "x_min": -2547.1,
+        "x_max": 6242.297590361444,
+        "y_min": 1.6,
+        "y_max": 3313.679629,
+        "width": 8789.397590361445,
+        "height": 3312.079629,
+        "out_scale": 0.688389246453
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Criminal Investigation Special Response Team/Qingyi/image-c0.png",
+          "out_rel": "Criminal Investigation Special Response Team/Qingyi/image-c0.png",
+          "src_size": [
+            6096,
+            3316
+          ],
+          "out_size": [
+            6051,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 0.99930025
+          },
+          "viewer_scale": 0.99930025,
+          "total_scale": 0.687907546078,
+          "src_x_start": -2548.883581286005,
+          "src_y_start": 1.601120383989,
+          "sha256": "6bbc6ac059d784e9add86449b99b1cc3aadae793f12fc2eff0f84bc32cf654ac",
+          "resumed": false,
+          "seconds": 23.135
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Criminal Investigation Special Response Team/Qingyi/image-c3.png",
+          "out_rel": "Criminal Investigation Special Response Team/Qingyi/image-c3.png",
+          "src_size": [
+            6096,
+            3320
+          ],
+          "out_size": [
+            6051,
+            2280
+          ],
+          "transform": {
+            "dx": 1.9,
+            "dy": 1.2,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998795180723,
+          "total_scale": 0.687559861819,
+          "src_x_start": -2552.074788902292,
+          "src_y_start": 0.400482509047,
+          "sha256": "d19d42eab70ccd0ba97a937d9696d398c78ce81ef961881a007e9dd073ca7108",
+          "resumed": false,
+          "seconds": 23.068
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Criminal Investigation Special Response Team/Qingyi/image-c6.png",
+          "out_rel": "Criminal Investigation Special Response Team/Qingyi/image-c6.png",
+          "src_size": [
+            8800,
+            3320
+          ],
+          "out_size": [
+            6051,
+            2280
+          ],
+          "transform": {
+            "dx": -2547.1,
+            "dy": 1.6,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998795180723,
+          "total_scale": 0.687559861819,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "378a56c1219738f7448e5f994a7ce001389651f8ab9dbd9aa49f18e0661b4acf",
+          "resumed": false,
+          "seconds": 30.238
+        }
+      ]
+    },
+    {
+      "folder": "Criminal Investigation Special Response Team/Seth Lowell",
+      "out_size": [
+        6373,
+        2280
+      ],
+      "view": {
+        "x_min": -2436.0,
+        "x_max": 6836.549514456,
+        "y_min": 2.4,
+        "y_max": 3320.0,
+        "width": 9272.549514456,
+        "height": 3317.6,
+        "out_scale": 0.687243790692
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Criminal Investigation Special Response Team/Seth Lowell/image-c0.png",
+          "out_rel": "Criminal Investigation Special Response Team/Seth Lowell/image-c0.png",
+          "src_size": [
+            9280,
+            3324
+          ],
+          "out_size": [
+            6373,
+            2280
+          ],
+          "transform": {
+            "dx": -2436.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998796630566,
+          "total_scale": 0.68641678252,
+          "src_x_start": 0.0,
+          "src_y_start": 2.402891566265,
+          "sha256": "acf2c646f149ceab141eb3a475baa6817eae43944c7f5131cfbbddee542a4cd6",
+          "resumed": false,
+          "seconds": 33.131
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Criminal Investigation Special Response Team/Seth Lowell/image-c3.png",
+          "out_rel": "Criminal Investigation Special Response Team/Seth Lowell/image-c3.png",
+          "src_size": [
+            6840,
+            3324
+          ],
+          "out_size": [
+            6373,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998796630566,
+          "total_scale": 0.68641678252,
+          "src_x_start": -2438.934939759036,
+          "src_y_start": 2.402891566265,
+          "sha256": "08ab8662cbb48e913908b1dd1bc765a9337a5918521bfc4afac5f156f3aeb8c9",
+          "resumed": false,
+          "seconds": 27.08
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Criminal Investigation Special Response Team/Seth Lowell/image-c6.png",
+          "out_rel": "Criminal Investigation Special Response Team/Seth Lowell/image-c6.png",
+          "src_size": [
+            6836,
+            3320
+          ],
+          "out_size": [
+            6373,
+            2280
+          ],
+          "transform": {
+            "dx": 2.6,
+            "dy": 2.4,
+            "scale": 0.999700046
+          },
+          "viewer_scale": 0.999700046,
+          "total_scale": 0.687037649168,
+          "src_x_start": -2439.331687296932,
+          "src_y_start": 0.0,
+          "sha256": "b9c14548d1316233ee782d569217e8806d9ce775ef8d6974324dd3235b569765",
+          "resumed": false,
+          "seconds": 26.774
+        }
+      ]
+    },
+    {
+      "folder": "Criminal Investigation Special Response Team/Zhu Yuan",
+      "out_size": [
+        5283,
+        2280
+      ],
+      "view": {
+        "x_min": -1689.2,
+        "x_max": 5979.234958402702,
+        "y_min": 0.0,
+        "y_max": 3309.406552352,
+        "width": 7668.434958402702,
+        "height": 3309.406552352,
+        "out_scale": 0.688945272795
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Criminal Investigation Special Response Team/Zhu Yuan/image-c0.png",
+          "out_rel": "Criminal Investigation Special Response Team/Zhu Yuan/image-c0.png",
+          "src_size": [
+            5536,
+            3312
+          ],
+          "out_size": [
+            5283,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688945272795,
+          "src_x_start": -1689.2,
+          "src_y_start": 0.0,
+          "sha256": "ab306ee9a5065b3fc614992c9c83ea80bfb6380913836db77d06909bea0bfdb4",
+          "resumed": false,
+          "seconds": 21.667
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Criminal Investigation Special Response Team/Zhu Yuan/image-c3.png",
+          "out_rel": "Criminal Investigation Special Response Team/Zhu Yuan/image-c3.png",
+          "src_size": [
+            7680,
+            3316
+          ],
+          "out_size": [
+            5283,
+            2280
+          ],
+          "transform": {
+            "dx": -1689.2,
+            "dy": -1.6,
+            "scale": 0.999700046
+          },
+          "viewer_scale": 0.998494135209,
+          "total_scale": 0.687907814366,
+          "src_x_start": 0.0,
+          "src_y_start": 1.602413017344,
+          "sha256": "d7270b807550a94428383256c47d4b04f0e6d5f09e4c593f019f30604866122a",
+          "resumed": false,
+          "seconds": 26.733
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Criminal Investigation Special Response Team/Zhu Yuan/image-c6.png",
+          "out_rel": "Criminal Investigation Special Response Team/Zhu Yuan/image-c6.png",
+          "src_size": [
+            5112,
+            3312
+          ],
+          "out_size": [
+            5283,
+            2280
+          ],
+          "transform": {
+            "dx": 142.0,
+            "dy": -1.0,
+            "scale": 0.999700046
+          },
+          "viewer_scale": 0.999700046,
+          "total_scale": 0.688738620905,
+          "src_x_start": -1831.749440571697,
+          "src_y_start": 1.000300043999,
+          "sha256": "8168bb6e028690692aad319c2fe1c21493dff086b43e55b5944dd0fe4e7e05fe",
+          "resumed": false,
+          "seconds": 20.926
+        }
+      ]
+    },
+    {
+      "folder": "Cunning Hares/Anby",
+      "out_size": [
+        7032,
+        2280
+      ],
+      "view": {
+        "x_min": -4.3,
+        "x_max": 10198.597296416001,
+        "y_min": 3.8,
+        "y_max": 3312.0,
+        "width": 10202.897296416,
+        "height": 3308.2,
+        "out_scale": 0.689196541926
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Cunning Hares/Anby/image-c0.png",
+          "out_rel": "Cunning Hares/Anby/image-c0.png",
+          "src_size": [
+            7144,
+            3316
+          ],
+          "out_size": [
+            7032,
+            2280
+          ],
+          "transform": {
+            "dx": 3053.5,
+            "dy": 2.9,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998793727382,
+          "total_scale": 0.688365183009,
+          "src_x_start": -3061.492995169082,
+          "src_y_start": 0.901086956522,
+          "sha256": "421ec1796cbaf887d48dea70a48667b7936daea4326d47fab32f25ac946035e6",
+          "resumed": false,
+          "seconds": 27.095
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Cunning Hares/Anby/image-c3.png",
+          "out_rel": "Cunning Hares/Anby/image-c3.png",
+          "src_size": [
+            10208,
+            3316
+          ],
+          "out_size": [
+            7032,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998793727382,
+          "total_scale": 0.688365183009,
+          "src_x_start": -4.305193236715,
+          "src_y_start": 3.804589371981,
+          "sha256": "aebc185f0992a31e5265b9479c960fa1c23cd35dda23d30f577e155d85d1b751",
+          "resumed": false,
+          "seconds": 35.967
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Cunning Hares/Anby/image-c6.png",
+          "out_rel": "Cunning Hares/Anby/image-c6.png",
+          "src_size": [
+            10208,
+            3312
+          ],
+          "out_size": [
+            7032,
+            2280
+          ],
+          "transform": {
+            "dx": -4.3,
+            "dy": 3.8,
+            "scale": 0.999500127
+          },
+          "viewer_scale": 0.999500127,
+          "total_scale": 0.688852031183,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "713a3507ad722e3eec00ba9a9b11f123271a6720bef429a5af4a834396ca7d38",
+          "resumed": false,
+          "seconds": 36.717
+        }
+      ]
+    },
+    {
+      "folder": "Cunning Hares/Billy",
+      "out_size": [
+        7003,
+        2280
+      ],
+      "view": {
+        "x_min": -1.8,
+        "x_max": 10202.716346153846,
+        "y_min": 1.8,
+        "y_max": 3324.0,
+        "width": 10204.516346153845,
+        "height": 3322.2,
+        "out_scale": 0.686292216001
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Cunning Hares/Billy/image-c0.png",
+          "out_rel": "Cunning Hares/Billy/image-c0.png",
+          "src_size": [
+            10208,
+            3328
+          ],
+          "out_size": [
+            7003,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998798076923,
+          "total_scale": 0.68546734555,
+          "src_x_start": -1.802166064982,
+          "src_y_start": 1.802166064982,
+          "sha256": "b198c91ca36eb077c6b647f3d5acdcbdebb9ea42ca8cb6599ebaa3fa421a7911",
+          "resumed": false,
+          "seconds": 36.118
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Cunning Hares/Billy/image-c3.png",
+          "out_rel": "Cunning Hares/Billy/image-c3.png",
+          "src_size": [
+            8140,
+            3328
+          ],
+          "out_size": [
+            7003,
+            2280
+          ],
+          "transform": {
+            "dx": 2072.5,
+            "dy": 1.94289029e-16,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998798076923,
+          "total_scale": 0.68546734555,
+          "src_x_start": -2076.79614921781,
+          "src_y_start": 1.802166064982,
+          "sha256": "dc0b119285717e2b0042ccf2a4af02fc3802f51f4e76add5b1ea3d21097cc748",
+          "resumed": false,
+          "seconds": 31.442
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Cunning Hares/Billy/image-c6.png",
+          "out_rel": "Cunning Hares/Billy/image-c6.png",
+          "src_size": [
+            10208,
+            3324
+          ],
+          "out_size": [
+            7003,
+            2280
+          ],
+          "transform": {
+            "dx": -1.8,
+            "dy": 1.8,
+            "scale": 0.999500127
+          },
+          "viewer_scale": 0.999500127,
+          "total_scale": 0.685949157053,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "64aa9c0498f3da4b29aadb19a4b81c0b5d45fc97e71ca6e4ed8d29cb541f825f",
+          "resumed": false,
+          "seconds": 36.582
+        }
+      ]
+    },
+    {
+      "folder": "Cunning Hares/Nekomata",
+      "out_size": [
+        7079,
+        2280
+      ],
+      "view": {
+        "x_min": -1185.6,
+        "x_max": 9060.333014354066,
+        "y_min": 4.7,
+        "y_max": 3304.80673596,
+        "width": 10245.933014354066,
+        "height": 3300.10673596,
+        "out_scale": 0.690886744709
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Cunning Hares/Nekomata/image-c0.png",
+          "out_rel": "Cunning Hares/Nekomata/image-c0.png",
+          "src_size": [
+            8064,
+            3320
+          ],
+          "out_size": [
+            7079,
+            2280
+          ],
+          "transform": {
+            "dx": 14.8,
+            "dy": 4.7,
+            "scale": 0.994008053
+          },
+          "viewer_scale": 0.994008053,
+          "total_scale": 0.686746987952,
+          "src_x_start": -1207.636091455287,
+          "src_y_start": 0.0,
+          "sha256": "88223fbd8d20e2251bcde3881fa7ad811d1545dd1f87c69d0c2018c9183d7428",
+          "resumed": false,
+          "seconds": 30.626
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Cunning Hares/Nekomata/image-c3.png",
+          "out_rel": "Cunning Hares/Nekomata/image-c3.png",
+          "src_size": [
+            10320,
+            3344
+          ],
+          "out_size": [
+            7079,
+            2280
+          ],
+          "transform": {
+            "dx": -1185.6,
+            "dy": -4.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.992822966507,
+          "total_scale": 0.685928227403,
+          "src_x_start": 0.0,
+          "src_y_start": 8.762891566265,
+          "sha256": "10ba5d42d5e5e221f9488b9b55d2faca084046cf2db40008ba4f08a2e689911f",
+          "resumed": false,
+          "seconds": 37.205
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Cunning Hares/Nekomata/image-c6.png",
+          "out_rel": "Cunning Hares/Nekomata/image-c6.png",
+          "src_size": [
+            8040,
+            3340
+          ],
+          "out_size": [
+            7079,
+            2280
+          ],
+          "transform": {
+            "dx": 28.6,
+            "dy": -8.4,
+            "scale": 0.999000505
+          },
+          "viewer_scale": 0.993018466048,
+          "total_scale": 0.686063295444,
+          "src_x_start": -1222.73657692628,
+          "src_y_start": 13.192101101741,
+          "sha256": "2878b289d17141142d5238cd38412c644f937610347cc096c88299dbdc32a27f",
+          "resumed": false,
+          "seconds": 29.993
+        }
+      ]
+    },
+    {
+      "folder": "Cunning Hares/Nicole",
+      "out_size": [
+        3625,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 5316.0,
+        "y_min": 0.0,
+        "y_max": 3344.0,
+        "width": 5316.0,
+        "height": 3344.0,
+        "out_scale": 0.681818181818
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Cunning Hares/Nicole/image-c0.png",
+          "out_rel": "Cunning Hares/Nicole/image-c0.png",
+          "src_size": [
+            5304,
+            3344
+          ],
+          "out_size": [
+            3625,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.681818181818,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "57e286472dad01888b977f0b5d248ec7d2e896a62048465e2d2de660fa382108",
+          "resumed": false,
+          "seconds": 18.459
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Cunning Hares/Nicole/image-c3.png",
+          "out_rel": "Cunning Hares/Nicole/image-c3.png",
+          "src_size": [
+            5304,
+            3344
+          ],
+          "out_size": [
+            3625,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.681818181818,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "3f638a7d08b44357a3ae6062edc3580dca7ce15cee9d42fcc9a1c35ea03f5c97",
+          "resumed": false,
+          "seconds": 18.785
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Cunning Hares/Nicole/image-c6.png",
+          "out_rel": "Cunning Hares/Nicole/image-c6.png",
+          "src_size": [
+            5316,
+            3344
+          ],
+          "out_size": [
+            3625,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.681818181818,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "8d6def1440f5d1513a385136da81a115228232ccda269eb61ac4b8c977756682",
+          "resumed": false,
+          "seconds": 18.82
+        }
+      ]
+    },
+    {
+      "folder": "Cunning Hares/Starlight - Billy Kid",
+      "out_size": [
+        5375,
+        2280
+      ],
+      "view": {
+        "x_min": -0.2,
+        "x_max": 8192.0,
+        "y_min": 1.1,
+        "y_max": 3476.0,
+        "width": 8192.2,
+        "height": 3474.9,
+        "out_scale": 0.656133989467
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Cunning Hares/Starlight - Billy Kid/image-c0.png",
+          "out_rel": "Cunning Hares/Starlight - Billy Kid/image-c0.png",
+          "src_size": [
+            8192,
+            3476
+          ],
+          "out_size": [
+            5375,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656133989467,
+          "src_x_start": -0.2,
+          "src_y_start": 1.1,
+          "sha256": "d50e57cd4776bcae437b56a9d62b3e20f19195687a0c58a2e8fb054843f069df",
+          "resumed": false,
+          "seconds": 29.683
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Cunning Hares/Starlight - Billy Kid/image-c3.png",
+          "out_rel": "Cunning Hares/Starlight - Billy Kid/image-c3.png",
+          "src_size": [
+            8068,
+            3480
+          ],
+          "out_size": [
+            5375,
+            2280
+          ],
+          "transform": {
+            "dx": 73.0,
+            "dy": 0.6,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998850574713,
+          "total_scale": 0.655379812468,
+          "src_x_start": -73.284234752589,
+          "src_y_start": 0.500575373993,
+          "sha256": "56c20645c4a9847e96ecce4b7fa5ccc27bd9cb29a225d6dc2cae6a387eb79a2e",
+          "resumed": false,
+          "seconds": 29.673
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Cunning Hares/Starlight - Billy Kid/image-c6.png",
+          "out_rel": "Cunning Hares/Starlight - Billy Kid/image-c6.png",
+          "src_size": [
+            8192,
+            3476
+          ],
+          "out_size": [
+            5375,
+            2280
+          ],
+          "transform": {
+            "dx": -0.2,
+            "dy": 1.1,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656133989467,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "463f224b24579ef32e104228daeedc76dbd77451ea25b88eda00076edacb5590",
+          "resumed": false,
+          "seconds": 30.059
+        }
+      ]
+    },
+    {
+      "folder": "External Strategy Department/Norma Hollowell",
+      "out_size": [
+        5829,
+        2280
+      ],
+      "view": {
+        "x_min": -1.0,
+        "x_max": 8478.025068464,
+        "y_min": 7.5,
+        "y_max": 3324.0,
+        "width": 8479.025068464,
+        "height": 3316.5,
+        "out_scale": 0.687471732248
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "External Strategy Department/Norma Hollowell/image-c0.png",
+          "out_rel": "External Strategy Department/Norma Hollowell/image-c0.png",
+          "src_size": [
+            8496,
+            3332
+          ],
+          "out_size": [
+            5829,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997599039616,
+          "total_scale": 0.685821139853,
+          "src_x_start": -1.002406738869,
+          "src_y_start": 7.518050541516,
+          "sha256": "1cac1c3c27ba0fdfa24d3049bbec26f26d1b20aa2f0219ef7a2809b64e522e9a",
+          "resumed": false,
+          "seconds": 30.585
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "External Strategy Department/Norma Hollowell/image-c3.png",
+          "out_rel": "External Strategy Department/Norma Hollowell/image-c3.png",
+          "src_size": [
+            8496,
+            3332
+          ],
+          "out_size": [
+            5829,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997599039616,
+          "total_scale": 0.685821139853,
+          "src_x_start": -1.002406738869,
+          "src_y_start": 7.518050541516,
+          "sha256": "55d71ef85dead0c46f6a045f269fb57d978eb64619a7f4faacb6d0c1dbd6d7f6",
+          "resumed": false,
+          "seconds": 30.609
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "External Strategy Department/Norma Hollowell/image-c6.png",
+          "out_rel": "External Strategy Department/Norma Hollowell/image-c6.png",
+          "src_size": [
+            8496,
+            3324
+          ],
+          "out_size": [
+            5829,
+            2280
+          ],
+          "transform": {
+            "dx": -1.0,
+            "dy": 7.5,
+            "scale": 0.998002009
+          },
+          "viewer_scale": 0.998002009,
+          "total_scale": 0.686098169914,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "410cd57dbcbd356ea6ee15fb847b56920cc6223d6b9211f1aa50e0db869f2ed6",
+          "resumed": false,
+          "seconds": 29.838
+        }
+      ]
+    },
+    {
+      "folder": "External Strategy Department/Velina Airgid",
+      "out_size": [
+        4029,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 6026.87776484284,
+        "y_min": 8.0,
+        "y_max": 3418.297319776,
+        "width": 6026.87776484284,
+        "height": 3410.297319776,
+        "out_scale": 0.668563408468
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "External Strategy Department/Velina Airgid/image-c0.png",
+          "out_rel": "External Strategy Department/Velina Airgid/image-c0.png",
+          "src_size": [
+            6048,
+            3436
+          ],
+          "out_size": [
+            4029,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996507566938,
+          "total_scale": 0.666228495517,
+          "src_x_start": 0.0,
+          "src_y_start": 8.028037383178,
+          "sha256": "83f6fcedd62900d226501eda708bfae4191bf0eaf55b9015c324f44928f0cc10",
+          "resumed": false,
+          "seconds": 20.549
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "External Strategy Department/Velina Airgid/image-c3.png",
+          "out_rel": "External Strategy Department/Velina Airgid/image-c3.png",
+          "src_size": [
+            6040,
+            3440
+          ],
+          "out_size": [
+            4029,
+            2280
+          ],
+          "transform": {
+            "dx": 2.4,
+            "dy": 0.9,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995348837209,
+          "total_scale": 0.66545381122,
+          "src_x_start": -2.411214953271,
+          "src_y_start": 7.133177570093,
+          "sha256": "e8029b48d379c6ea6ee1e496ff1993b39ec10d2e06f54334c086e23d603dd38f",
+          "resumed": false,
+          "seconds": 20.699
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "External Strategy Department/Velina Airgid/image-c6.png",
+          "out_rel": "External Strategy Department/Velina Airgid/image-c6.png",
+          "src_size": [
+            6048,
+            3424
+          ],
+          "out_size": [
+            4029,
+            2280
+          ],
+          "transform": {
+            "dx": 0.6,
+            "dy": 8.0,
+            "scale": 0.995998049
+          },
+          "viewer_scale": 0.995998049,
+          "total_scale": 0.665887850467,
+          "src_x_start": -0.602410818578,
+          "src_y_start": 0.0,
+          "sha256": "e358cd8d7582705468648f17e7a8f654fe9b827341fe98695514e253de0a18ea",
+          "resumed": false,
+          "seconds": 19.512
+        }
+      ]
+    },
+    {
+      "folder": "Flint Workshop/Claret Flint",
+      "out_size": [
+        4133,
+        2280
+      ],
+      "view": {
+        "x_min": -59.4,
+        "x_max": 7111.71334002006,
+        "y_min": 7.5,
+        "y_max": 3963.612162852,
+        "width": 7171.11334002006,
+        "height": 3956.112162852,
+        "out_scale": 0.576323396846
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Flint Workshop/Claret Flint/image-c0.png",
+          "out_rel": "Flint Workshop/Claret Flint/image-c0.png",
+          "src_size": [
+            7060,
+            3988
+          ],
+          "out_size": [
+            4133,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995987963892,
+          "total_scale": 0.574011166568,
+          "src_x_start": -59.639274924471,
+          "src_y_start": 7.530211480363,
+          "sha256": "773aa8857d536bf0e82f3da574f13fb17c255bb91994901709b98d1fcb1c5120",
+          "resumed": false,
+          "seconds": 23.711
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Flint Workshop/Claret Flint/image-c3.png",
+          "out_rel": "Flint Workshop/Claret Flint/image-c3.png",
+          "src_size": [
+            7200,
+            3988
+          ],
+          "out_size": [
+            4133,
+            2280
+          ],
+          "transform": {
+            "dx": -59.4,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995987963892,
+          "total_scale": 0.574011166568,
+          "src_x_start": 0.0,
+          "src_y_start": 7.530211480363,
+          "sha256": "0beb0f28bf62a4c604f381de51eac7835c808bf0dc271ed3b2bff06603c29a27",
+          "resumed": false,
+          "seconds": 23.642
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Flint Workshop/Claret Flint/image-c6.png",
+          "out_rel": "Flint Workshop/Claret Flint/image-c6.png",
+          "src_size": [
+            7040,
+            3972
+          ],
+          "out_size": [
+            4133,
+            2280
+          ],
+          "transform": {
+            "dx": -0.3,
+            "dy": 7.5,
+            "scale": 0.996000041
+          },
+          "viewer_scale": 0.996000041,
+          "total_scale": 0.574018126888,
+          "src_x_start": -59.337346954989,
+          "src_y_start": 0.0,
+          "sha256": "69863a2178da45bd07b66ff9a5057d5722f70ea5b4605d26ceb93ff9e996f5c8",
+          "resumed": false,
+          "seconds": 23.966
+        }
+      ]
+    },
+    {
+      "folder": "Flint Workshop/Roxy Ifrita Pryce",
+      "out_size": [
+        5797,
+        2280
+      ],
+      "view": {
+        "x_min": -1.0,
+        "x_max": 8798.364233968,
+        "y_min": 11.7,
+        "y_max": 3472.57110468,
+        "width": 8799.364233968,
+        "height": 3460.87110468,
+        "out_scale": 0.658793676805
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Flint Workshop/Roxy Ifrita Pryce/image-c0.png",
+          "out_rel": "Flint Workshop/Roxy Ifrita Pryce/image-c0.png",
+          "src_size": [
+            8848,
+            3500
+          ],
+          "out_size": [
+            5797,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.994285714286,
+          "total_scale": 0.655029141509,
+          "src_x_start": -1.005747126437,
+          "src_y_start": 11.76724137931,
+          "sha256": "c9344ccf7a061db6e6eaf7367f2ab4deb1ffb0c737a32215d7fb805cb1dc6955",
+          "resumed": false,
+          "seconds": 30.628
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Flint Workshop/Roxy Ifrita Pryce/image-c3.png",
+          "out_rel": "Flint Workshop/Roxy Ifrita Pryce/image-c3.png",
+          "src_size": [
+            8848,
+            3500
+          ],
+          "out_size": [
+            5797,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.994285714286,
+          "total_scale": 0.655029141509,
+          "src_x_start": -1.005747126437,
+          "src_y_start": 11.76724137931,
+          "sha256": "6300970d74ddbb6df6113f35d359dfe275451364abb9738dc2b06c6b4a9bb751",
+          "resumed": false,
+          "seconds": 31.242
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Flint Workshop/Roxy Ifrita Pryce/image-c6.png",
+          "out_rel": "Flint Workshop/Roxy Ifrita Pryce/image-c6.png",
+          "src_size": [
+            8848,
+            3480
+          ],
+          "out_size": [
+            5797,
+            2280
+          ],
+          "transform": {
+            "dx": -1.0,
+            "dy": 11.7,
+            "scale": 0.994503191
+          },
+          "viewer_scale": 0.994503191,
+          "total_scale": 0.655172413793,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "fc45109b5875d788e37298c5cff89577853a44e9f6e0210eb20a7f67599ae8d2",
+          "resumed": false,
+          "seconds": 31.044
+        }
+      ]
+    },
+    {
+      "folder": "Hollow Special Operations Section 6/Asaba Harumasa",
+      "out_size": [
+        6007,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 8790.54037532,
+        "y_min": 0.0,
+        "y_max": 3336.6616867,
+        "width": 8790.54037532,
+        "height": 3336.6616867,
+        "out_scale": 0.683317703167
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Hollow Special Operations Section 6/Asaba Harumasa/image-c0.png",
+          "out_rel": "Hollow Special Operations Section 6/Asaba Harumasa/image-c0.png",
+          "src_size": [
+            8800,
+            3344
+          ],
+          "out_size": [
+            6007,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998803827751,
+          "total_scale": 0.682500337493,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "b4579bbe4d377df712d310fc8abf06c3f578c5d6dfde79d493ea519117404857",
+          "resumed": false,
+          "seconds": 30.345
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Hollow Special Operations Section 6/Asaba Harumasa/image-c3.png",
+          "out_rel": "Hollow Special Operations Section 6/Asaba Harumasa/image-c3.png",
+          "src_size": [
+            8800,
+            3344
+          ],
+          "out_size": [
+            6007,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998803827751,
+          "total_scale": 0.682500337493,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "6f543c63bc8d8f49c1789949566493cd193782ecf3de6688a79fddf9078fb0b3",
+          "resumed": false,
+          "seconds": 30.999
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Hollow Special Operations Section 6/Asaba Harumasa/image-c6.png",
+          "out_rel": "Hollow Special Operations Section 6/Asaba Harumasa/image-c6.png",
+          "src_size": [
+            8664,
+            3340
+          ],
+          "out_size": [
+            6007,
+            2280
+          ],
+          "transform": {
+            "dx": 135.2,
+            "dy": 0.0,
+            "scale": 0.999000505
+          },
+          "viewer_scale": 0.999000505,
+          "total_scale": 0.682634730539,
+          "src_x_start": -135.335266922613,
+          "src_y_start": 0.0,
+          "sha256": "15d3ef24d1443250d3c93b60f49a647b87ea24136abe6826527419e1c72f85f3",
+          "resumed": false,
+          "seconds": 29.773
+        }
+      ]
+    },
+    {
+      "folder": "Hollow Special Operations Section 6/Hoshimi Miyabi",
+      "out_size": [
+        7072,
+        2280
+      ],
+      "view": {
+        "x_min": -751.7,
+        "x_max": 9547.680732879999,
+        "y_min": 7.6,
+        "y_max": 3328.0,
+        "width": 10299.38073288,
+        "height": 3320.4,
+        "out_scale": 0.686664257318
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c0.png",
+          "out_rel": "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c0.png",
+          "src_size": [
+            8544,
+            3340
+          ],
+          "out_size": [
+            7072,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996407185629,
+          "total_scale": 0.684197200106,
+          "src_x_start": -754.410456730769,
+          "src_y_start": 7.627403846154,
+          "sha256": "1a3645b7cf23e0f2cd10a22849dcade9d37c819081283bc323baf7063cb0ea41",
+          "resumed": false,
+          "seconds": 30.217
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c3.png",
+          "out_rel": "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c3.png",
+          "src_size": [
+            10320,
+            3336
+          ],
+          "out_size": [
+            7072,
+            2280
+          ],
+          "transform": {
+            "dx": -748.6,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997601918465,
+          "total_scale": 0.685017580442,
+          "src_x_start": -3.107451923077,
+          "src_y_start": 7.618269230769,
+          "sha256": "956202dc13b690232fafc5f0f5d3e47bd99c3d024ee8753f45ac8d68cd562859",
+          "resumed": false,
+          "seconds": 36.201
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c6.png",
+          "out_rel": "Hollow Special Operations Section 6/Hoshimi Miyabi/image-c6.png",
+          "src_size": [
+            10320,
+            3328
+          ],
+          "out_size": [
+            7072,
+            2280
+          ],
+          "transform": {
+            "dx": -751.7,
+            "dy": 7.6,
+            "scale": 0.998002009
+          },
+          "viewer_scale": 0.998002009,
+          "total_scale": 0.685292308312,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "257e0830ca1f721e2228ee87371f31d72d245c1788619d9a2ad5b5c6bdedec21",
+          "resumed": false,
+          "seconds": 35.937
+        }
+      ]
+    },
+    {
+      "folder": "Hollow Special Operations Section 6/Soukaku",
+      "out_size": [
+        5056,
+        2280
+      ],
+      "view": {
+        "x_min": -395.6,
+        "x_max": 6941.05970872,
+        "y_min": 3.7,
+        "y_max": 3312.0,
+        "width": 7336.659708720001,
+        "height": 3308.3,
+        "out_scale": 0.689175709579
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Hollow Special Operations Section 6/Soukaku/image-c0.png",
+          "out_rel": "Hollow Special Operations Section 6/Soukaku/image-c0.png",
+          "src_size": [
+            6936,
+            3312
+          ],
+          "out_size": [
+            5056,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.689175709579,
+          "src_x_start": -395.6,
+          "src_y_start": 3.7,
+          "sha256": "295e2b80ad849d3bd660eeca0726d7a7c1ed482f1567c26a638d040beac1b2ee",
+          "resumed": false,
+          "seconds": 23.57
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Hollow Special Operations Section 6/Soukaku/image-c3.png",
+          "out_rel": "Hollow Special Operations Section 6/Soukaku/image-c3.png",
+          "src_size": [
+            6936,
+            3316
+          ],
+          "out_size": [
+            5056,
+            2280
+          ],
+          "transform": {
+            "dx": 3.7,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998793727382,
+          "total_scale": 0.688344375792,
+          "src_x_start": -399.782246376812,
+          "src_y_start": 3.704468599034,
+          "sha256": "6f39164401dadf2310c4b0274549d7c8fd65a9f40b818e70876c71f3d27b4558",
+          "resumed": false,
+          "seconds": 24.091
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Hollow Special Operations Section 6/Soukaku/image-c6.png",
+          "out_rel": "Hollow Special Operations Section 6/Soukaku/image-c6.png",
+          "src_size": [
+            7344,
+            3312
+          ],
+          "out_size": [
+            5056,
+            2280
+          ],
+          "transform": {
+            "dx": -395.6,
+            "dy": 3.7,
+            "scale": 0.999000505
+          },
+          "viewer_scale": 0.999000505,
+          "total_scale": 0.688486881903,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "b6e127094da10186346e01e6c99aaa8e894b38837136df3f34ef7089852f512e",
+          "resumed": false,
+          "seconds": 25.364
+        }
+      ]
+    },
+    {
+      "folder": "Hollow Special Operations Section 6/Tsukishiro Yanagi",
+      "out_size": [
+        4930,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7171.900295199999,
+        "y_min": 9.9,
+        "y_max": 3327.000070548,
+        "width": 7171.900295199999,
+        "height": 3317.100070548,
+        "out_scale": 0.687347367131
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c0.png",
+          "out_rel": "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c0.png",
+          "src_size": [
+            6800,
+            3340
+          ],
+          "out_size": [
+            4930,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997604790419,
+          "total_scale": 0.685701026132,
+          "src_x_start": 0.0,
+          "src_y_start": 9.923769507803,
+          "sha256": "51d9b790d0d489ab8e617102ce5505ad8a173bccb633d553436a945d02237a29",
+          "resumed": false,
+          "seconds": 23.392
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c3.png",
+          "out_rel": "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c3.png",
+          "src_size": [
+            7200,
+            3344
+          ],
+          "out_size": [
+            4930,
+            2280
+          ],
+          "transform": {
+            "dx": 3.7,
+            "dy": -1.4,
+            "scale": 0.998919589
+          },
+          "viewer_scale": 0.995334949327,
+          "total_scale": 0.684140856833,
+          "src_x_start": -3.717341586873,
+          "src_y_start": 11.352962143694,
+          "sha256": "f6205dd08c827449cac0ddb8a3879ee9c5bb4b5da5884dd8b819efaaf371db01",
+          "resumed": false,
+          "seconds": 24.167
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c6.png",
+          "out_rel": "Hollow Special Operations Section 6/Tsukishiro Yanagi/image-c6.png",
+          "src_size": [
+            7200,
+            3332
+          ],
+          "out_size": [
+            4930,
+            2280
+          ],
+          "transform": {
+            "dx": 0.7,
+            "dy": 9.9,
+            "scale": 0.996000041
+          },
+          "viewer_scale": 0.996000041,
+          "total_scale": 0.684598005843,
+          "src_x_start": -0.702811216049,
+          "src_y_start": 0.0,
+          "sha256": "94e3c05927b00e0de8bd2d44d52126634542add131951635f9a7ca912eb9efbb",
+          "resumed": false,
+          "seconds": 23.354
+        }
+      ]
+    },
+    {
+      "folder": "Krampus Compliance Authority/Banyue",
+      "out_size": [
+        6770,
+        2280
+      ],
+      "view": {
+        "x_min": -0.4,
+        "x_max": 10320.0,
+        "y_min": 0.4,
+        "y_max": 3476.0,
+        "width": 10320.4,
+        "height": 3475.6,
+        "out_scale": 0.656001841409
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Krampus Compliance Authority/Banyue/image-c0.png",
+          "out_rel": "Krampus Compliance Authority/Banyue/image-c0.png",
+          "src_size": [
+            10320,
+            3476
+          ],
+          "out_size": [
+            6770,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656001841409,
+          "src_x_start": -0.4,
+          "src_y_start": 0.4,
+          "sha256": "8235162c764652cf8a42c5f96856db795858f78fb1f2b82d780a4e68aa05bb79",
+          "resumed": false,
+          "seconds": 30.293
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Krampus Compliance Authority/Banyue/image-c3.png",
+          "out_rel": "Krampus Compliance Authority/Banyue/image-c3.png",
+          "src_size": [
+            10320,
+            3476
+          ],
+          "out_size": [
+            6770,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656001841409,
+          "src_x_start": -0.4,
+          "src_y_start": 0.4,
+          "sha256": "9001d9ffde1b38bcf8d3593de3b12348f032ed2e5eb93b7b6bc967097d155f0d",
+          "resumed": false,
+          "seconds": 30.05
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Krampus Compliance Authority/Banyue/image-c6.png",
+          "out_rel": "Krampus Compliance Authority/Banyue/image-c6.png",
+          "src_size": [
+            9028,
+            3476
+          ],
+          "out_size": [
+            6770,
+            2280
+          ],
+          "transform": {
+            "dx": -0.4,
+            "dy": 0.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656001841409,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "e9848022cbc4af8aa8763da2dff67fee8e9e5de44651f88613fe4d2970be6333",
+          "resumed": false,
+          "seconds": 28.85
+        }
+      ]
+    },
+    {
+      "folder": "Krampus Compliance Authority/Dialyn",
+      "out_size": [
+        5097,
+        2280
+      ],
+      "view": {
+        "x_min": -55.3,
+        "x_max": 7624.7,
+        "y_min": 0.6,
+        "y_max": 3436.0,
+        "width": 7680.0,
+        "height": 3435.4,
+        "out_scale": 0.663678174303
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Krampus Compliance Authority/Dialyn/image-c0.png",
+          "out_rel": "Krampus Compliance Authority/Dialyn/image-c0.png",
+          "src_size": [
+            7612,
+            3436
+          ],
+          "out_size": [
+            5097,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.663678174303,
+          "src_x_start": -55.3,
+          "src_y_start": 0.6,
+          "sha256": "378694e5c15fa381f21490961059cfb85737a4e0539c2dee9342e9244d4cbac5",
+          "resumed": false,
+          "seconds": 21.489
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Krampus Compliance Authority/Dialyn/image-c3.png",
+          "out_rel": "Krampus Compliance Authority/Dialyn/image-c3.png",
+          "src_size": [
+            7680,
+            3436
+          ],
+          "out_size": [
+            5097,
+            2280
+          ],
+          "transform": {
+            "dx": -55.3,
+            "dy": 0.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.663678174303,
+          "src_x_start": 0.0,
+          "src_y_start": 0.2,
+          "sha256": "f2a926d2a6c8c4dbc82d7f46e23d8c2d26388b27ea6512dd40b8afb2284b1c0e",
+          "resumed": false,
+          "seconds": 21.736
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Krampus Compliance Authority/Dialyn/image-c6.png",
+          "out_rel": "Krampus Compliance Authority/Dialyn/image-c6.png",
+          "src_size": [
+            7316,
+            3436
+          ],
+          "out_size": [
+            5097,
+            2280
+          ],
+          "transform": {
+            "dx": 295.1,
+            "dy": 0.6,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.663678174303,
+          "src_x_start": -350.4,
+          "src_y_start": 0.0,
+          "sha256": "e143372567d6ecc46c683070cb85d2fbfe56069efbd328eee00db87542f81a41",
+          "resumed": false,
+          "seconds": 20.338
+        }
+      ]
+    },
+    {
+      "folder": "Krampus Compliance Authority/Phoenix Reffaella",
+      "out_size": [
+        5513,
+        2280
+      ],
+      "view": {
+        "x_min": -0.2,
+        "x_max": 8012.267898383372,
+        "y_min": 28.0,
+        "y_max": 3341.476325544,
+        "width": 8012.467898383372,
+        "height": 3313.476325544,
+        "out_scale": 0.688099076617
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Krampus Compliance Authority/Phoenix Reffaella/image-c0.png",
+          "out_rel": "Krampus Compliance Authority/Phoenix Reffaella/image-c0.png",
+          "src_size": [
+            8192,
+            3464
+          ],
+          "out_size": [
+            5513,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.978060046189,
+          "total_scale": 0.673002214659,
+          "src_x_start": -0.204486422668,
+          "src_y_start": 28.628099173554,
+          "sha256": "b49c16a2bd9fa4da84eaf13c1d0d02a4ed637a5e487d73e7aefafb2a7b2dc2d6",
+          "resumed": false,
+          "seconds": 23.813
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Krampus Compliance Authority/Phoenix Reffaella/image-c3.png",
+          "out_rel": "Krampus Compliance Authority/Phoenix Reffaella/image-c3.png",
+          "src_size": [
+            8192,
+            3464
+          ],
+          "out_size": [
+            5513,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.978060046189,
+          "total_scale": 0.673002214659,
+          "src_x_start": -0.204486422668,
+          "src_y_start": 28.628099173554,
+          "sha256": "7bb7ca93733ae9854fa4d7024e9bb8a4e8963d6c1e455353883dfd3a842a4e80",
+          "resumed": false,
+          "seconds": 23.955
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Krampus Compliance Authority/Phoenix Reffaella/image-c6.png",
+          "out_rel": "Krampus Compliance Authority/Phoenix Reffaella/image-c6.png",
+          "src_size": [
+            8192,
+            3388
+          ],
+          "out_size": [
+            5513,
+            2280
+          ],
+          "transform": {
+            "dx": -0.2,
+            "dy": 28.0,
+            "scale": 0.978003638
+          },
+          "viewer_scale": 0.978003638,
+          "total_scale": 0.672963400236,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "929a4d9aa848c6be0f6d86a6f117235cc06a566025038359e010bf735340afb3",
+          "resumed": false,
+          "seconds": 23.591
+        }
+      ]
+    },
+    {
+      "folder": "Krampus Compliance Authority/Promeia",
+      "out_size": [
+        5277,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7661.538461538462,
+        "y_min": 0.4,
+        "y_max": 3310.44173304,
+        "width": 7661.538461538462,
+        "height": 3310.04173304,
+        "out_scale": 0.688813067594
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Krampus Compliance Authority/Promeia/image-c0.png",
+          "out_rel": "Krampus Compliance Authority/Promeia/image-c0.png",
+          "src_size": [
+            7628,
+            3328
+          ],
+          "out_size": [
+            5277,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997596153846,
+          "total_scale": 0.687157266951,
+          "src_x_start": 0.0,
+          "src_y_start": 0.400963855422,
+          "sha256": "bafb8c28f63bac0faa82530c2ffeb303cadbbf88d94ebc9359322c94ebf63d01",
+          "resumed": false,
+          "seconds": 21.36
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Krampus Compliance Authority/Promeia/image-c3.png",
+          "out_rel": "Krampus Compliance Authority/Promeia/image-c3.png",
+          "src_size": [
+            7680,
+            3328
+          ],
+          "out_size": [
+            5277,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997596153846,
+          "total_scale": 0.687157266951,
+          "src_x_start": 0.0,
+          "src_y_start": 0.400963855422,
+          "sha256": "f48d89f2ac1dfacf3ac5b21da6fee9a670122c9554599774e73f790a775712dd",
+          "resumed": false,
+          "seconds": 21.852
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Krampus Compliance Authority/Promeia/image-c6.png",
+          "out_rel": "Krampus Compliance Authority/Promeia/image-c6.png",
+          "src_size": [
+            7680,
+            3320
+          ],
+          "out_size": [
+            5277,
+            2280
+          ],
+          "transform": {
+            "dx": 2.8,
+            "dy": 0.4,
+            "scale": 0.997000522
+          },
+          "viewer_scale": 0.997000522,
+          "total_scale": 0.686746987952,
+          "src_x_start": -2.808423805419,
+          "src_y_start": 0.0,
+          "sha256": "ce99f4a9cfe1391e41072c4d92fdccefe24ad258ee60450bfc8d6834d69b745f",
+          "resumed": false,
+          "seconds": 22.383
+        }
+      ]
+    },
+    {
+      "folder": "Krampus Compliance Authority/Zhao",
+      "out_size": [
+        5376,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 8285.191392978482,
+        "y_min": 0.3,
+        "y_max": 3513.884433884,
+        "width": 8285.191392978482,
+        "height": 3513.584433884,
+        "out_scale": 0.648909978657
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Krampus Compliance Authority/Zhao/image-c0.png",
+          "out_rel": "Krampus Compliance Authority/Zhao/image-c0.png",
+          "src_size": [
+            8304,
+            3532
+          ],
+          "out_size": [
+            5376,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997734994337,
+          "total_scale": 0.647440193881,
+          "src_x_start": 0.0,
+          "src_y_start": 0.300681044268,
+          "sha256": "7d69444c28002ab7718b6d4bdfa6ffecb7412f28c062acd300eaab1b17f7dc5d",
+          "resumed": false,
+          "seconds": 23.72
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Krampus Compliance Authority/Zhao/image-c3.png",
+          "out_rel": "Krampus Compliance Authority/Zhao/image-c3.png",
+          "src_size": [
+            8304,
+            3532
+          ],
+          "out_size": [
+            5376,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997734994337,
+          "total_scale": 0.647440193881,
+          "src_x_start": 0.0,
+          "src_y_start": 0.300681044268,
+          "sha256": "5481724696d36ce0b51510ba71ed33182d05ac46ebef791b39c7462acfdd9563",
+          "resumed": false,
+          "seconds": 24.103
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Krampus Compliance Authority/Zhao/image-c6.png",
+          "out_rel": "Krampus Compliance Authority/Zhao/image-c6.png",
+          "src_size": [
+            8304,
+            3524
+          ],
+          "out_size": [
+            5376,
+            2280
+          ],
+          "transform": {
+            "dx": 1.5,
+            "dy": 0.3,
+            "scale": 0.997044391
+          },
+          "viewer_scale": 0.997044391,
+          "total_scale": 0.646992054484,
+          "src_x_start": -1.50444655578,
+          "src_y_start": 0.0,
+          "sha256": "74e299b200a13317398800800d0e64a2be516dcd1e8e4b3fdbfb01e112c28f05",
+          "resumed": false,
+          "seconds": 23.96
+        }
+      ]
+    },
+    {
+      "folder": "Metropolitan Order Division/Cissia",
+      "out_size": [
+        5133,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7520.0,
+        "y_min": 0.0,
+        "y_max": 3340.0,
+        "width": 7520.0,
+        "height": 3340.0,
+        "out_scale": 0.682634730539
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Metropolitan Order Division/Cissia/image-c0.png",
+          "out_rel": "Metropolitan Order Division/Cissia/image-c0.png",
+          "src_size": [
+            7520,
+            3340
+          ],
+          "out_size": [
+            5133,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "a4a2b80c24726ae72edffa65b889b249d6ebe9761a860066956e14dce95731be",
+          "resumed": false,
+          "seconds": 21.093
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Metropolitan Order Division/Cissia/image-c3.png",
+          "out_rel": "Metropolitan Order Division/Cissia/image-c3.png",
+          "src_size": [
+            7520,
+            3344
+          ],
+          "out_size": [
+            5133,
+            2280
+          ],
+          "transform": {
+            "dx": 4.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998803827751,
+          "total_scale": 0.681818181818,
+          "src_x_start": -4.004790419162,
+          "src_y_start": 0.0,
+          "sha256": "bca160132ddeb17a68c9497dd90d69b7b6b2a44ac2a5b1370c447b20f68d4042",
+          "resumed": false,
+          "seconds": 21.126
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Metropolitan Order Division/Cissia/image-c6.png",
+          "out_rel": "Metropolitan Order Division/Cissia/image-c6.png",
+          "src_size": [
+            7412,
+            3344
+          ],
+          "out_size": [
+            5133,
+            2280
+          ],
+          "transform": {
+            "dx": 60.1,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998803827751,
+          "total_scale": 0.681818181818,
+          "src_x_start": -60.171976047904,
+          "src_y_start": 0.0,
+          "sha256": "cfac6f9909cf76c6e162414e3847f1d1cbefc09c01bac6d849499d06f5691086",
+          "resumed": false,
+          "seconds": 20.869
+        }
+      ]
+    },
+    {
+      "folder": "Mockingbird/Hugo Vlad",
+      "out_size": [
+        5191,
+        2280
+      ],
+      "view": {
+        "x_min": -859.0,
+        "x_max": 7079.739229024943,
+        "y_min": 13.4,
+        "y_max": 3500.352357816,
+        "width": 7938.739229024943,
+        "height": 3486.952357816,
+        "out_scale": 0.653866117468
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Mockingbird/Hugo Vlad/image-c0.png",
+          "out_rel": "Mockingbird/Hugo Vlad/image-c0.png",
+          "src_size": [
+            7032,
+            3528
+          ],
+          "out_size": [
+            5191,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99433106576,
+          "total_scale": 0.650159393446,
+          "src_x_start": -863.897377423033,
+          "src_y_start": 13.476396807298,
+          "sha256": "a57cf05e4bdc952b3251ebac2278eaf48901724f5db3c58704f64f1bb2e4d3e4",
+          "resumed": false,
+          "seconds": 20.426
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Mockingbird/Hugo Vlad/image-c3.png",
+          "out_rel": "Mockingbird/Hugo Vlad/image-c3.png",
+          "src_size": [
+            7984,
+            3528
+          ],
+          "out_size": [
+            5191,
+            2280
+          ],
+          "transform": {
+            "dx": -859.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99433106576,
+          "total_scale": 0.650159393446,
+          "src_x_start": 0.0,
+          "src_y_start": 13.476396807298,
+          "sha256": "abf350a86a319c10f1700b068c8b1ce829f429be6af08b5bb5ffea2a7b889782",
+          "resumed": false,
+          "seconds": 21.64
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Mockingbird/Hugo Vlad/image-c6.png",
+          "out_rel": "Mockingbird/Hugo Vlad/image-c6.png",
+          "src_size": [
+            7056,
+            3508
+          ],
+          "out_size": [
+            5191,
+            2280
+          ],
+          "transform": {
+            "dx": 2.1,
+            "dy": 13.4,
+            "scale": 0.994000102
+          },
+          "viewer_scale": 0.994000102,
+          "total_scale": 0.649942987457,
+          "src_x_start": -866.297697824582,
+          "src_y_start": 0.0,
+          "sha256": "e0d6c3fe6bbf1f5ec56dc6eec3446edb86b592112d99bbe97d8cc88dfe1d96bc",
+          "resumed": false,
+          "seconds": 20.233
+        }
+      ]
+    },
+    {
+      "folder": "Mockingbird/Vivian Banshee",
+      "out_size": [
+        6559,
+        2280
+      ],
+      "view": {
+        "x_min": -1.4,
+        "x_max": 10320.0,
+        "y_min": 0.0,
+        "y_max": 3588.0,
+        "width": 10321.4,
+        "height": 3588.0,
+        "out_scale": 0.635451505017
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Mockingbird/Vivian Banshee/image-c0.png",
+          "out_rel": "Mockingbird/Vivian Banshee/image-c0.png",
+          "src_size": [
+            10320,
+            3588
+          ],
+          "out_size": [
+            6559,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.635451505017,
+          "src_x_start": -1.4,
+          "src_y_start": 0.0,
+          "sha256": "539046256d5bd977635eb011aaa92419c27aa4c8dbd5e687cab9093055015d74",
+          "resumed": false,
+          "seconds": 29.652
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Mockingbird/Vivian Banshee/image-c3.png",
+          "out_rel": "Mockingbird/Vivian Banshee/image-c3.png",
+          "src_size": [
+            7764,
+            3588
+          ],
+          "out_size": [
+            6559,
+            2280
+          ],
+          "transform": {
+            "dx": 1098.7,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.635451505017,
+          "src_x_start": -1100.1,
+          "src_y_start": 0.0,
+          "sha256": "e5bf370c27277e5fa4ee741c81e016a3bfe7c225e4ae8758934a561552048144",
+          "resumed": false,
+          "seconds": 24.785
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Mockingbird/Vivian Banshee/image-c6.png",
+          "out_rel": "Mockingbird/Vivian Banshee/image-c6.png",
+          "src_size": [
+            10320,
+            3588
+          ],
+          "out_size": [
+            6559,
+            2280
+          ],
+          "transform": {
+            "dx": -1.4,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.635451505017,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "7bff573335d20ad56028f231d0abbc811e7db98d1b1d8a2d7dac5360932caee9",
+          "resumed": false,
+          "seconds": 30.318
+        }
+      ]
+    },
+    {
+      "folder": "Obol Squad/Orphie Magnusson & Magus",
+      "out_size": [
+        4753,
+        2280
+      ],
+      "view": {
+        "x_min": -2.0,
+        "x_max": 7616.5616128,
+        "y_min": 14.8,
+        "y_max": 3669.32877364,
+        "width": 7618.5616128,
+        "height": 3654.52877364,
+        "out_scale": 0.623883444685
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Obol Squad/Orphie Magnusson & Magus/image-c0.png",
+          "out_rel": "Obol Squad/Orphie Magnusson & Magus/image-c0.png",
+          "src_size": [
+            7680,
+            3716
+          ],
+          "out_size": [
+            4753,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.991388589882,
+          "total_scale": 0.618510928477,
+          "src_x_start": -2.017372421281,
+          "src_y_start": 14.928555917481,
+          "sha256": "2dce909d151b72a5eced246ae36bf4b440f233421b8117e3dc9cbd941c019b45",
+          "resumed": false,
+          "seconds": 23.064
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Obol Squad/Orphie Magnusson & Magus/image-c3.png",
+          "out_rel": "Obol Squad/Orphie Magnusson & Magus/image-c3.png",
+          "src_size": [
+            6348,
+            3716
+          ],
+          "out_size": [
+            4753,
+            2280
+          ],
+          "transform": {
+            "dx": 302.5,
+            "dy": 0.7,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.991388589882,
+          "total_scale": 0.618510928477,
+          "src_x_start": -307.144951140065,
+          "src_y_start": 14.222475570033,
+          "sha256": "4e89c0dc1aac31dd3953463ad7f063c0f8be1a0555872672e14de50832f6010a",
+          "resumed": false,
+          "seconds": 20.253
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Obol Squad/Orphie Magnusson & Magus/image-c6.png",
+          "out_rel": "Obol Squad/Orphie Magnusson & Magus/image-c6.png",
+          "src_size": [
+            7680,
+            3684
+          ],
+          "out_size": [
+            4753,
+            2280
+          ],
+          "transform": {
+            "dx": -2.0,
+            "dy": 14.8,
+            "scale": 0.99200021
+          },
+          "viewer_scale": 0.99200021,
+          "total_scale": 0.618892508143,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "486b78c3bc0d8cab5f34f19370048d7ae7f44f8b7e18440b7a833aac030a8dd9",
+          "resumed": false,
+          "seconds": 23.807
+        }
+      ]
+    },
+    {
+      "folder": "Obol Squad/Seed",
+      "out_size": [
+        6672,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 10261.826381059751,
+        "y_min": 8.4,
+        "y_max": 3515.232356328,
+        "width": 10261.826381059751,
+        "height": 3506.832356328,
+        "out_scale": 0.6501593941
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Obol Squad/Seed/image-c0.png",
+          "out_rel": "Obol Squad/Seed/image-c0.png",
+          "src_size": [
+            10320,
+            3548
+          ],
+          "out_size": [
+            6672,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.994363021421,
+          "total_scale": 0.646494459522,
+          "src_x_start": 0.0,
+          "src_y_start": 8.447619047619,
+          "sha256": "bb1a3e08ee2895e41e86174701914b8ceb2a21416cae5a610532624bd0c210e8",
+          "resumed": false,
+          "seconds": 32.813
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Obol Squad/Seed/image-c3.png",
+          "out_rel": "Obol Squad/Seed/image-c3.png",
+          "src_size": [
+            10320,
+            3548
+          ],
+          "out_size": [
+            6672,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.994363021421,
+          "total_scale": 0.646494459522,
+          "src_x_start": 0.0,
+          "src_y_start": 8.447619047619,
+          "sha256": "ac4aff19f7adf7fc9c294f81e50056d580da4202bc11d31949c08e0b59be1440",
+          "resumed": false,
+          "seconds": 33.635
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Obol Squad/Seed/image-c6.png",
+          "out_rel": "Obol Squad/Seed/image-c6.png",
+          "src_size": [
+            10320,
+            3528
+          ],
+          "out_size": [
+            6672,
+            2280
+          ],
+          "transform": {
+            "dx": 2.0,
+            "dy": 8.4,
+            "scale": 0.994000101
+          },
+          "viewer_scale": 0.994000101,
+          "total_scale": 0.646258503401,
+          "src_x_start": -2.012072230162,
+          "src_y_start": 0.0,
+          "sha256": "b61426ee1b4c1f1cbc2510b00a5827c9713195858ff0dccb3961cb1f3627a190",
+          "resumed": false,
+          "seconds": 33.587
+        }
+      ]
+    },
+    {
+      "folder": "Obol Squad/Soldier 0 - Anby",
+      "out_size": [
+        6845,
+        2280
+      ],
+      "view": {
+        "x_min": -4.0,
+        "x_max": 10008.0,
+        "y_min": 0.0,
+        "y_max": 3335.0,
+        "width": 10012.0,
+        "height": 3335.0,
+        "out_scale": 0.683658170915
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Obol Squad/Soldier 0 - Anby/image-c0.png",
+          "out_rel": "Obol Squad/Soldier 0 - Anby/image-c0.png",
+          "src_size": [
+            10008,
+            3336
+          ],
+          "out_size": [
+            6845,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683658170915,
+          "src_x_start": -4.0,
+          "src_y_start": 0.0,
+          "sha256": "2ff0d79cd7f4f3b2bab2ed67fab53354ca3837765db48cb0ececd1f7e85344bc",
+          "resumed": false,
+          "seconds": 32.914
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Obol Squad/Soldier 0 - Anby/image-c3.png",
+          "out_rel": "Obol Squad/Soldier 0 - Anby/image-c3.png",
+          "src_size": [
+            10008,
+            3336
+          ],
+          "out_size": [
+            6845,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683658170915,
+          "src_x_start": -4.0,
+          "src_y_start": 0.0,
+          "sha256": "0164af0f4cd33ff7b0a005a4305ca21aa15b6c4144bd2c363475cdf72816b037",
+          "resumed": false,
+          "seconds": 34.132
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Obol Squad/Soldier 0 - Anby/image-c6.png",
+          "out_rel": "Obol Squad/Soldier 0 - Anby/image-c6.png",
+          "src_size": [
+            10008,
+            3336
+          ],
+          "out_size": [
+            6845,
+            2280
+          ],
+          "transform": {
+            "dx": -4.0,
+            "dy": -1.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683658170915,
+          "src_x_start": 0.0,
+          "src_y_start": 1.0,
+          "sha256": "efa1c774ce18526c04c8308d70fa58afceb95368742509166cd2b995d19a04d3",
+          "resumed": false,
+          "seconds": 33.19
+        }
+      ]
+    },
+    {
+      "folder": "Obol Squad/Soldier 11",
+      "out_size": [
+        5277,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7680.0,
+        "y_min": 0.0,
+        "y_max": 3318.24042164,
+        "width": 7680.0,
+        "height": 3318.24042164,
+        "out_scale": 0.687111152384
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Obol Squad/Soldier 11/image-c0.png",
+          "out_rel": "Obol Squad/Soldier 11/image-c0.png",
+          "src_size": [
+            7680,
+            3320
+          ],
+          "out_size": [
+            5277,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.687111152384,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "dfe9f7fe634dec0d3b63eae6edc6310ec035d656eff77ecbea83d61846994997",
+          "resumed": false,
+          "seconds": 23.662
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Obol Squad/Soldier 11/image-c3.png",
+          "out_rel": "Obol Squad/Soldier 11/image-c3.png",
+          "src_size": [
+            5852,
+            3320
+          ],
+          "out_size": [
+            5277,
+            2280
+          ],
+          "transform": {
+            "dx": 1420.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.687111152384,
+          "src_x_start": -1420.0,
+          "src_y_start": 0.0,
+          "sha256": "9314a6d3073a74f664489ba0cb403cfc6656d91056d78892a334a7ad233041a8",
+          "resumed": false,
+          "seconds": 20.252
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Obol Squad/Soldier 11/image-c6.png",
+          "out_rel": "Obol Squad/Soldier 11/image-c6.png",
+          "src_size": [
+            5316,
+            3320
+          ],
+          "out_size": [
+            5277,
+            2280
+          ],
+          "transform": {
+            "dx": 1969.6,
+            "dy": -0.1,
+            "scale": 0.999500127
+          },
+          "viewer_scale": 0.999500127,
+          "total_scale": 0.686767684071,
+          "src_x_start": -1970.585042256828,
+          "src_y_start": 0.1000500123,
+          "sha256": "7b7bd593fe59e40dd7e1e1c58f73e280da97f86b9e51931a3aff9bfdd680e659",
+          "resumed": false,
+          "seconds": 19.95
+        }
+      ]
+    },
+    {
+      "folder": "Obol Squad/Trigger",
+      "out_size": [
+        6794,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 10309.72964464,
+        "y_min": 0.0,
+        "y_max": 3459.914911728,
+        "width": 10309.72964464,
+        "height": 3459.914911728,
+        "out_scale": 0.658975743095
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Obol Squad/Trigger/image-c0.png",
+          "out_rel": "Obol Squad/Trigger/image-c0.png",
+          "src_size": [
+            10320,
+            3476
+          ],
+          "out_size": [
+            6794,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996547756041,
+          "total_scale": 0.656700798067,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "7cc67425b26fc1db2ecf5c2b5bc728f4ef44b73b58d973d6e05136eb9df4cf74",
+          "resumed": false,
+          "seconds": 35.678
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Obol Squad/Trigger/image-c3.png",
+          "out_rel": "Obol Squad/Trigger/image-c3.png",
+          "src_size": [
+            10320,
+            3468
+          ],
+          "out_size": [
+            6794,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998846597463,
+          "total_scale": 0.6582156788,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "e60c0a241828b9ab55cfd8e0fbb3ef792fae7906ce5258f92c1d01c08a7f9945",
+          "resumed": false,
+          "seconds": 35.096
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Obol Squad/Trigger/image-c6.png",
+          "out_rel": "Obol Squad/Trigger/image-c6.png",
+          "src_size": [
+            10320,
+            3464
+          ],
+          "out_size": [
+            6794,
+            2280
+          ],
+          "transform": {
+            "dx": 1.9,
+            "dy": 0.0,
+            "scale": 0.998820702
+          },
+          "viewer_scale": 0.998820702,
+          "total_scale": 0.658198614319,
+          "src_x_start": -1.902243311733,
+          "src_y_start": 0.0,
+          "sha256": "353ee38224e95d71345e423098369add44a4ba930420b45c60ed684fed8717f5",
+          "resumed": false,
+          "seconds": 35.751
+        }
+      ]
+    },
+    {
+      "folder": "Phaethon/Pyrois-Belle",
+      "out_size": [
+        6572,
+        2280
+      ],
+      "view": {
+        "x_min": -0.6,
+        "x_max": 9600.0,
+        "y_min": 0.0,
+        "y_max": 3330.7,
+        "width": 9600.6,
+        "height": 3330.7,
+        "out_scale": 0.684540787222
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Phaethon/Pyrois-Belle/image-c0.png",
+          "out_rel": "Phaethon/Pyrois-Belle/image-c0.png",
+          "src_size": [
+            9600,
+            3332
+          ],
+          "out_size": [
+            6572,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.684540787222,
+          "src_x_start": -0.6,
+          "src_y_start": 0.0,
+          "sha256": "f4874724349a25c53cead0930ee08edcf6a43e4381c5a13bed4847afbf260192",
+          "resumed": false,
+          "seconds": 33.202
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Phaethon/Pyrois-Belle/image-c3.png",
+          "out_rel": "Phaethon/Pyrois-Belle/image-c3.png",
+          "src_size": [
+            9600,
+            3332
+          ],
+          "out_size": [
+            6572,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.684540787222,
+          "src_x_start": -0.6,
+          "src_y_start": 0.0,
+          "sha256": "bc6f271f9e567b54435ea035e601200fc4ac2832dadd01b5d8eef6cea289cc07",
+          "resumed": false,
+          "seconds": 34.041
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Phaethon/Pyrois-Belle/image-c6.png",
+          "out_rel": "Phaethon/Pyrois-Belle/image-c6.png",
+          "src_size": [
+            9600,
+            3332
+          ],
+          "out_size": [
+            6572,
+            2280
+          ],
+          "transform": {
+            "dx": -0.6,
+            "dy": -1.3,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.684540787222,
+          "src_x_start": 0.0,
+          "src_y_start": 1.3,
+          "sha256": "4c974f9e317cb7861ce360fdf0dcab8bbaf54464c184bf286e2c26ae522031a8",
+          "resumed": false,
+          "seconds": 33.53
+        }
+      ]
+    },
+    {
+      "folder": "Phaethon/Pyrois-Wise",
+      "out_size": [
+        6596,
+        2280
+      ],
+      "view": {
+        "x_min": -0.9,
+        "x_max": 9616.0,
+        "y_min": 0.0,
+        "y_max": 3324.37368064,
+        "width": 9616.9,
+        "height": 3324.37368064,
+        "out_scale": 0.685843475804
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Phaethon/Pyrois-Wise/image-c0.png",
+          "out_rel": "Phaethon/Pyrois-Wise/image-c0.png",
+          "src_size": [
+            9616,
+            3328
+          ],
+          "out_size": [
+            6596,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.685843475804,
+          "src_x_start": -0.9,
+          "src_y_start": 0.0,
+          "sha256": "950ce7c677a4c6e9a92a0e82ab9b47496024ae8626f8946a9af21389b52a5258",
+          "resumed": false,
+          "seconds": 33.635
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Phaethon/Pyrois-Wise/image-c3.png",
+          "out_rel": "Phaethon/Pyrois-Wise/image-c3.png",
+          "src_size": [
+            9616,
+            3332
+          ],
+          "out_size": [
+            6596,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998799519808,
+          "total_scale": 0.685020134296,
+          "src_x_start": -0.901081730769,
+          "src_y_start": 0.0,
+          "sha256": "996f358a3161997efbf4b86897d7f3611c540981a3c273204759e269d44519da",
+          "resumed": false,
+          "seconds": 33.296
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Phaethon/Pyrois-Wise/image-c6.png",
+          "out_rel": "Phaethon/Pyrois-Wise/image-c6.png",
+          "src_size": [
+            9616,
+            3328
+          ],
+          "out_size": [
+            6596,
+            2280
+          ],
+          "transform": {
+            "dx": -0.9,
+            "dy": -0.3,
+            "scale": 0.999000505
+          },
+          "viewer_scale": 0.999000505,
+          "total_scale": 0.685157978679,
+          "src_x_start": 0.0,
+          "src_y_start": 0.300300148497,
+          "sha256": "4fedb56fef1d5829e644692916e9a53617105a6cf38fdb00902d6219b6f7bb04",
+          "resumed": false,
+          "seconds": 30.203
+        }
+      ]
+    },
+    {
+      "folder": "Sons of Calydon/Burnice White",
+      "out_size": [
+        4751,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 6960.0,
+        "y_min": 0.0,
+        "y_max": 3340.0,
+        "width": 6960.0,
+        "height": 3340.0,
+        "out_scale": 0.682634730539
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Sons of Calydon/Burnice White/image-c0.png",
+          "out_rel": "Sons of Calydon/Burnice White/image-c0.png",
+          "src_size": [
+            6960,
+            3340
+          ],
+          "out_size": [
+            4751,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "74fa4e9d21e685cb559d24edeab9de16fa9cc130116b760d2f5bef4aff212d6f",
+          "resumed": false,
+          "seconds": 20.055
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Sons of Calydon/Burnice White/image-c3.png",
+          "out_rel": "Sons of Calydon/Burnice White/image-c3.png",
+          "src_size": [
+            6960,
+            3340
+          ],
+          "out_size": [
+            4751,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "ad86d40fcd8107d62098af9dd68e785af9c448b821f5d3121e282671c69666b2",
+          "resumed": false,
+          "seconds": 20.514
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Sons of Calydon/Burnice White/image-c6.png",
+          "out_rel": "Sons of Calydon/Burnice White/image-c6.png",
+          "src_size": [
+            6960,
+            3340
+          ],
+          "out_size": [
+            4751,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "d50b4b7bc1482ef7c08b5ec7541830bd906bd3232d19402e7be15b169da1caab",
+          "resumed": false,
+          "seconds": 19.922
+        }
+      ]
+    },
+    {
+      "folder": "Sons of Calydon/Caesar King",
+      "out_size": [
+        6862,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 10052.0,
+        "y_min": 0.0,
+        "y_max": 3340.0,
+        "width": 10052.0,
+        "height": 3340.0,
+        "out_scale": 0.682634730539
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Sons of Calydon/Caesar King/image-c0.png",
+          "out_rel": "Sons of Calydon/Caesar King/image-c0.png",
+          "src_size": [
+            10052,
+            3340
+          ],
+          "out_size": [
+            6862,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "a982b70ea408daf45c7232061c71b0c0015a75e47cba62029015f50b86b46570",
+          "resumed": false,
+          "seconds": 30.112
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Sons of Calydon/Caesar King/image-c3.png",
+          "out_rel": "Sons of Calydon/Caesar King/image-c3.png",
+          "src_size": [
+            10052,
+            3340
+          ],
+          "out_size": [
+            6862,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "78b8c2fce436a94b45d6be4c3f1ab8ca62a3f633fe65d08b52f69a2296d6b149",
+          "resumed": false,
+          "seconds": 30.773
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Sons of Calydon/Caesar King/image-c6.png",
+          "out_rel": "Sons of Calydon/Caesar King/image-c6.png",
+          "src_size": [
+            10052,
+            3340
+          ],
+          "out_size": [
+            6862,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.682634730539,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "fb6b36946207bac80272a49cba90c6c87881014c0b35ba7633d1e614944e50ed",
+          "resumed": false,
+          "seconds": 30.465
+        }
+      ]
+    },
+    {
+      "folder": "Sons of Calydon/Lighter",
+      "out_size": [
+        5272,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7712.82883856,
+        "y_min": 0.6,
+        "y_max": 3336.0,
+        "width": 7712.82883856,
+        "height": 3335.4,
+        "out_scale": 0.683576182767
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Sons of Calydon/Lighter/image-c0.png",
+          "out_rel": "Sons of Calydon/Lighter/image-c0.png",
+          "src_size": [
+            7712,
+            3336
+          ],
+          "out_size": [
+            5272,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683576182767,
+          "src_x_start": 0.0,
+          "src_y_start": 0.6,
+          "sha256": "2f1c487ae8f335ed1bd0ff2d23d2e42257c928ac9bbb6779b3955a7f2f6c814d",
+          "resumed": false,
+          "seconds": 23.225
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Sons of Calydon/Lighter/image-c3.png",
+          "out_rel": "Sons of Calydon/Lighter/image-c3.png",
+          "src_size": [
+            7712,
+            3336
+          ],
+          "out_size": [
+            5272,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.683576182767,
+          "src_x_start": 0.0,
+          "src_y_start": 0.6,
+          "sha256": "a8d3185d7b5826ae80ccb504706c97df87f751ac1b75b841511a2deb2badeebd",
+          "resumed": false,
+          "seconds": 23.568
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Sons of Calydon/Lighter/image-c6.png",
+          "out_rel": "Sons of Calydon/Lighter/image-c6.png",
+          "src_size": [
+            7712,
+            3336
+          ],
+          "out_size": [
+            5272,
+            2280
+          ],
+          "transform": {
+            "dx": 1.6,
+            "dy": 0.6,
+            "scale": 0.999900005
+          },
+          "viewer_scale": 0.999900005,
+          "total_scale": 0.683507828566,
+          "src_x_start": -1.600160008,
+          "src_y_start": 0.0,
+          "sha256": "b33cd01ce664b59d3ff230475d3624079ee77fa6a5ea8ff51f2c5401bc2b94e6",
+          "resumed": false,
+          "seconds": 23.509
+        }
+      ]
+    },
+    {
+      "folder": "Sons of Calydon/Lucy",
+      "out_size": [
+        4004,
+        2280
+      ],
+      "view": {
+        "x_min": -5.1,
+        "x_max": 5806.9,
+        "y_min": 1.0,
+        "y_max": 3310.6,
+        "width": 5812.0,
+        "height": 3309.6,
+        "out_scale": 0.688905003626
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Sons of Calydon/Lucy/image-c0.png",
+          "out_rel": "Sons of Calydon/Lucy/image-c0.png",
+          "src_size": [
+            5804,
+            3316
+          ],
+          "out_size": [
+            4004,
+            2280
+          ],
+          "transform": {
+            "dx": 1.2,
+            "dy": -1.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998793727382,
+          "total_scale": 0.688073996384,
+          "src_x_start": -6.307608695652,
+          "src_y_start": 2.402898550725,
+          "sha256": "392e505f05354dd5c3921510af2017619b3306dea7255da3fb63b51cc212870e",
+          "resumed": false,
+          "seconds": 17.381
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Sons of Calydon/Lucy/image-c3.png",
+          "out_rel": "Sons of Calydon/Lucy/image-c3.png",
+          "src_size": [
+            5812,
+            3312
+          ],
+          "out_size": [
+            4004,
+            2280
+          ],
+          "transform": {
+            "dx": -5.1,
+            "dy": 1.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688905003626,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "76f2302a9db7a3aa06f5032ce9e65bee9d74b2b08bbe11f580383b7c3b55c733",
+          "resumed": false,
+          "seconds": 17.608
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Sons of Calydon/Lucy/image-c6.png",
+          "out_rel": "Sons of Calydon/Lucy/image-c6.png",
+          "src_size": [
+            5544,
+            3312
+          ],
+          "out_size": [
+            4004,
+            2280
+          ],
+          "transform": {
+            "dx": 174.9,
+            "dy": 0.6,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688905003626,
+          "src_x_start": -180.0,
+          "src_y_start": 0.4,
+          "sha256": "04f4fb45cc377e9a5573c3a6bde4dbbf14fdeb9b3a02b5d585010ff95d321e82",
+          "resumed": false,
+          "seconds": 16.957
+        }
+      ]
+    },
+    {
+      "folder": "Sons of Calydon/Piper",
+      "out_size": [
+        6034,
+        2280
+      ],
+      "view": {
+        "x_min": -1601.4,
+        "x_max": 7188.035774309725,
+        "y_min": 7.0,
+        "y_max": 3328.0,
+        "width": 8789.435774309724,
+        "height": 3321.0,
+        "out_scale": 0.686540198735
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Sons of Calydon/Piper/image-c0.png",
+          "out_rel": "Sons of Calydon/Piper/image-c0.png",
+          "src_size": [
+            6892,
+            3336
+          ],
+          "out_size": [
+            6034,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997601918465,
+          "total_scale": 0.684893819362,
+          "src_x_start": -1605.249519230769,
+          "src_y_start": 7.016826923077,
+          "sha256": "c229ee5fc171bd08a73394d11fadac978e0423abd67dce4389c64df36e76238e",
+          "resumed": false,
+          "seconds": 22.712
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Sons of Calydon/Piper/image-c3.png",
+          "out_rel": "Sons of Calydon/Piper/image-c3.png",
+          "src_size": [
+            8800,
+            3332
+          ],
+          "out_size": [
+            6034,
+            2280
+          ],
+          "transform": {
+            "dx": -1601.4,
+            "dy": 2.1,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998799519808,
+          "total_scale": 0.685716020826,
+          "src_x_start": 0.0,
+          "src_y_start": 4.905889423077,
+          "sha256": "481f2b7850fd479c2b1865d9e8ff01231c6afba4876c2febee1df648ebd98ed6",
+          "resumed": false,
+          "seconds": 26.757
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Sons of Calydon/Piper/image-c6.png",
+          "out_rel": "Sons of Calydon/Piper/image-c6.png",
+          "src_size": [
+            8800,
+            3328
+          ],
+          "out_size": [
+            6034,
+            2280
+          ],
+          "transform": {
+            "dx": -1599.5,
+            "dy": 7.0,
+            "scale": 0.998000013
+          },
+          "viewer_scale": 0.998000013,
+          "total_scale": 0.685167127263,
+          "src_x_start": -1.903807590431,
+          "src_y_start": 0.0,
+          "sha256": "6bdd1c6471e01a50eca9a01c1b73734198a086ec854cd9055b024b2807ba1b2e",
+          "resumed": false,
+          "seconds": 26.412
+        }
+      ]
+    },
+    {
+      "folder": "Sons of Calydon/Pulchra Fellini",
+      "out_size": [
+        5954,
+        2280
+      ],
+      "view": {
+        "x_min": 9.6,
+        "x_max": 8703.176047904191,
+        "y_min": 0.5,
+        "y_max": 3329.828043368,
+        "width": 8693.576047904191,
+        "height": 3329.328043368,
+        "out_scale": 0.684822874256
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Sons of Calydon/Pulchra Fellini/image-c0.png",
+          "out_rel": "Sons of Calydon/Pulchra Fellini/image-c0.png",
+          "src_size": [
+            8652,
+            3336
+          ],
+          "out_size": [
+            5954,
+            2280
+          ],
+          "transform": {
+            "dx": 13.1,
+            "dy": 0.5,
+            "scale": 0.998000013
+          },
+          "viewer_scale": 0.998000013,
+          "total_scale": 0.68345323741,
+          "src_x_start": -3.507013982374,
+          "src_y_start": 0.0,
+          "sha256": "84929bf21301f6eed520c03cd868c276980baa35d0be773272397f6e8c2f0c40",
+          "resumed": false,
+          "seconds": 27.016
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Sons of Calydon/Pulchra Fellini/image-c3.png",
+          "out_rel": "Sons of Calydon/Pulchra Fellini/image-c3.png",
+          "src_size": [
+            8652,
+            3340
+          ],
+          "out_size": [
+            5954,
+            2280
+          ],
+          "transform": {
+            "dx": 9.9,
+            "dy": -2.3,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99880239521,
+          "total_scale": 0.684002727101,
+          "src_x_start": -0.30035971223,
+          "src_y_start": 2.803357314149,
+          "sha256": "3901f1874fcd75ca7219cc998e977b4b00a81eebd71a6d1d511b3a7513527007",
+          "resumed": false,
+          "seconds": 26.744
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Sons of Calydon/Pulchra Fellini/image-c6.png",
+          "out_rel": "Sons of Calydon/Pulchra Fellini/image-c6.png",
+          "src_size": [
+            8704,
+            3340
+          ],
+          "out_size": [
+            5954,
+            2280
+          ],
+          "transform": {
+            "dx": 9.6,
+            "dy": -2.3,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99880239521,
+          "total_scale": 0.684002727101,
+          "src_x_start": 0.0,
+          "src_y_start": 2.803357314149,
+          "sha256": "a7dfc13218f07b665336f9f091ba20be24834f110286c1f534f4dc8943f89c96",
+          "resumed": false,
+          "seconds": 27.437
+        }
+      ]
+    },
+    {
+      "folder": "Spook Shack/Alice Thymefield",
+      "out_size": [
+        5832,
+        2280
+      ],
+      "view": {
+        "x_min": -0.1,
+        "x_max": 8880.0,
+        "y_min": 0.0,
+        "y_max": 3471.6,
+        "width": 8880.1,
+        "height": 3471.6,
+        "out_scale": 0.656757690978
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Spook Shack/Alice Thymefield/image-c0.png",
+          "out_rel": "Spook Shack/Alice Thymefield/image-c0.png",
+          "src_size": [
+            7460,
+            3472
+          ],
+          "out_size": [
+            5832,
+            2280
+          ],
+          "transform": {
+            "dx": 1233.0,
+            "dy": -0.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656757690978,
+          "src_x_start": -1233.1,
+          "src_y_start": 0.4,
+          "sha256": "4e01f948cda708be826eccd5a34370a98ec4e8cec70673821cf75bd28caff856",
+          "resumed": false,
+          "seconds": 22.673
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Spook Shack/Alice Thymefield/image-c3.png",
+          "out_rel": "Spook Shack/Alice Thymefield/image-c3.png",
+          "src_size": [
+            8880,
+            3472
+          ],
+          "out_size": [
+            5832,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656757690978,
+          "src_x_start": -0.1,
+          "src_y_start": 0.0,
+          "sha256": "3f10968416bca82347d72d198cb81631e2d75556e3deece9ddf208c6fd24853e",
+          "resumed": false,
+          "seconds": 26.274
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Spook Shack/Alice Thymefield/image-c6.png",
+          "out_rel": "Spook Shack/Alice Thymefield/image-c6.png",
+          "src_size": [
+            8880,
+            3472
+          ],
+          "out_size": [
+            5832,
+            2280
+          ],
+          "transform": {
+            "dx": -0.1,
+            "dy": -0.3,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.656757690978,
+          "src_x_start": 0.0,
+          "src_y_start": 0.3,
+          "sha256": "3336ee3560741408377c28a5cc08945294819ad08e847164537aec2b4b4763d0",
+          "resumed": false,
+          "seconds": 26.034
+        }
+      ]
+    },
+    {
+      "folder": "Spook Shack/Komano Manato",
+      "out_size": [
+        4929,
+        2280
+      ],
+      "view": {
+        "x_min": -67.8,
+        "x_max": 7604.516206079999,
+        "y_min": 0.0,
+        "y_max": 3548.642243336,
+        "width": 7672.31620608,
+        "height": 3548.642243336,
+        "out_scale": 0.642499255675
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Spook Shack/Komano Manato/image-c0.png",
+          "out_rel": "Spook Shack/Komano Manato/image-c0.png",
+          "src_size": [
+            7496,
+            3560
+          ],
+          "out_size": [
+            4929,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998876404494,
+          "total_scale": 0.641777346399,
+          "src_x_start": -67.876265466817,
+          "src_y_start": 0.0,
+          "sha256": "c1a35eebd9a23e4c24ef1f9665d6650220c0f36d1031d43771a0ea136700017e",
+          "resumed": false,
+          "seconds": 21.512
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Spook Shack/Komano Manato/image-c3.png",
+          "out_rel": "Spook Shack/Komano Manato/image-c3.png",
+          "src_size": [
+            7680,
+            3560
+          ],
+          "out_size": [
+            4929,
+            2280
+          ],
+          "transform": {
+            "dx": -67.6,
+            "dy": -0.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998876404494,
+          "total_scale": 0.641777346399,
+          "src_x_start": -0.200224971879,
+          "src_y_start": 0.400449943757,
+          "sha256": "0ad718ed05c045f1a66a943f34d685e2429098f4139e3726a1fc24c067b2d28b",
+          "resumed": false,
+          "seconds": 23.285
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Spook Shack/Komano Manato/image-c6.png",
+          "out_rel": "Spook Shack/Komano Manato/image-c6.png",
+          "src_size": [
+            7680,
+            3556
+          ],
+          "out_size": [
+            4929,
+            2280
+          ],
+          "transform": {
+            "dx": -67.8,
+            "dy": -3.8,
+            "scale": 0.998999506
+          },
+          "viewer_scale": 0.998999506,
+          "total_scale": 0.641856439025,
+          "src_x_start": 0.0,
+          "src_y_start": 3.803805684765,
+          "sha256": "b5c197a00b588ec1ab090b0d8e78868613ace71a0768c907a9d5b0add97f27ac",
+          "resumed": false,
+          "seconds": 23.717
+        }
+      ]
+    },
+    {
+      "folder": "Spook Shack/Lucia Elowen",
+      "out_size": [
+        6896,
+        2280
+      ],
+      "view": {
+        "x_min": -1731.7,
+        "x_max": 8567.660134159998,
+        "y_min": 0.0,
+        "y_max": 3405.176044356,
+        "width": 10299.360134159999,
+        "height": 3405.176044356,
+        "out_scale": 0.669568906365
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Spook Shack/Lucia Elowen/image-c0.png",
+          "out_rel": "Spook Shack/Lucia Elowen/image-c0.png",
+          "src_size": [
+            8436,
+            3416
+          ],
+          "out_size": [
+            6896,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998829039813,
+          "total_scale": 0.668784867833,
+          "src_x_start": -1733.730128956624,
+          "src_y_start": 0.0,
+          "sha256": "33e4a02d0f3c4082d8994575bf0f5e1d9c74c3a03f1e33d5e6cb482bfef4cc5c",
+          "resumed": false,
+          "seconds": 27.686
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Spook Shack/Lucia Elowen/image-c3.png",
+          "out_rel": "Spook Shack/Lucia Elowen/image-c3.png",
+          "src_size": [
+            8436,
+            3416
+          ],
+          "out_size": [
+            6896,
+            2280
+          ],
+          "transform": {
+            "dx": 5.0,
+            "dy": -5.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998829039813,
+          "total_scale": 0.668784867833,
+          "src_x_start": -1738.735990621336,
+          "src_y_start": 5.005861664713,
+          "sha256": "ab66cde8f84e1ca42cf398ce682ef90406c568612330cec6fc6fbf1a676adf49",
+          "resumed": false,
+          "seconds": 28.258
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Spook Shack/Lucia Elowen/image-c6.png",
+          "out_rel": "Spook Shack/Lucia Elowen/image-c6.png",
+          "src_size": [
+            10320,
+            3412
+          ],
+          "out_size": [
+            6896,
+            2280
+          ],
+          "transform": {
+            "dx": -1731.7,
+            "dy": 0.0,
+            "scale": 0.998000013
+          },
+          "viewer_scale": 0.998000013,
+          "total_scale": 0.668229777257,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "cdb2aa23f8bfd16113663f19389860ce982a6c35a60b515e714a3bd413e7befa",
+          "resumed": false,
+          "seconds": 31.846
+        }
+      ]
+    },
+    {
+      "folder": "Spook Shack/Ukinami Yuzuha",
+      "out_size": [
+        6746,
+        2280
+      ],
+      "view": {
+        "x_min": -1143.3,
+        "x_max": 9125.105820480001,
+        "y_min": 8.0,
+        "y_max": 3478.561967232,
+        "width": 10268.40582048,
+        "height": 3470.561967232,
+        "out_scale": 0.656954124873
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Spook Shack/Ukinami Yuzuha/image-c0.png",
+          "out_rel": "Spook Shack/Ukinami Yuzuha/image-c0.png",
+          "src_size": [
+            7132,
+            3508
+          ],
+          "out_size": [
+            6746,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.994298745724,
+          "total_scale": 0.653208662359,
+          "src_x_start": -1149.855619266055,
+          "src_y_start": 8.045871559633,
+          "sha256": "74529c51db4835c08ded71569d6378bc947c68ffc0488dfdb45e9a9122e3db0c",
+          "resumed": false,
+          "seconds": 25.745
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Spook Shack/Ukinami Yuzuha/image-c3.png",
+          "out_rel": "Spook Shack/Ukinami Yuzuha/image-c3.png",
+          "src_size": [
+            7132,
+            3508
+          ],
+          "out_size": [
+            6746,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.994298745724,
+          "total_scale": 0.653208662359,
+          "src_x_start": -1149.855619266055,
+          "src_y_start": 8.045871559633,
+          "sha256": "9fa802f2422c9f8c892e4148b97873f3b408a1deeba07ea7a18a48c999a50140",
+          "resumed": false,
+          "seconds": 26.607
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Spook Shack/Ukinami Yuzuha/image-c6.png",
+          "out_rel": "Spook Shack/Ukinami Yuzuha/image-c6.png",
+          "src_size": [
+            10320,
+            3488
+          ],
+          "out_size": [
+            6746,
+            2280
+          ],
+          "transform": {
+            "dx": -1143.3,
+            "dy": 8.0,
+            "scale": 0.995000564
+          },
+          "viewer_scale": 0.995000564,
+          "total_scale": 0.653669724771,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "8ca3f0d9b5ef97b85d695cbb9b9a3068956044e3757699549fce7822d066a32c",
+          "resumed": false,
+          "seconds": 33.391
+        }
+      ]
+    },
+    {
+      "folder": "Spook Shack/Yidhari Murphy",
+      "out_size": [
+        6682,
+        2280
+      ],
+      "view": {
+        "x_min": -115.9,
+        "x_max": 10169.037712344281,
+        "y_min": 2.3,
+        "y_max": 3511.74183744,
+        "width": 10284.937712344281,
+        "height": 3509.44183744,
+        "out_scale": 0.649675961481
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Spook Shack/Yidhari Murphy/image-c0.png",
+          "out_rel": "Spook Shack/Yidhari Murphy/image-c0.png",
+          "src_size": [
+            9404,
+            3532
+          ],
+          "out_size": [
+            6682,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996602491506,
+          "total_scale": 0.647468681884,
+          "src_x_start": -116.295113636364,
+          "src_y_start": 2.307840909091,
+          "sha256": "b4e39d179191071bf7abf08f1d5a12d2d707c9f4f68c57ac0fc4ba88efd297ad",
+          "resumed": false,
+          "seconds": 30.391
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Spook Shack/Yidhari Murphy/image-c3.png",
+          "out_rel": "Spook Shack/Yidhari Murphy/image-c3.png",
+          "src_size": [
+            10320,
+            3532
+          ],
+          "out_size": [
+            6682,
+            2280
+          ],
+          "transform": {
+            "dx": -115.9,
+            "dy": -0.8,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996602491506,
+          "total_scale": 0.647468681884,
+          "src_x_start": 0.0,
+          "src_y_start": 3.110568181818,
+          "sha256": "836df68a353347a742b850d6b6644d5afb291b8aeb3d26800f3fe729c3fbe1f4",
+          "resumed": false,
+          "seconds": 34.25
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Spook Shack/Yidhari Murphy/image-c6.png",
+          "out_rel": "Spook Shack/Yidhari Murphy/image-c6.png",
+          "src_size": [
+            9400,
+            3520
+          ],
+          "out_size": [
+            6682,
+            2280
+          ],
+          "transform": {
+            "dx": -2.0,
+            "dy": 2.3,
+            "scale": 0.997000522
+          },
+          "viewer_scale": 0.997000522,
+          "total_scale": 0.647727272727,
+          "src_x_start": -114.242668370438,
+          "src_y_start": 0.0,
+          "sha256": "42358eaac8cb52d37a92fd27cd995886a6df6ce47d3692036c1a5716ac7fcc5b",
+          "resumed": false,
+          "seconds": 29.722
+        }
+      ]
+    },
+    {
+      "folder": "Stars of Lyra/Astra Yao",
+      "out_size": [
+        5288,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7684.292215568862,
+        "y_min": 10.0,
+        "y_max": 3323.223377152,
+        "width": 7684.292215568862,
+        "height": 3313.223377152,
+        "out_scale": 0.688151609615
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Stars of Lyra/Astra Yao/image-c0.png",
+          "out_rel": "Stars of Lyra/Astra Yao/image-c0.png",
+          "src_size": [
+            7712,
+            3340
+          ],
+          "out_size": [
+            5288,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996407185629,
+          "total_scale": 0.685679208622,
+          "src_x_start": 0.0,
+          "src_y_start": 10.036057692308,
+          "sha256": "b386790f9fe2493f1ce409817b010952e7306ed117a831c71a9cfa1135bded8f",
+          "resumed": false,
+          "seconds": 24.381
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Stars of Lyra/Astra Yao/image-c3.png",
+          "out_rel": "Stars of Lyra/Astra Yao/image-c3.png",
+          "src_size": [
+            7504,
+            3340
+          ],
+          "out_size": [
+            5288,
+            2280
+          ],
+          "transform": {
+            "dx": 123.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996407185629,
+          "total_scale": 0.685679208622,
+          "src_x_start": -123.443509615385,
+          "src_y_start": 10.036057692308,
+          "sha256": "870928d485fa360ab01d7544201660577d067afd0955220d71fbf5e33204cd3e",
+          "resumed": false,
+          "seconds": 23.586
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Stars of Lyra/Astra Yao/image-c6.png",
+          "out_rel": "Stars of Lyra/Astra Yao/image-c6.png",
+          "src_size": [
+            7532,
+            3328
+          ],
+          "out_size": [
+            5288,
+            2280
+          ],
+          "transform": {
+            "dx": 94.8,
+            "dy": 10.0,
+            "scale": 0.995559909
+          },
+          "viewer_scale": 0.995559909,
+          "total_scale": 0.685096153846,
+          "src_x_start": -95.222797887897,
+          "src_y_start": 0.0,
+          "sha256": "97079e1dfa24ca63c7059e8073b81a6d7b206065da784132cf5d77e782518e8f",
+          "resumed": false,
+          "seconds": 23.504
+        }
+      ]
+    },
+    {
+      "folder": "Stars of Lyra/Evelyn Chevalier",
+      "out_size": [
+        7072,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 10307.640718562874,
+        "y_min": 5.8,
+        "y_max": 3329.093741392,
+        "width": 10307.640718562874,
+        "height": 3323.293741391999,
+        "out_scale": 0.686066347853
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Stars of Lyra/Evelyn Chevalier/image-c0.png",
+          "out_rel": "Stars of Lyra/Evelyn Chevalier/image-c0.png",
+          "src_size": [
+            10320,
+            3340
+          ],
+          "out_size": [
+            7072,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99880239521,
+          "total_scale": 0.685244711508,
+          "src_x_start": 0.0,
+          "src_y_start": 5.806954436451,
+          "sha256": "5ca5926bca092508bbd60da569b4c97338289d44b95ed2cd92864cba23378ebc",
+          "resumed": false,
+          "seconds": 34.393
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Stars of Lyra/Evelyn Chevalier/image-c3.png",
+          "out_rel": "Stars of Lyra/Evelyn Chevalier/image-c3.png",
+          "src_size": [
+            8088,
+            3336
+          ],
+          "out_size": [
+            7072,
+            2280
+          ],
+          "transform": {
+            "dx": 1081.8,
+            "dy": 5.8,
+            "scale": 0.997000522
+          },
+          "viewer_scale": 0.997000522,
+          "total_scale": 0.684008506936,
+          "src_x_start": -1085.054597393681,
+          "src_y_start": 0.0,
+          "sha256": "56d91d665ee2acf2297f68faa95678ee02e2de290e6a5a4f44bcd602e9b242ee",
+          "resumed": false,
+          "seconds": 29.728
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Stars of Lyra/Evelyn Chevalier/image-c6.png",
+          "out_rel": "Stars of Lyra/Evelyn Chevalier/image-c6.png",
+          "src_size": [
+            10320,
+            3340
+          ],
+          "out_size": [
+            7072,
+            2280
+          ],
+          "transform": {
+            "dx": 10.1,
+            "dy": 3.1,
+            "scale": 0.997000522
+          },
+          "viewer_scale": 0.995806509399,
+          "total_scale": 0.683189335072,
+          "src_x_start": -10.142532615194,
+          "src_y_start": 2.711370105052,
+          "sha256": "59ce863d48a9c9ad142a46ed824382c507a9242e0201976caa00d8de90e330aa",
+          "resumed": false,
+          "seconds": 35.46
+        }
+      ]
+    },
+    {
+      "folder": "Victoria Housekeeping Co/Corin",
+      "out_size": [
+        5488,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7968.0,
+        "y_min": 0.9,
+        "y_max": 3311.2,
+        "width": 7968.0,
+        "height": 3310.3,
+        "out_scale": 0.688759326949
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Victoria Housekeeping Co/Corin/image-c0.png",
+          "out_rel": "Victoria Housekeeping Co/Corin/image-c0.png",
+          "src_size": [
+            7968,
+            3312
+          ],
+          "out_size": [
+            5488,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688759326949,
+          "src_x_start": 0.0,
+          "src_y_start": 0.9,
+          "sha256": "034817727955ebf3963b1a2ba7829558bce56433b4891e03a6a0b210081e77e1",
+          "resumed": false,
+          "seconds": 27.334
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Victoria Housekeeping Co/Corin/image-c3.png",
+          "out_rel": "Victoria Housekeeping Co/Corin/image-c3.png",
+          "src_size": [
+            6340,
+            3316
+          ],
+          "out_size": [
+            5488,
+            2280
+          ],
+          "transform": {
+            "dx": 1582.8,
+            "dy": -0.8,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998793727382,
+          "total_scale": 0.687928495433,
+          "src_x_start": -1584.711594202898,
+          "src_y_start": 1.702053140097,
+          "sha256": "932aacfe4afc12d86c7df84decc9f0df7ecb6ce31429c9a5c0d25ac9069d5f13",
+          "resumed": false,
+          "seconds": 24.362
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Victoria Housekeeping Co/Corin/image-c6.png",
+          "out_rel": "Victoria Housekeeping Co/Corin/image-c6.png",
+          "src_size": [
+            6348,
+            3312
+          ],
+          "out_size": [
+            5488,
+            2280
+          ],
+          "transform": {
+            "dx": 1580.8,
+            "dy": 0.9,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.688759326949,
+          "src_x_start": -1580.8,
+          "src_y_start": 0.0,
+          "sha256": "9150b22f5e9a10e11fcf8fe8ce7a6cc205721fc46d03073cea2f31499e49df0e",
+          "resumed": false,
+          "seconds": 24.053
+        }
+      ]
+    },
+    {
+      "folder": "Victoria Housekeeping Co/Ellen",
+      "out_size": [
+        4616,
+        2280
+      ],
+      "view": {
+        "x_min": -64.3,
+        "x_max": 6635.678826832,
+        "y_min": 2.9,
+        "y_max": 3312.0,
+        "width": 6699.978826832,
+        "height": 3309.1,
+        "out_scale": 0.689009096129
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Victoria Housekeeping Co/Ellen/image-c0.png",
+          "out_rel": "Victoria Housekeeping Co/Ellen/image-c0.png",
+          "src_size": [
+            6628,
+            3312
+          ],
+          "out_size": [
+            4616,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.689009096129,
+          "src_x_start": -64.3,
+          "src_y_start": 2.9,
+          "sha256": "56120a73fbcf5323b4b2edbbc356af1b4db7c8a226d92659f1072be397cedc3b",
+          "resumed": false,
+          "seconds": 23.602
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Victoria Housekeeping Co/Ellen/image-c3.png",
+          "out_rel": "Victoria Housekeeping Co/Ellen/image-c3.png",
+          "src_size": [
+            6628,
+            3312
+          ],
+          "out_size": [
+            4616,
+            2280
+          ],
+          "transform": {
+            "dx": 6.9388939e-16,
+            "dy": 0.9,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.689009096129,
+          "src_x_start": -64.3,
+          "src_y_start": 2.0,
+          "sha256": "65f67c24477ee065b5dd0ca5d85e83a3bf0cab3744649d969c3353e3a6818399",
+          "resumed": false,
+          "seconds": 23.439
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Victoria Housekeeping Co/Ellen/image-c6.png",
+          "out_rel": "Victoria Housekeeping Co/Ellen/image-c6.png",
+          "src_size": [
+            6704,
+            3312
+          ],
+          "out_size": [
+            4616,
+            2280
+          ],
+          "transform": {
+            "dx": -64.3,
+            "dy": 2.9,
+            "scale": 0.999400183
+          },
+          "viewer_scale": 0.999400183,
+          "total_scale": 0.68859581676,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "ff1bdcf885398cea4950d6944bd04a827c8dd66456b9677b141c0393a4327c55",
+          "resumed": false,
+          "seconds": 21.491
+        }
+      ]
+    },
+    {
+      "folder": "Victoria Housekeeping Co/Lycaon",
+      "out_size": [
+        5497,
+        2280
+      ],
+      "view": {
+        "x_min": -69.9,
+        "x_max": 7920.496158463386,
+        "y_min": 13.8,
+        "y_max": 3328.0,
+        "width": 7990.396158463385,
+        "height": 3314.2,
+        "out_scale": 0.687948826263
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Victoria Housekeeping Co/Lycaon/image-c0.png",
+          "out_rel": "Victoria Housekeeping Co/Lycaon/image-c0.png",
+          "src_size": [
+            7700,
+            3340
+          ],
+          "out_size": [
+            5497,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.996407185629,
+          "total_scale": 0.685477153833,
+          "src_x_start": -70.152043269231,
+          "src_y_start": 13.849759615385,
+          "sha256": "fe3f63e2e003d7c2ee8991699dab26d3c183178e153cba6d36598dd4a280a676",
+          "resumed": false,
+          "seconds": 23.861
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Victoria Housekeeping Co/Lycaon/image-c3.png",
+          "out_rel": "Victoria Housekeeping Co/Lycaon/image-c3.png",
+          "src_size": [
+            8000,
+            3332
+          ],
+          "out_size": [
+            5497,
+            2280
+          ],
+          "transform": {
+            "dx": -69.9,
+            "dy": 9.3,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998799519808,
+          "total_scale": 0.687122957324,
+          "src_x_start": 0.0,
+          "src_y_start": 4.505408653846,
+          "sha256": "b55ae82e3879d0bab3184de09dd0c37442dc544ecc917413667678b82d1c08bf",
+          "resumed": false,
+          "seconds": 24.347
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Victoria Housekeeping Co/Lycaon/image-c6.png",
+          "out_rel": "Victoria Housekeeping Co/Lycaon/image-c6.png",
+          "src_size": [
+            7700,
+            3328
+          ],
+          "out_size": [
+            5497,
+            2280
+          ],
+          "transform": {
+            "dx": -13.4,
+            "dy": 13.8,
+            "scale": 0.998500133
+          },
+          "viewer_scale": 0.998500133,
+          "total_scale": 0.686916994521,
+          "src_x_start": -56.584869778881,
+          "src_y_start": 0.0,
+          "sha256": "d5e90cbcb2071f1a8da7e9191ca3b07ecd810e268788f31e1d77a796c1de8534",
+          "resumed": false,
+          "seconds": 23.881
+        }
+      ]
+    },
+    {
+      "folder": "Victoria Housekeeping Co/Rina",
+      "out_size": [
+        5287,
+        2280
+      ],
+      "view": {
+        "x_min": -1873.7,
+        "x_max": 5668.060460799999,
+        "y_min": 41.0,
+        "y_max": 3293.38419872,
+        "width": 7541.760460799999,
+        "height": 3252.38419872,
+        "out_scale": 0.701024190468
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Victoria Housekeeping Co/Rina/image-c0.png",
+          "out_rel": "Victoria Housekeeping Co/Rina/image-c0.png",
+          "src_size": [
+            5568,
+            3368
+          ],
+          "out_size": [
+            5287,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.983372921615,
+          "total_scale": 0.689368206304,
+          "src_x_start": -1905.380917874396,
+          "src_y_start": 41.693236714976,
+          "sha256": "7fbbbe1ba43a02ae0fa80f46dca67edd184473114a0e954868231e1e8fe58c25",
+          "resumed": false,
+          "seconds": 19.203
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Victoria Housekeeping Co/Rina/image-c3.png",
+          "out_rel": "Victoria Housekeeping Co/Rina/image-c3.png",
+          "src_size": [
+            5568,
+            3368
+          ],
+          "out_size": [
+            5287,
+            2280
+          ],
+          "transform": {
+            "dx": -0.4,
+            "dy": -2.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.983372921615,
+          "total_scale": 0.689368206304,
+          "src_x_start": -1904.974154589372,
+          "src_y_start": 43.727053140097,
+          "sha256": "0e9f26fff27c805ced39006e68ca35250f888966a1646c29f711a03989e43e9e",
+          "resumed": false,
+          "seconds": 19.424
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Victoria Housekeeping Co/Rina/image-c6.png",
+          "out_rel": "Victoria Housekeeping Co/Rina/image-c6.png",
+          "src_size": [
+            7680,
+            3312
+          ],
+          "out_size": [
+            5287,
+            2280
+          ],
+          "transform": {
+            "dx": -1873.7,
+            "dy": 41.0,
+            "scale": 0.98200006
+          },
+          "viewer_scale": 0.98200006,
+          "total_scale": 0.688405797101,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "12da18709c3c16eb44d9044ec1363489dc5ee9afa0dd23d8f8faa34bcf763210",
+          "resumed": false,
+          "seconds": 22.799
+        }
+      ]
+    },
+    {
+      "folder": "Yunkui Summit/Ju Fufu",
+      "out_size": [
+        6210,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 9316.666666666666,
+        "y_min": 19.2,
+        "y_max": 3440.0,
+        "width": 9316.666666666666,
+        "height": 3420.8,
+        "out_scale": 0.666510757717
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Yunkui Summit/Ju Fufu/image-c0.png",
+          "out_rel": "Yunkui Summit/Ju Fufu/image-c0.png",
+          "src_size": [
+            7568,
+            3440
+          ],
+          "out_size": [
+            6210,
+            2280
+          ],
+          "transform": {
+            "dx": 1700.7,
+            "dy": 19.2,
+            "scale": 0.994723994
+          },
+          "viewer_scale": 0.994723994,
+          "total_scale": 0.662994242961,
+          "src_x_start": -1709.720495593072,
+          "src_y_start": 0.0,
+          "sha256": "5f2b824b470556ba2a30d07614ca27ec6acb9693cb39b14fedb6bec1f3e1ab57",
+          "resumed": false,
+          "seconds": 23.972
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Yunkui Summit/Ju Fufu/image-c3.png",
+          "out_rel": "Yunkui Summit/Ju Fufu/image-c3.png",
+          "src_size": [
+            9360,
+            3456
+          ],
+          "out_size": [
+            6210,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99537037037,
+          "total_scale": 0.663425059765,
+          "src_x_start": 0.0,
+          "src_y_start": 19.289302325581,
+          "sha256": "74156c8996f731730ae5c71a7c4988970722766e922b6f238b077dc28d1a69cf",
+          "resumed": false,
+          "seconds": 29.757
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Yunkui Summit/Ju Fufu/image-c6.png",
+          "out_rel": "Yunkui Summit/Ju Fufu/image-c6.png",
+          "src_size": [
+            9360,
+            3456
+          ],
+          "out_size": [
+            6210,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.99537037037,
+          "total_scale": 0.663425059765,
+          "src_x_start": 0.0,
+          "src_y_start": 19.289302325581,
+          "sha256": "cd08176873000e48058195e5b7414f9e4291471848b8495e57f48622282327b7",
+          "resumed": false,
+          "seconds": 28.933
+        }
+      ]
+    },
+    {
+      "folder": "Yunkui Summit/Pan Yinhu",
+      "out_size": [
+        7071,
+        2280
+      ],
+      "view": {
+        "x_min": 8.9,
+        "x_max": 10308.260134159998,
+        "y_min": 9.0,
+        "y_max": 3330.04013694,
+        "width": 10299.360134159999,
+        "height": 3321.04013694,
+        "out_scale": 0.686531901448
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Yunkui Summit/Pan Yinhu/image-c0.png",
+          "out_rel": "Yunkui Summit/Pan Yinhu/image-c0.png",
+          "src_size": [
+            10320,
+            3348
+          ],
+          "out_size": [
+            7071,
+            2280
+          ],
+          "transform": {
+            "dx": 27.3,
+            "dy": 3.4,
+            "scale": 0.996000041
+          },
+          "viewer_scale": 0.993620112587,
+          "total_scale": 0.682151905212,
+          "src_x_start": -18.51814367173,
+          "src_y_start": 5.635956769657,
+          "sha256": "c43e76f340625ed92cc2642224276fdb93a12965d15810c31785a7f4e47697df",
+          "resumed": false,
+          "seconds": 31.824
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Yunkui Summit/Pan Yinhu/image-c3.png",
+          "out_rel": "Yunkui Summit/Pan Yinhu/image-c3.png",
+          "src_size": [
+            8024,
+            3356
+          ],
+          "out_size": [
+            7071,
+            2280
+          ],
+          "transform": {
+            "dx": 1081.6,
+            "dy": 7.4,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.995232419547,
+          "total_scale": 0.683258805375,
+          "src_x_start": -1077.83868263473,
+          "src_y_start": 1.607664670659,
+          "sha256": "2be4b2b708951dcbf948e3f3bd31a0d9aff480c003bfba61c46283046b740308",
+          "resumed": false,
+          "seconds": 26.682
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Yunkui Summit/Pan Yinhu/image-c6.png",
+          "out_rel": "Yunkui Summit/Pan Yinhu/image-c6.png",
+          "src_size": [
+            10320,
+            3340
+          ],
+          "out_size": [
+            7071,
+            2280
+          ],
+          "transform": {
+            "dx": 8.9,
+            "dy": 9.0,
+            "scale": 0.998000013
+          },
+          "viewer_scale": 0.998000013,
+          "total_scale": 0.68515884657,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "513c34548fb120df75eae129b030a7a61cdca915e644f4d04de210762a896301",
+          "resumed": false,
+          "seconds": 30.286
+        }
+      ]
+    },
+    {
+      "folder": "Yunkui Summit/Ye Shunguang",
+      "out_size": [
+        5800,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 8812.0,
+        "y_min": 0.0,
+        "y_max": 3464.0,
+        "width": 8812.0,
+        "height": 3464.0,
+        "out_scale": 0.658198614319
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Yunkui Summit/Ye Shunguang/image-c0.png",
+          "out_rel": "Yunkui Summit/Ye Shunguang/image-c0.png",
+          "src_size": [
+            8812,
+            3464
+          ],
+          "out_size": [
+            5800,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.658198614319,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "424839957b66ddfe20a62624ea92e9adba5f2d889b5206912e85c3d6a734619c",
+          "resumed": false,
+          "seconds": 27.691
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Yunkui Summit/Ye Shunguang/image-c3.png",
+          "out_rel": "Yunkui Summit/Ye Shunguang/image-c3.png",
+          "src_size": [
+            8812,
+            3464
+          ],
+          "out_size": [
+            5800,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.658198614319,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "3f4add3c04feb1af155afc6d4b32bf22224ad5f9df078bf59f70035c631102fe",
+          "resumed": false,
+          "seconds": 27.346
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Yunkui Summit/Ye Shunguang/image-c6.png",
+          "out_rel": "Yunkui Summit/Ye Shunguang/image-c6.png",
+          "src_size": [
+            8812,
+            3464
+          ],
+          "out_size": [
+            5800,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.658198614319,
+          "src_x_start": 0.0,
+          "src_y_start": 0.0,
+          "sha256": "47676ac2dcd98e94fada1dc6e98542cc75028f2b3d102ecc2baddf45c6d26c34",
+          "resumed": false,
+          "seconds": 26.277
+        }
+      ]
+    },
+    {
+      "folder": "Yunkui Summit/Yixuan",
+      "out_size": [
+        4996,
+        2280
+      ],
+      "view": {
+        "x_min": 0.0,
+        "x_max": 7840.0,
+        "y_min": 6.0,
+        "y_max": 3584.0,
+        "width": 7840.0,
+        "height": 3578.0,
+        "out_scale": 0.637227501397
+      },
+      "layers": [
+        {
+          "name": "image-c0.png",
+          "rel_path": "Yunkui Summit/Yixuan/image-c0.png",
+          "out_rel": "Yunkui Summit/Yixuan/image-c0.png",
+          "src_size": [
+            7840,
+            3584
+          ],
+          "out_size": [
+            4996,
+            2280
+          ],
+          "transform": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 1.0,
+          "total_scale": 0.637227501397,
+          "src_x_start": 0.0,
+          "src_y_start": 6.0,
+          "sha256": "44c405d01a3ad2796f9b0d97d70e240280a4b802328db703579d8de941f1a51b",
+          "resumed": false,
+          "seconds": 16.565
+        },
+        {
+          "name": "image-c3.png",
+          "rel_path": "Yunkui Summit/Yixuan/image-c3.png",
+          "out_rel": "Yunkui Summit/Yixuan/image-c3.png",
+          "src_size": [
+            7840,
+            3588
+          ],
+          "out_size": [
+            4996,
+            2280
+          ],
+          "transform": {
+            "dx": 6.0,
+            "dy": 5.5,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.998885172798,
+          "total_scale": 0.636517102845,
+          "src_x_start": -6.006696428571,
+          "src_y_start": 0.500558035714,
+          "sha256": "ff3da098b7a9f93d3a89737a4583c037a8d1eb264a4a7e678ce366c02c8ca85b",
+          "resumed": false,
+          "seconds": 14.576
+        },
+        {
+          "name": "image-c6.png",
+          "rel_path": "Yunkui Summit/Yixuan/image-c6.png",
+          "out_rel": "Yunkui Summit/Yixuan/image-c6.png",
+          "src_size": [
+            6372,
+            3592
+          ],
+          "out_size": [
+            4996,
+            2280
+          ],
+          "transform": {
+            "dx": 1480.0,
+            "dy": 6.0,
+            "scale": 1.0
+          },
+          "viewer_scale": 0.997772828508,
+          "total_scale": 0.635808286472,
+          "src_x_start": -1483.303571428571,
+          "src_y_start": 0.0,
+          "sha256": "8f388baf06c8648786b36d72f4ef2acf409ca66b240aaff42ef27703ae400774",
+          "resumed": false,
+          "seconds": 12.636
+        }
+      ]
+    }
+  ],
+  "standalone": [
+    {
+      "source": "upscaled-trimmed-asset/_backgrounds/remielle_dan_bg_v1.png",
+      "rel_path": "_backgrounds/remielle_dan_bg_v1.png",
+      "src_size": [
+        10320,
+        4320
+      ],
+      "out_size": [
+        5447,
+        2280
+      ],
+      "ratio": [
+        0.52781,
+        0.527778
+      ],
+      "sha256": "0c8667f9d3e45d51d39d4c9a6168ceefa5cc16cfc5b9216b0d0898b4a924eb0a",
+      "seconds": 22.105,
+      "resampler": "area",
+      "out_rel": "_backgrounds/remielle_dan_bg_v1.png",
+      "resumed": false
+    },
+    {
+      "source": "upscaled-trimmed-asset/_backgrounds/white_bg_v1.png",
+      "rel_path": "_backgrounds/white_bg_v1.png",
+      "src_size": [
+        10320,
+        4320
+      ],
+      "out_size": [
+        5447,
+        2280
+      ],
+      "ratio": [
+        0.52781,
+        0.527778
+      ],
+      "sha256": "2c320b9209f245c686a3e74de7c0671ce1949eee940b27507de0796dc2068c81",
+      "seconds": 22.713,
+      "resampler": "area",
+      "out_rel": "_backgrounds/white_bg_v1.png",
+      "resumed": false
+    },
+    {
+      "source": "upscaled-trimmed-asset/_backgrounds/white_bg_v2.png",
+      "rel_path": "_backgrounds/white_bg_v2.png",
+      "src_size": [
+        10320,
+        4320
+      ],
+      "out_size": [
+        5447,
+        2280
+      ],
+      "ratio": [
+        0.52781,
+        0.527778
+      ],
+      "sha256": "545c227722b4901b413859248a76a9b51974d4f5b258c165931d71897cf5f3a9",
+      "seconds": 23.141,
+      "resampler": "area",
+      "out_rel": "_backgrounds/white_bg_v2.png",
+      "resumed": false
+    },
+    {
+      "source": "upscaled-trimmed-asset/_backgrounds/white_bg_v2_blur.png",
+      "rel_path": "_backgrounds/white_bg_v2_blur.png",
+      "src_size": [
+        10320,
+        4320
+      ],
+      "out_size": [
+        5447,
+        2280
+      ],
+      "ratio": [
+        0.52781,
+        0.527778
+      ],
+      "sha256": "fb9d9bfee0d0ff57477ab846460e2a1c8eeaf6b309fe731f017d9443c14f93df",
+      "seconds": 23.137,
+      "resampler": "area",
+      "out_rel": "_backgrounds/white_bg_v2_blur.png",
+      "resumed": false
+    },
+    {
+      "source": "upscaled-trimmed-asset/_backgrounds/white_bg_v3.png",
+      "rel_path": "_backgrounds/white_bg_v3.png",
+      "src_size": [
+        10320,
+        4320
+      ],
+      "out_size": [
+        5447,
+        2280
+      ],
+      "ratio": [
+        0.52781,
+        0.527778
+      ],
+      "sha256": "4771b6a8868929413c2bf3775b945ff78432699e1ee87de6138ab4123ce0ec35",
+      "seconds": 23.123,
+      "resampler": "area",
+      "out_rel": "_backgrounds/white_bg_v3.png",
+      "resumed": false
+    }
+  ],
+  "standalone_skipped": [],
+  "integrity": {
+    "skipped": false,
+    "identical": true,
+    "before": "_source_hashes_before.json",
+    "after": "_source_hashes_after.json",
+    "files_compared": 386,
+    "before_png_count": 382,
+    "after_png_count": 382,
+    "before_total_bytes": 5540214430,
+    "after_total_bytes": 5540214430,
+    "mismatches": []
+  },
+  "verification": {
+    "ok": true,
+    "checked": 191,
+    "expected": 191,
+    "problems": []
+  },
+  "wall_seconds": 714.397
+}

@@ -1,12 +1,10 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ZenlessWallpaper.Models;
-using WinForms = System.Windows.Forms;
 
 namespace ZenlessWallpaper.Settings;
 
@@ -37,7 +35,8 @@ internal sealed record PickerEntry(
     string DisplayName,
     bool HasImages,
     bool IsMissing,
-    IReadOnlyList<string> FolderSegments)
+    IReadOnlyList<string> FolderSegments,
+    IReadOnlyList<string>? MissingArtwork = null)
 {
     public string DisplayLabel => Name is null
         ? "None"
@@ -59,11 +58,25 @@ internal sealed record PickerEntry(
             var path = FolderSegments.Count == 0
                 ? "Library root"
                 : string.Join(" / ", FolderSegments);
-            var status = IsMissing
-                ? "Missing from the current library"
-                : HasImages
-                    ? "image-c0.png and image-c3.png found"
-                    : "No image-c0.png / image-c3.png";
+            string status;
+            if (IsMissing)
+            {
+                status = "Missing from the current library";
+            }
+            else if (!HasImages)
+            {
+                status = "No character artwork (image-c0 / image-c3 / image-c6) found";
+            }
+            else if (MissingArtwork is { Count: > 0 })
+            {
+                status = "Character artwork found; missing " +
+                    string.Join(", ", MissingArtwork);
+            }
+            else
+            {
+                status = "Character artwork found (image-c0, image-c3, image-c6)";
+            }
+
             return path + "\n" + status;
         }
     }
@@ -75,7 +88,22 @@ internal sealed record PickerListRow(
     string Subtitle,
     PickerFolder? Folder,
     PickerEntry? Entry,
-    bool IsCommitted = false);
+    bool IsCommitted = false)
+{
+    public bool IsMissing => Entry?.IsMissing ?? false;
+
+    public bool HasImages => Entry?.HasImages ?? true;
+
+    public bool HasIncompleteArtwork => !IsMissing && HasImages && (Entry?.MissingArtwork is { Count: > 0 });
+
+    public string StatusLabel => IsMissing
+        ? "Missing"
+        : !HasImages
+            ? "No image"
+            : HasIncompleteArtwork
+                ? "Incomplete artwork set"
+                : string.Empty;
+}
 
 internal static class CharacterTreeBuilder
 {
@@ -114,7 +142,8 @@ internal static class CharacterTreeBuilder
                 character.DisplayName,
                 character.HasImages,
                 IsMissing: false,
-                character.FolderSegments ?? Array.Empty<string>()));
+                character.FolderSegments ?? Array.Empty<string>(),
+                character.MissingArtwork));
         }
 
         var missing = default(string);
@@ -139,6 +168,102 @@ internal static class CharacterTreeBuilder
         }
 
         return root;
+    }
+
+    internal static PickerFolder? FindFolder(
+        PickerFolder root,
+        IReadOnlyList<string>? segments)
+    {
+        if (segments is null || segments.Count == 0)
+        {
+            return root;
+        }
+
+        var node = root;
+        foreach (var segment in segments)
+        {
+            var child = node.Folders.FirstOrDefault(folder =>
+                string.Equals(folder.Name, segment, StringComparison.OrdinalIgnoreCase));
+            if (child is null)
+            {
+                return null;
+            }
+
+            node = child;
+        }
+
+        return node;
+    }
+
+    internal static PickerEntry? FindEntry(PickerFolder folder, string? name)
+    {
+        if (name is null)
+        {
+            return null;
+        }
+
+        foreach (var entry in folder.Entries)
+        {
+            if (string.Equals(entry.Name, name, StringComparison.Ordinal))
+            {
+                return entry;
+            }
+        }
+
+        foreach (var child in folder.Folders)
+        {
+            var found = FindEntry(child, name);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    internal static string? NormalizeName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var trimmed = name.Trim();
+        return string.Equals(trimmed, "None", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : trimmed;
+    }
+
+    internal static string DescribeFolder(PickerFolder folder)
+    {
+        var characters = folder.Entries.Count(entry => !entry.IsMissing);
+        var folders = folder.Folders.Count;
+        if (characters == 0 && folders == 0)
+        {
+            return string.Empty;
+        }
+
+        var parts = new List<string>();
+        if (characters > 0)
+        {
+            parts.Add(characters == 1 ? "1 character" : $"{characters} characters");
+        }
+        if (folders > 0)
+        {
+            parts.Add(folders == 1 ? "1 folder" : $"{folders} folders");
+        }
+        return string.Join(" · ", parts);
+    }
+
+    internal static string PathLabel(IReadOnlyList<string>? segments)
+    {
+        if (segments is null || segments.Count == 0)
+        {
+            return "Library root";
+        }
+
+        return string.Join(" / ", segments);
     }
 
     private static CharacterEntry PreferEntry(CharacterEntry left, CharacterEntry right)
@@ -243,61 +368,65 @@ public sealed class CharacterSelectionChangedEventArgs : EventArgs
     public string? Name { get; }
 }
 
+/// <summary>
+/// Inline character pill. It only shows the current selection; choosing a
+/// character happens in the modal <see cref="CharacterBrowserWindow"/>, shown
+/// through <see cref="ModalHost"/> so the host can dim and blur itself.
+/// </summary>
 public partial class CharacterPicker : UserControl
 {
-    private const double NotchPixels = 56;
-    private const double EaseFactor = 0.35;
-    private const double MaxPerTick = 24;
-    private const double SettleEpsilon = 0.75;
-
-    private readonly DispatcherTimer _scrollTimer;
+    public static readonly DependencyProperty HasAssignedCharacterProperty = DependencyProperty.Register(
+        nameof(HasAssignedCharacter),
+        typeof(bool),
+        typeof(CharacterPicker),
+        new PropertyMetadata(false));
 
     private IReadOnlyList<CharacterEntry> _characters = Array.Empty<CharacterEntry>();
     private PickerFolder _root;
-    private PickerFolder _current;
     private PickerEntry? _selectedEntry;
     private string? _selectedName;
-    private double _scrollTarget;
-    private double _scrollCurrent;
-    private bool _scrollTimerRunning;
+    private CharacterBrowserWindow? _activeBrowser;
 
     public CharacterPicker()
     {
         InitializeComponent();
 
         _root = CharacterTreeBuilder.Build(Array.Empty<CharacterEntry>(), null);
-        _current = _root;
-
-        _scrollTimer = new DispatcherTimer(DispatcherPriority.Input)
-        {
-            Interval = TimeSpan.FromMilliseconds(15),
-        };
-        _scrollTimer.Tick += ScrollTimer_Tick;
-
-        PopupControl.PlacementTarget = Toggle;
-        PopupControl.CustomPopupPlacementCallback = PlacePopup;
 
         UpdateToggleText();
     }
+
+    /// <summary>True while a real character (not "None") owns this picker.</summary>
+    public bool HasAssignedCharacter => (bool)GetValue(HasAssignedCharacterProperty);
 
     public string? SelectedName => _selectedName;
 
     public string SelectedPathLabel => _selectedEntry is null
         ? string.Empty
-        : PathLabel(_selectedEntry.FolderSegments);
+        : CharacterTreeBuilder.PathLabel(_selectedEntry.FolderSegments);
 
     public object? MonitorTag { get; set; }
 
+    /// <summary>Shown in the browser header subtitle ("Display 1 · 24 characters").</summary>
+    public string MonitorDisplayName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Host-supplied modal presenter. The settings window dims/blurs itself and
+    /// then calls <see cref="Window.ShowDialog"/>; returning null means the user
+    /// dismissed the dialog. Falls back to a plain ShowDialog when unset.
+    /// </summary>
+    internal Func<Window, bool?>? ModalHost { get; set; }
+
     public event EventHandler<CharacterSelectionChangedEventArgs>? SelectionChanged;
 
-    internal bool IsPopupOpen => PopupControl.IsOpen;
+    internal bool IsPopupOpen => _activeBrowser is not null;
 
     public void SetChoices(IEnumerable<CharacterEntry> characters, string? assignedName)
     {
         _characters = characters?.ToList() ?? new List<CharacterEntry>();
-        _selectedName = NormalizeName(assignedName);
+        _selectedName = CharacterTreeBuilder.NormalizeName(assignedName);
         _root = CharacterTreeBuilder.Build(_characters, _selectedName);
-        _selectedEntry = FindEntry(_root, _selectedName);
+        _selectedEntry = CharacterTreeBuilder.FindEntry(_root, _selectedName);
 
         if (_selectedEntry is null && _selectedName is not null)
         {
@@ -305,30 +434,20 @@ public partial class CharacterPicker : UserControl
         }
 
         UpdateToggleText();
-
-        if (PopupControl.IsOpen)
-        {
-            Navigate(ResolveCommittedFolder(), focus: false);
-        }
     }
 
     public void SetSelectedSilently(string? name)
     {
-        _selectedName = NormalizeName(name);
+        _selectedName = CharacterTreeBuilder.NormalizeName(name);
 
         if (_selectedName is null)
         {
             _root.Entries.RemoveAll(entry => entry.IsMissing);
             _selectedEntry = null;
-
-            if (PopupControl.IsOpen)
-            {
-                RebuildRows();
-            }
         }
         else
         {
-            _selectedEntry = FindEntry(_root, _selectedName);
+            _selectedEntry = CharacterTreeBuilder.FindEntry(_root, _selectedName);
 
             if (_selectedEntry is null)
             {
@@ -341,180 +460,81 @@ public partial class CharacterPicker : UserControl
 
     public void Open()
     {
-        if (!IsLoaded)
+        if (!IsLoaded || _activeBrowser is not null)
         {
             return;
         }
 
-        PrepareOpen();
-        Toggle.IsChecked = true;
-        PopupControl.IsOpen = true;
+        var browser = new CharacterBrowserWindow(
+            _root,
+            _characters.Count,
+            _selectedName,
+            MonitorDisplayName);
+
+        browser.SelectionCommitted += (_, e) => CommitSelection(e.Name);
+
+        try
+        {
+            _activeBrowser = browser;
+            Toggle.IsChecked = true;
+
+            if (ModalHost is { } host)
+            {
+                host(browser);
+            }
+            else
+            {
+                browser.ShowDialog();
+            }
+        }
+        finally
+        {
+            _activeBrowser = null;
+            ClearToggleSelection();
+
+            // WPF can hand focus back to the toggle asynchronously after
+            // ShowDialog returns (owner activation). Clear it once more, but only
+            // while no other browser has opened in the meantime.
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (_activeBrowser is null)
+                {
+                    ClearToggleSelection();
+                }
+            }));
+        }
     }
 
     public void ClosePopup()
     {
-        StopScrollAndSync();
-
-        if (PopupControl.IsOpen)
+        if (_activeBrowser is { } browser)
         {
-            PopupControl.IsOpen = false;
+            _activeBrowser = null;
+            browser.Close();
         }
 
+        ClearToggleSelection();
+    }
+
+    /// <summary>
+    /// Drops the toggle's own checked/hover ring once the browser closes. Focus
+    /// is deliberately not returned to the toggle: the accent ring would stay
+    /// lit even though the modal is gone.
+    /// </summary>
+    private void ClearToggleSelection()
+    {
         Toggle.IsChecked = false;
-    }
 
-    private void PrepareOpen()
-    {
-        StopScrollAndSync();
-        Navigate(ResolveCommittedFolder(), focus: false);
-    }
-
-    private void Navigate(PickerFolder? folder, bool focus)
-    {
-        _current = folder ?? _root;
-        StopScrollAndSync();
-        RebuildBreadcrumbs();
-        RebuildRows();
-
-        var committed = ItemList.Items
-            .OfType<PickerListRow>()
-            .FirstOrDefault(row => row.IsCommitted);
-
-        if (committed is not null)
+        if (Toggle.IsKeyboardFocusWithin)
         {
-            ItemList.SelectedItem = committed;
-            ItemList.ScrollIntoView(committed);
-        }
-        else
-        {
-            ItemList.SelectedIndex = -1;
+            Keyboard.ClearFocus();
         }
 
-        if (focus)
+        if (FocusManager.GetFocusScope(Toggle) is { } scope
+            && Equals(FocusManager.GetFocusedElement(scope), Toggle))
         {
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusList));
+            FocusManager.SetFocusedElement(scope, null);
         }
-    }
-
-    private void FocusList()
-    {
-        if (PopupControl.IsOpen && ItemList.IsVisible)
-        {
-            ItemList.Focus();
-        }
-    }
-
-    private void RebuildRows()
-    {
-        var rows = new List<PickerListRow>
-        {
-            new(
-                PickerRowKind.None,
-                "None",
-                "No character",
-                Folder: null,
-                Entry: null,
-                IsCommitted: _selectedName is null),
-        };
-
-        if (ReferenceEquals(_current, _root))
-        {
-            foreach (var missing in _root.Entries.Where(entry => entry.IsMissing))
-            {
-                rows.Add(CreateEntryRow(missing));
-            }
-        }
-
-        foreach (var folder in _current.Folders)
-        {
-            rows.Add(new PickerListRow(
-                PickerRowKind.Folder,
-                folder.Name,
-                DescribeFolder(folder),
-                folder,
-                Entry: null));
-        }
-
-        foreach (var entry in _current.Entries)
-        {
-            if (entry.IsMissing && ReferenceEquals(_current, _root))
-            {
-                continue;
-            }
-
-            rows.Add(CreateEntryRow(entry));
-        }
-
-        ItemList.ItemsSource = rows;
-        EmptyHint.Visibility = _characters.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        HintText.Text = _characters.Count == 0
-            ? "Library is empty · choose a folder in Settings"
-            : "Wheel to scroll · Enter to choose · Esc to close";
-    }
-
-    private PickerListRow CreateEntryRow(PickerEntry entry)
-    {
-        var committed = _selectedName is not null
-                        && string.Equals(entry.Name, _selectedName, StringComparison.Ordinal);
-
-        return new PickerListRow(
-            PickerRowKind.Character,
-            entry.DisplayLabel,
-            entry.IsMissing ? "Missing character" : PathLabel(entry.FolderSegments),
-            Folder: null,
-            entry,
-            committed);
-    }
-
-    private void RebuildBreadcrumbs()
-    {
-        BackButton.IsEnabled = _current.Parent is not null;
-        BreadcrumbPanel.Children.Clear();
-
-        var chain = new List<PickerFolder>();
-        for (var node = _current; node is not null; node = node.Parent)
-        {
-            chain.Add(node);
-        }
-
-        chain.Reverse();
-
-        foreach (var folder in chain)
-        {
-            var chip = new Button
-            {
-                Content = string.IsNullOrEmpty(folder.Name) ? "Library" : folder.Name,
-                Style = (Style)FindResource("BreadcrumbChip"),
-                Tag = folder,
-                Margin = new Thickness(0, 0, 2, 0),
-            };
-
-            if (ReferenceEquals(folder, _current))
-            {
-                chip.FontWeight = FontWeights.SemiBold;
-                chip.Foreground = Solid("#FF00FF");
-            }
-
-            chip.Click += BreadcrumbChip_Click;
-            BreadcrumbPanel.Children.Add(chip);
-
-            if (!ReferenceEquals(folder, _current))
-            {
-                BreadcrumbPanel.Children.Add(new TextBlock
-                {
-                    Text = "›",
-                    Foreground = Solid("#00FF00"),
-                    FontSize = 10,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 2, 0),
-                });
-            }
-        }
-
-        Dispatcher.BeginInvoke(
-            DispatcherPriority.Loaded,
-            new Action(() => BreadcrumbScroller.ScrollToHorizontalOffset(
-                BreadcrumbScroller.ScrollableWidth)));
     }
 
     private void UpdateToggleText()
@@ -524,24 +544,64 @@ public partial class CharacterPicker : UserControl
             return;
         }
 
+        SetValue(HasAssignedCharacterProperty, _selectedEntry is not null);
+
         if (_selectedEntry is null)
         {
             SelectionText.Text = "None";
             PathText.Text = string.Empty;
+            PathText.Visibility = Visibility.Collapsed;
             PathText.ToolTip = null;
             Toggle.ToolTip = "No character";
             AutomationProperties.SetName(Toggle, "Character for monitor: None");
+            UpdateStatusBadge(null);
             return;
         }
 
-        var path = PathLabel(_selectedEntry.FolderSegments);
-        SelectionText.Text = _selectedEntry.DisplayLabel;
+        var path = CharacterTreeBuilder.PathLabel(_selectedEntry.FolderSegments);
+        SelectionText.Text = _selectedEntry.DisplayName;
         PathText.Text = path;
+        PathText.Visibility = string.IsNullOrEmpty(path)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         PathText.ToolTip = _selectedEntry.ToolTipText;
         Toggle.ToolTip = _selectedEntry.ToolTipText;
         AutomationProperties.SetName(
             Toggle,
-            "Character for monitor: " + _selectedEntry.DisplayLabel + ", " + path);
+            "Character for monitor: " + _selectedEntry.DisplayName + ", " + path);
+        UpdateStatusBadge(_selectedEntry);
+    }
+
+    /// <summary>Drives the "Missing" / "No image" chip beside the selected name.</summary>
+    private void UpdateStatusBadge(PickerEntry? entry)
+    {
+        if (CharacterStatusBadge is null || CharacterStatusBadgeText is null)
+        {
+            return;
+        }
+
+        if (entry is null || (!entry.IsMissing && entry.HasImages))
+        {
+            CharacterStatusBadge.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        CharacterStatusBadge.Visibility = Visibility.Visible;
+
+        if (entry.IsMissing)
+        {
+            CharacterStatusBadgeText.Text = "Missing";
+            CharacterStatusBadge.BorderBrush = Resource("Brush.Accent3.Highlight");
+            CharacterStatusBadge.Background = Solid(0x26, 0xC0, 0x1C, 0x00);
+            CharacterStatusBadgeText.Foreground = Resource("Brush.Accent3.Highlight");
+        }
+        else
+        {
+            CharacterStatusBadgeText.Text = "No image";
+            CharacterStatusBadge.BorderBrush = Resource("Brush.Accent1");
+            CharacterStatusBadge.Background = Solid(0x20, 0xF7, 0xAA, 0x32);
+            CharacterStatusBadgeText.Foreground = Resource("Brush.Accent1");
+        }
     }
 
     private PickerEntry AddMissingEntry(string name)
@@ -562,11 +622,6 @@ public partial class CharacterPicker : UserControl
         _root.Entries.Add(entry);
         SortRootEntries();
 
-        if (PopupControl.IsOpen)
-        {
-            RebuildRows();
-        }
-
         return entry;
     }
 
@@ -581,454 +636,50 @@ public partial class CharacterPicker : UserControl
         });
     }
 
-    private PickerFolder ResolveCommittedFolder()
-    {
-        if (_selectedEntry is null)
-        {
-            return _root;
-        }
-
-        return FindFolder(_root, _selectedEntry.FolderSegments) ?? _root;
-    }
-
-    private static PickerFolder? FindFolder(PickerFolder root, IReadOnlyList<string>? segments)
-    {
-        if (segments is null || segments.Count == 0)
-        {
-            return root;
-        }
-
-        var node = root;
-        foreach (var segment in segments)
-        {
-            var child = node.Folders.FirstOrDefault(folder =>
-                string.Equals(folder.Name, segment, StringComparison.OrdinalIgnoreCase));
-            if (child is null)
-            {
-                return null;
-            }
-
-            node = child;
-        }
-
-        return node;
-    }
-
-    private static PickerEntry? FindEntry(PickerFolder folder, string? name)
-    {
-        if (name is null)
-        {
-            return null;
-        }
-
-        foreach (var entry in folder.Entries)
-        {
-            if (string.Equals(entry.Name, name, StringComparison.Ordinal))
-            {
-                return entry;
-            }
-        }
-
-        foreach (var child in folder.Folders)
-        {
-            var found = FindEntry(child, name);
-            if (found is not null)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
-
-    private static string? NormalizeName(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return null;
-        }
-
-        var trimmed = name.Trim();
-        return string.Equals(trimmed, "None", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : trimmed;
-    }
-
-    private static string DescribeFolder(PickerFolder folder)
-    {
-        var characters = folder.Entries.Count(entry => !entry.IsMissing);
-        var folders = folder.Folders.Count;
-        if (characters == 0 && folders == 0)
-        {
-            return string.Empty;
-        }
-
-        var parts = new List<string>();
-        if (characters > 0)
-        {
-            parts.Add(characters == 1 ? "1 character" : $"{characters} characters");
-        }
-        if (folders > 0)
-        {
-            parts.Add(folders == 1 ? "1 folder" : $"{folders} folders");
-        }
-        return string.Join(" · ", parts);
-    }
-
-    private static string PathLabel(IReadOnlyList<string>? segments)
-    {
-        if (segments is null || segments.Count == 0)
-        {
-            return "Library root";
-        }
-
-        return string.Join(" / ", segments);
-    }
-
     private void CommitSelection(string? name)
     {
+        var previous = _selectedName;
         SetSelectedSilently(name);
-        ClosePopup();
-        Toggle.Focus();
-        SelectionChanged?.Invoke(this, new CharacterSelectionChangedEventArgs(_selectedName));
-    }
 
-    private void ActivateRow(PickerListRow row)
-    {
-        switch (row.Kind)
+        if (!string.Equals(previous, _selectedName, StringComparison.Ordinal))
         {
-            case PickerRowKind.None:
-                CommitSelection(null);
-                break;
-            case PickerRowKind.Folder when row.Folder is not null:
-                Navigate(row.Folder, focus: true);
-                break;
-            case PickerRowKind.Character when row.Entry is not null:
-                CommitSelection(row.Entry.Name);
-                break;
+            SelectionChanged?.Invoke(this, new CharacterSelectionChangedEventArgs(_selectedName));
         }
     }
 
     private void Toggle_Click(object sender, RoutedEventArgs e)
     {
-        if (Toggle.IsChecked == true)
+        // Re-entry is impossible while the modal is up (the owner is disabled),
+        // but keep the checked visual stable if an Activate ever loops.
+        if (_activeBrowser is not null)
         {
-            PrepareOpen();
-            PopupControl.IsOpen = true;
+            Toggle.IsChecked = true;
+            return;
         }
-        else
-        {
-            PopupControl.IsOpen = false;
-        }
+
+        Open();
     }
 
     private void Toggle_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key is Key.Enter or Key.Space or Key.Down)
         {
-            if (!PopupControl.IsOpen)
-            {
-                PrepareOpen();
-                Toggle.IsChecked = true;
-                PopupControl.IsOpen = true;
-            }
-            else if (e.Key is Key.Enter or Key.Space)
-            {
-                ClosePopup();
-            }
-
             e.Handled = true;
+            Open();
         }
-    }
-
-    private void BackButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_current.Parent is { } parent)
-        {
-            Navigate(parent, focus: true);
-        }
-    }
-
-    private void NoneButton_Click(object sender, RoutedEventArgs e)
-    {
-        CommitSelection(null);
-    }
-
-    private void BreadcrumbChip_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: PickerFolder folder })
-        {
-            Navigate(folder, focus: true);
-        }
-    }
-
-    private void ItemList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
-    {
-        StopScrollAndSync();
-    }
-
-    private void ItemList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        if (e.OriginalSource is not DependencyObject source)
-        {
-            return;
-        }
-
-        if (ItemsControl.ContainerFromElement(ItemList, source) is ListBoxItem
-            {
-                DataContext: PickerListRow row,
-            })
-        {
-            ActivateRow(row);
-            e.Handled = true;
-        }
-    }
-
-    private void ItemList_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        StopScrollAndSync();
-    }
-
-    private void ItemList_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case Key.Enter:
-                if (ItemList.SelectedItem is PickerListRow row)
-                {
-                    ActivateRow(row);
-                    e.Handled = true;
-                }
-
-                break;
-            case Key.Right:
-                if (ItemList.SelectedItem is PickerListRow { Kind: PickerRowKind.Folder, Folder: { } folder })
-                {
-                    Navigate(folder, focus: true);
-                    e.Handled = true;
-                }
-
-                break;
-            case Key.Left:
-            case Key.Back:
-                if (_current.Parent is { } parent)
-                {
-                    Navigate(parent, focus: true);
-                    e.Handled = true;
-                }
-
-                break;
-            case Key.Escape:
-                ClosePopup();
-                Toggle.Focus();
-                e.Handled = true;
-                break;
-            case Key.Up:
-            case Key.Down:
-            case Key.PageUp:
-            case Key.PageDown:
-            case Key.Home:
-            case Key.End:
-                StopScrollAndSync();
-                break;
-        }
-    }
-
-    private void PopupContent_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape)
-        {
-            ClosePopup();
-            Toggle.Focus();
-            e.Handled = true;
-        }
-    }
-
-    private void Popup_Opened(object? sender, EventArgs e)
-    {
-        StopScrollAndSync();
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
-        {
-            if (!PopupControl.IsOpen)
-            {
-                return;
-            }
-
-            var committed = ItemList.Items
-                .OfType<PickerListRow>()
-                .FirstOrDefault(row => row.IsCommitted);
-            if (committed is not null)
-            {
-                ItemList.SelectedItem = committed;
-                ItemList.ScrollIntoView(committed);
-            }
-            else if (ItemList.Items.Count > 0)
-            {
-                ItemList.SelectedIndex = 0;
-            }
-
-            FocusList();
-        }));
-    }
-
-    private void Popup_Closed(object? sender, EventArgs e)
-    {
-        StopScrollAndSync();
-        Toggle.IsChecked = false;
     }
 
     private void CharacterPicker_Unloaded(object sender, RoutedEventArgs e)
     {
-        StopScrollAndSync();
         ClosePopup();
     }
 
-    private void PopupContent_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    private Brush Resource(string key) => (Brush)FindResource(key);
+
+    private static SolidColorBrush Solid(byte a, byte r, byte g, byte b)
     {
-        e.Handled = true;
-
-        if (!PopupControl.IsOpen)
-        {
-            return;
-        }
-
-        var viewer = GetScrollViewer();
-        if (viewer is null || !viewer.IsLoaded || viewer.ScrollableHeight <= 0)
-        {
-            return;
-        }
-
-        if (!_scrollTimerRunning)
-        {
-            _scrollCurrent = viewer.VerticalOffset;
-            _scrollTarget = _scrollCurrent;
-        }
-
-        var pixels = -(e.Delta / 120.0) * NotchPixels;
-        _scrollTarget = Math.Clamp(
-            _scrollTarget + pixels,
-            _scrollCurrent - 200,
-            _scrollCurrent + 200);
-        _scrollTarget = Math.Clamp(_scrollTarget, 0, viewer.ScrollableHeight);
-
-        if (!_scrollTimer.IsEnabled)
-        {
-            _scrollTimer.Start();
-            _scrollTimerRunning = true;
-        }
-    }
-
-    private void ScrollTimer_Tick(object? sender, EventArgs e)
-    {
-        var viewer = GetScrollViewer();
-        if (viewer is null || !PopupControl.IsOpen)
-        {
-            StopScrollAndSync();
-            return;
-        }
-
-        _scrollTarget = Math.Clamp(_scrollTarget, 0, viewer.ScrollableHeight);
-
-        var delta = Math.Clamp(
-            (_scrollTarget - _scrollCurrent) * EaseFactor,
-            -MaxPerTick,
-            MaxPerTick);
-        _scrollCurrent += delta;
-        viewer.ScrollToVerticalOffset(_scrollCurrent);
-
-        if (Math.Abs(_scrollTarget - _scrollCurrent) <= SettleEpsilon)
-        {
-            _scrollCurrent = _scrollTarget;
-            viewer.ScrollToVerticalOffset(_scrollCurrent);
-            _scrollTimer.Stop();
-            _scrollTimerRunning = false;
-        }
-    }
-
-    private void StopScrollAndSync()
-    {
-        _scrollTimer.Stop();
-        _scrollTimerRunning = false;
-
-        var viewer = GetScrollViewer();
-        if (viewer is not null && viewer.IsLoaded)
-        {
-            _scrollCurrent = viewer.VerticalOffset;
-            _scrollTarget = _scrollCurrent;
-        }
-        else
-        {
-            _scrollCurrent = 0;
-            _scrollTarget = 0;
-        }
-    }
-
-    private ScrollViewer? GetScrollViewer()
-    {
-        return ItemList.Template?.FindName("PART_ScrollViewer", ItemList) as ScrollViewer;
-    }
-
-    private static Brush Solid(string hex)
-    {
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
         brush.Freeze();
         return brush;
-    }
-
-    private CustomPopupPlacement[] PlacePopup(Size popupSize, Size targetSize, Point offset)
-    {
-        try
-        {
-            var dpi = VisualTreeHelper.GetDpi(Toggle);
-            var targetTopLeft = Toggle.PointToScreen(new Point(0, 0));
-            var screen = WinForms.Screen.FromPoint(
-                new System.Drawing.Point((int)targetTopLeft.X, (int)targetTopLeft.Y));
-            var workArea = screen.WorkingArea;
-
-            var targetHeight = targetSize.Height * dpi.DpiScaleY;
-            var popupHeight = popupSize.Height * dpi.DpiScaleY;
-            var popupWidth = popupSize.Width * dpi.DpiScaleX;
-
-            var fitsBelow = targetTopLeft.Y + targetHeight + popupHeight <= workArea.Bottom;
-            var fitsAbove = targetTopLeft.Y - popupHeight >= workArea.Top;
-            var y = fitsBelow || !fitsAbove
-                ? targetHeight + 2
-                : -(popupHeight + 2);
-
-            var left = targetTopLeft.X;
-            if (left + popupWidth > workArea.Right)
-            {
-                left = workArea.Right - popupWidth;
-            }
-
-            if (left < workArea.Left)
-            {
-                left = workArea.Left;
-            }
-
-            var x = left - targetTopLeft.X;
-
-            var chosen = new CustomPopupPlacement(
-                new Point(x / dpi.DpiScaleX, y / dpi.DpiScaleY),
-                PopupPrimaryAxis.None);
-            var alternate = new CustomPopupPlacement(
-                new Point(
-                    x / dpi.DpiScaleX,
-                    (fitsBelow || !fitsAbove
-                        ? -(popupHeight + 2)
-                        : targetHeight + 2) / dpi.DpiScaleY),
-                PopupPrimaryAxis.None);
-
-            return new[] { chosen, alternate };
-        }
-        catch
-        {
-            return new[]
-            {
-                new CustomPopupPlacement(
-                    new Point(0, targetSize.Height + 2),
-                    PopupPrimaryAxis.None),
-            };
-        }
     }
 }

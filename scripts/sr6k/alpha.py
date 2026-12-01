@@ -1,12 +1,18 @@
-"""Alpha handling.
+"""Alpha handling: the AAA model path.
 
-Alpha is NEVER sent through the generative model and NEVER linearised.  It is
-reconstructed by:
+Alpha is NEVER linearised and NEVER binarised.  The coverage plane is:
 
-1. a coarse float resize of the source alpha (HAMMING by default),
-2. a narrow band around the 0<alpha<1 ramp,
-3. a guided-filter refinement of the band,
-4. re-assertion of exact 0 / 1 in the exterior / interior.
+1. replicated to three identical channels (AAA),
+2. run through the same x4 backend exactly once (``passes=1``),
+3. collapsed back to one grey plane with the plain arithmetic mean of the
+   three channels (accumulated in float64, stored as float32),
+4. resolved with the exact-area resampler (identity when the target is the
+   native model output),
+5. clamped to ``[0, 1]``.
+
+There is no hybrid hard-mask blend, no guided-filter refinement and no binary
+re-assert: exterior/interior extremes are measured for reporting only, so the
+mask stays soft.
 """
 
 from __future__ import annotations
@@ -14,43 +20,13 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image, ImageFilter
 
-from .errors import Sr6kConfigError, Sr6kJobError
-from .guided import guided_filter
+from .errors import Sr6kJobError
 from .io_png import nearest_index_map
 
-_COARSE_FILTERS = {
-    "HAMMING": Image.Resampling.HAMMING,
-    "LANCZOS": Image.Resampling.LANCZOS,
-}
-
-
-def _check_filter(name: str) -> str:
-    key = str(name).upper()
-    if key not in _COARSE_FILTERS:
-        raise Sr6kConfigError(
-            f"unknown coarse alpha filter {name!r}",
-            hints=["choose one of: HAMMING, LANCZOS"],
-        )
-    return key
-
-
-def coarse_alpha(
-    src_alpha: np.ndarray,
-    out_w: int,
-    out_h: int,
-    coarse_filter: str = "HAMMING",
-) -> np.ndarray:
-    """Pillow mode-F resize of the source alpha to the target size."""
-    key = _check_filter(coarse_filter)
-    a = np.asarray(src_alpha, dtype=np.float32)
-    if a.ndim != 2:
-        raise Sr6kJobError(f"coarse_alpha expects 2D alpha, got {a.shape}")
-    if not np.all(np.isfinite(a)):
-        raise Sr6kJobError("coarse_alpha received non-finite alpha")
-    img = Image.fromarray(np.ascontiguousarray(a), mode="F")
-    resized = img.resize((int(out_w), int(out_h)), _COARSE_FILTERS[key])
-    out = np.asarray(resized, dtype=np.float32)
-    return np.clip(out, 0.0, 1.0)
+#: Metadata label for the alpha channel collapse.  Used by both per-layer
+#: ``alpha_meta`` and the manifest ``pipeline.alpha`` block so the two can
+#: never drift apart.
+ALPHA_COLLAPSE = "arithmetic-mean-rgb"
 
 
 def _nearest_alpha(src_alpha: np.ndarray, out_w: int, out_h: int) -> np.ndarray:
@@ -61,147 +37,238 @@ def _nearest_alpha(src_alpha: np.ndarray, out_w: int, out_h: int) -> np.ndarray:
     return src[np.ix_(my, mx)]
 
 
-def band_mask(
-    src_alpha: np.ndarray, out_w: int, out_h: int, band_px: int = 3
-) -> np.ndarray:
-    """Nearest-upsampled alpha in ``(0, 1)``, dilated, excluding exact 0/1."""
-    band_px = int(band_px)
-    if band_px < 0:
-        raise Sr6kJobError(f"band_px must be >= 0, got {band_px}")
-    nearest = _nearest_alpha(src_alpha, out_w, out_h)
-    inband = (nearest > 0.0) & (nearest < 1.0)
-    h, w = inband.shape
-    if not inband.any() or band_px == 0:
-        return inband
-
-    ys, xs = np.nonzero(inband)
-    y0 = max(0, int(ys.min()) - band_px)
-    y1 = min(h, int(ys.max()) + band_px + 1)
-    x0 = max(0, int(xs.min()) - band_px)
-    x1 = min(w, int(xs.max()) + band_px + 1)
-    del ys, xs
-
-    crop = inband[y0:y1, x0:x1]
-    size = 2 * band_px + 1
-    limit = min(crop.shape[0], crop.shape[1])
-    if size > limit:
-        size = limit if limit % 2 == 1 else max(1, limit - 1)
-    if size >= 3:
-        img = Image.fromarray((crop.astype(np.uint8) * 255), mode="L")
-        img = img.filter(ImageFilter.MaxFilter(size))
-        dilated = np.asarray(img) > 0
-    else:  # pragma: no cover - tiny images only
-        dilated = crop
-
-    band = np.zeros((h, w), dtype=bool)
-    band[y0:y1, x0:x1] = dilated
-    band &= (nearest > 0.0) & (nearest < 1.0)
-    return band
-
-
-def reassert_extremes(
-    alpha: np.ndarray,
-    src_alpha: np.ndarray,
-    out_w: int,
-    out_h: int,
-) -> np.ndarray:
-    """Force nearest-1 pixels to exactly 1.0 and nearest-0 pixels to 0.0."""
-    out = np.array(alpha, dtype=np.float32, copy=True)
-    nearest = _nearest_alpha(src_alpha, out_w, out_h)
-    interior = nearest >= 1.0
-    exterior = nearest <= 0.0
-    out[interior] = 1.0
-    out[exterior] = 0.0
-    return out
-
-
 def opaque_alpha(w: int, h: int) -> np.ndarray:
     return np.ones((int(h), int(w)), dtype=np.float32)
 
 
-def reconstruct_alpha(
-    src_alpha: np.ndarray,
-    out_w: int,
-    out_h: int,
-    coarse_filter: str = "HAMMING",
-    radius: int = 6,
-    eps: float = 1e-3,
-    band_px: int = 3,
-    guide: bool = True,
-    guide_luma: np.ndarray | None = None,
-) -> tuple[np.ndarray, np.ndarray, dict]:
-    """Coarse -> band -> guided refine -> blend -> clamp -> reassert.
+def _filter_extreme(
+    mask: np.ndarray, operation: ImageFilter.Filter
+) -> tuple[np.ndarray, bool]:
+    """Apply a 3x3 min filter to a binary source mask.
 
-    ``guide_luma`` is the display-referred (sRGB encoded, never linearised)
-    Rec.709 luma of the final resolved RGB, at ``out_w x out_h``.  When it is
-    ``None`` the filter falls back to self-guidance by the coarse alpha.  Alpha
-    itself stays in display space throughout.
-
-    Returns ``(alpha, band, meta)``.
+    Returns ``(filtered_mask, fell_back)``.  ``fell_back`` is true when the
+    filter emptied a non-empty mask; the caller then keeps the un-eroded
+    nearest behaviour (documented fallback).
     """
-    key = _check_filter(coarse_filter)
-    coarse = coarse_alpha(src_alpha, out_w, out_h, coarse_filter=key)
-    band = band_mask(src_alpha, out_w, out_h, band_px=band_px)
-    band_pixels = int(np.count_nonzero(band))
+    if not mask.any():
+        return mask, False
+    img = Image.fromarray((mask.astype(np.uint8) * 255), mode="L")
+    filtered = np.asarray(img.filter(operation)) > 0
+    if not filtered.any():
+        return mask, True
+    return filtered, False
 
-    refined_pixels = 0
-    guide_mode = "disabled"
-    if band_pixels == 0:
-        guide_mode = "no-band"
-        blended = coarse
-    elif not guide:
-        blended = coarse
-    else:
-        h, w = coarse.shape
-        ys, xs = np.nonzero(band)
-        pad = int(radius) + 2
-        y0 = max(0, int(ys.min()) - pad)
-        y1 = min(h, int(ys.max()) + pad + 1)
-        x0 = max(0, int(xs.min()) - pad)
-        x1 = min(w, int(xs.max()) + pad + 1)
-        del ys, xs
-        crop = np.ascontiguousarray(coarse[y0:y1, x0:x1])
-        if guide_luma is not None:
-            gl = np.asarray(guide_luma, dtype=np.float32)
-            if gl.shape != (out_h, out_w):
-                raise Sr6kJobError(
-                    f"guide_luma shape {gl.shape} != {(out_h, out_w)}"
-                )
-            if not np.all(np.isfinite(gl)):
-                raise Sr6kJobError("guide_luma contains non-finite values")
-            guide_crop = np.ascontiguousarray(gl[y0:y1, x0:x1])
-            refined_crop = guided_filter(guide_crop, crop, radius=radius, eps=eps)
-            guide_mode = "rec709-luma-srgb-final"
-        else:
-            refined_crop = guided_filter(crop, crop, radius=radius, eps=eps)
-            guide_mode = "self"
-        blended = np.array(coarse, dtype=np.float32, copy=True)
-        sub_band = band[y0:y1, x0:x1]
-        sub = blended[y0:y1, x0:x1]
-        sub[sub_band] = refined_crop[sub_band].astype(np.float32)
-        blended[y0:y1, x0:x1] = sub
-        refined_pixels = band_pixels
 
-    alpha = np.clip(blended, 0.0, 1.0).astype(np.float32)
-    if not np.all(np.isfinite(alpha)):
-        raise Sr6kJobError("alpha reconstruction produced non-finite values")
-    alpha = reassert_extremes(alpha, src_alpha, out_w, out_h)
+def _extreme_masks(
+    src_alpha: np.ndarray, out_w: int, out_h: int
+) -> tuple[np.ndarray, np.ndarray, str]:
+    """Conservative interior / exterior masks at output resolution.
 
-    nearest = _nearest_alpha(src_alpha, out_w, out_h)
-    exterior = nearest <= 0.0
-    interior = nearest >= 1.0
+    * interior: source ``alpha == 1`` eroded by one source pixel
+    * exterior: source ``alpha == 0`` eroded by one source pixel
+
+    Both are nearest-upsampled to the output.  They are a source-native
+    statement about where the alpha is unambiguously opaque or transparent.
+    If erosion empties a non-empty mask, the un-eroded source mask is used
+    instead (documented fallback).
+
+    These masks are used for *reporting only* (:func:`_extreme_stats`); the
+    production path never forces either extreme.
+    """
+    src = np.asarray(src_alpha, dtype=np.float32)
+    if src.ndim != 2:
+        raise Sr6kJobError(f"_extreme_masks expects 2D alpha, got {src.shape}")
+    src_h, src_w = src.shape
+    interior_src = src >= 1.0
+    exterior_src = src <= 0.0
+
+    interior_src, fallback_i = _filter_extreme(
+        interior_src, ImageFilter.MinFilter(3)
+    )
+    exterior_src, fallback_e = _filter_extreme(
+        exterior_src, ImageFilter.MinFilter(3)
+    )
+
+    my = nearest_index_map(out_h, src_h)
+    mx = nearest_index_map(out_w, src_w)
+    interior = interior_src[np.ix_(my, mx)]
+    exterior = exterior_src[np.ix_(my, mx)]
+    mode = "nearest-fallback" if (fallback_i or fallback_e) else (
+        "conservative-erode1-both"
+    )
+    return interior, exterior, mode
+
+
+def _extreme_stats(
+    alpha: np.ndarray, src_alpha: np.ndarray, out_w: int, out_h: int
+) -> dict:
+    """Conservative and full-nearest exterior/interior statistics."""
+    interior, exterior, _mode = _extreme_masks(src_alpha, out_w, out_h)
     exterior_max = float(alpha[exterior].max()) if exterior.any() else 0.0
     interior_min = float(alpha[interior].min()) if interior.any() else 1.0
 
-    meta = {
-        "coarse_filter": key,
-        "radius": int(radius),
-        "eps": float(eps),
-        "band_px": int(band_px),
-        "band_pixels": band_pixels,
-        "refined_pixels": int(refined_pixels),
+    nearest = _nearest_alpha(src_alpha, out_w, out_h)
+    full_exterior = nearest <= 0.0
+    full_interior = nearest >= 1.0
+    exterior_max_full = (
+        float(alpha[full_exterior].max()) if full_exterior.any() else 0.0
+    )
+    interior_min_full = (
+        float(alpha[full_interior].min()) if full_interior.any() else 1.0
+    )
+    return {
         "exterior_max": exterior_max,
         "interior_min": interior_min,
-        "guide": guide_mode,
+        "exterior_max_full": exterior_max_full,
+        "interior_min_full": interior_min_full,
     }
-    return alpha, band, meta
+
+
+def _mask_bbox(mask: np.ndarray) -> tuple[int, int, int, int] | None:
+    if not mask.any():
+        return None
+    rows = np.flatnonzero(mask.any(axis=1))
+    cols = np.flatnonzero(mask.any(axis=0))
+    return int(rows[0]), int(cols[0]), int(rows[-1]), int(cols[-1])
+
+
+def _bbox_growth_px_per_side(
+    src_alpha: np.ndarray, alpha: np.ndarray
+) -> float:
+    """Positive bbox growth of ``alpha > 0`` vs the source bbox mapped out."""
+    src = np.asarray(src_alpha, dtype=np.float32)
+    out_h, out_w = alpha.shape
+    out_bbox = _mask_bbox(alpha > 0.0)
+    src_bbox = _mask_bbox(src > 0.0)
+    if out_bbox is None or src_bbox is None:
+        return 0.0
+    y0, x0, y1, x1 = src_bbox
+    my = nearest_index_map(out_h, src.shape[0])
+    mx = nearest_index_map(out_w, src.shape[1])
+    mapped_y0 = int(np.searchsorted(my, y0, side="left"))
+    mapped_y1 = int(np.searchsorted(my, y1, side="right")) - 1
+    mapped_x0 = int(np.searchsorted(mx, x0, side="left"))
+    mapped_x1 = int(np.searchsorted(mx, x1, side="right")) - 1
+    oy0, ox0, oy1, ox1 = out_bbox
+    per_side = [
+        oy0 - mapped_y0,
+        ox0 - mapped_x0,
+        mapped_y1 - oy1,
+        mapped_x1 - ox1,
+    ]
+    return float(max(0, max(per_side)))
+
+
+def alpha_via_model(
+    src_alpha: np.ndarray,
+    backend,
+    passes: int,
+    out_w: int,
+    out_h: int,
+    back=None,
+    ratio: tuple[float, float] | None = None,
+) -> tuple[np.ndarray, dict]:
+    """AAA model alpha path.
+
+    ``aaa = repeat(src_alpha, 3)`` is run through the backend ``passes`` times
+    (results are averaged).  Each pass is collapsed to grey with the plain
+    arithmetic mean of its three channels, accumulated in float64 and stored as
+    float32.  The collapsed plane is resolved with the exact 2D area resampler
+    and clamped to [0, 1].  Alpha is coverage: no sRGB transfer, no
+    linearisation and no binary re-assert is applied anywhere.
+
+    ``back`` is an optional model/backend label used in the metadata; it may be
+    a string or an object exposing ``info.kind`` / ``name``.  ``ratio`` is the
+    output/source ratio and is recorded for diagnostics.
+    """
+    src = np.asarray(src_alpha, dtype=np.float32)
+    if src.ndim != 2:
+        raise Sr6kJobError(f"alpha_via_model expects 2D alpha, got {src.shape}")
+    if not np.all(np.isfinite(src)):
+        raise Sr6kJobError("alpha_via_model received non-finite source alpha")
+    src_h, src_w = src.shape
+    n_passes = int(passes)
+    if n_passes < 1:
+        raise Sr6kJobError(f"alpha_via_model passes must be >= 1, got {passes}")
+
+    forward = getattr(backend, "forward", None)
+    if not callable(forward):
+        forward = getattr(backend, "upscale", None)
+    if not callable(forward):
+        raise Sr6kJobError(
+            "alpha_via_model backend has neither forward() nor upscale()"
+        )
+
+    aaa = np.repeat(src[:, :, None], 3, axis=2)
+    acc: np.ndarray | None = None
+    for _ in range(n_passes):
+        out = np.asarray(forward(aaa), dtype=np.float32)
+        if out.ndim != 3 or out.shape[2] != 3:
+            raise Sr6kJobError(
+                f"alpha model returned shape {out.shape}, expected HxWx3"
+            )
+        if out.shape[0] % src_h or out.shape[1] % src_w:
+            raise Sr6kJobError(
+                f"alpha model output {out.shape[1]}x{out.shape[0]} is not an "
+                f"integer multiple of source {src_w}x{src_h}"
+            )
+        if not np.all(np.isfinite(out)):
+            raise Sr6kJobError("alpha model produced non-finite values")
+        # Plain arithmetic mean of the three channels, accumulated in float64
+        # and stored as float32.  This is NOT integer floor division and NOT
+        # luminance weighting.
+        plane = (
+            out[:, :, 0].astype(np.float64)
+            + out[:, :, 1].astype(np.float64)
+            + out[:, :, 2].astype(np.float64)
+        ) / 3.0
+        plane = plane.astype(np.float32)
+        del out
+        acc = plane if acc is None else acc + plane
+        del plane
+    if acc is None:  # pragma: no cover - guarded by n_passes
+        raise Sr6kJobError("alpha_via_model produced no output")
+    plane = (acc / np.float32(n_passes)).astype(np.float32)
+    del acc
+
+    # Exact area resolve on the coverage plane itself.  ``resolve_to_target``
+    # is the 3-channel wrapper around the same axis resampler; applying the
+    # axis resampler directly to 2D coverage avoids a needless 3x allocation
+    # and is numerically identical for a single plane.
+    from .resample import area_resample_1d
+
+    vertical = area_resample_1d(plane, 0, int(out_h))
+    resolved = area_resample_1d(vertical, 1, int(out_w))
+    del vertical, plane
+    alpha = np.clip(resolved, 0.0, 1.0).astype(np.float32)
+    if not np.all(np.isfinite(alpha)):
+        raise Sr6kJobError("alpha model resolve produced non-finite values")
+
+    stats = _extreme_stats(alpha, src, out_w, out_h)
+    label = None
+    if isinstance(back, str):
+        label = back
+    elif back is not None:
+        label = getattr(getattr(back, "info", None), "kind", None) or getattr(
+            back, "name", None
+        )
+    if not label:
+        label = getattr(getattr(backend, "info", None), "kind", None) or getattr(
+            backend, "name", None
+        )
+    band_pixels = int(np.count_nonzero((alpha > 0.0) & (alpha < 1.0)))
+    meta = {
+        "guide": "aaa-model",
+        "passes": n_passes,
+        "collapse": ALPHA_COLLAPSE,
+        "model": label or "unknown",
+        "upscale": "model-aaa",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": False,
+        "binary": False,
+        "ratio": [float(v) for v in ratio] if ratio is not None else None,
+        "band_pixels": band_pixels,
+        "bbox_growth_px_per_side": _bbox_growth_px_per_side(src, alpha),
+        **stats,
+    }
+    return alpha, meta

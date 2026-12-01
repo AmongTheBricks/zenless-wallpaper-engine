@@ -4,5 +4,5 @@ nameFontSize = 330
 factionFontSize = 485
 fontFamily = "Elephant"
 letterGap = -7.5
-nameOffsetY = 4
+nameOffsetY = 10
 factionOffsetY = -7

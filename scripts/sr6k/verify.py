@@ -1,16 +1,167 @@
 """Verification metrics for sr6k.
 
-Alpha (or metric) deviations are reported as ``problems[]`` strings and never
-abort a run.  Only hard I/O failures raise.
+Hard checks (missing file, size mismatch, sha256 mismatch) are the only things
+reported as ``problems[]``.  Alpha (or metric) deviations are soft-mask
+reporting only and never abort or fail a run.  Only hard I/O failures raise.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 from .errors import Sr6kJobError
-from .io_png import nearest_index_map, read_png_size
+from .io_png import nearest_index_map, read_png_size, sha256_file
+from .manifest import entry_output_rel
+from .resample import is_auto_target, native_target_size, target_size
+
+
+def find_layer(
+    entries: list[dict],
+    character: str,
+    layer: str,
+    label: str | None = None,
+    model: str | None = None,
+) -> dict | None:
+    """Look up a layer entry keyed on ``(character, layer, label)``.
+
+    ``label`` falls back to ``model``; entries written before ``label``
+    existed are matched by their ``model`` field.
+    """
+    wanted = label if label else model
+    fallback: dict | None = None
+    for entry in entries:
+        if (entry.get("character"), entry.get("layer")) != (character, layer):
+            continue
+        entry_label = entry.get("label")
+        if entry_label:
+            if entry_label == wanted:
+                return entry
+            continue
+        # Older schema without ``label``: match on the model name.
+        if fallback is None and (wanted is None or entry.get("model") == wanted):
+            fallback = entry
+    return fallback
+
+
+def check_layer_entries(
+    output_root: str | Path,
+    entries: list[dict],
+) -> tuple[list[str], dict[str, list[int]]]:
+    """Re-check size + sha256 of every output entry in a manifest.
+
+    Handles both manifest schemas (``label`` present or absent).  Returns
+    ``(problems, widths)`` where ``widths`` is keyed on
+    ``<character>/<layer>/<label>``.
+    """
+    root = Path(output_root)
+    problems: list[str] = []
+    widths: dict[str, list[int]] = {}
+    for entry in entries:
+        character = entry.get("character")
+        layer = entry.get("layer")
+        label = entry.get("label") or entry.get("model")
+        key = f"{character}/{layer}/{label}"
+        if entry.get("error"):
+            problems.append(f"{key}: recorded error: {entry['error']}")
+            continue
+        rel = entry_output_rel(entry)
+        if not rel:
+            problems.append(f"{key}: layer entry has no output path")
+            continue
+        path = root / rel
+        expected = tuple(entry.get("output_size") or entry.get("target_size") or (0, 0))
+        ok, actual, problem = check_size(str(path), expected)
+        if not ok:
+            problems.append(str(problem))
+            continue
+        digest = entry.get("sha256")
+        if digest and sha256_file(path) != digest:
+            problems.append(f"sha256 mismatch for {path}: recorded {digest}")
+            continue
+        widths[key] = [int(actual[0]), int(actual[1])]
+    return problems, widths
+
+
+def _auto_scale(entry: dict) -> int:
+    """Model scale used by an ``auto`` run: recorded output_w / source_w."""
+    recorded_source = entry.get("source_size") or (0, 0)
+    recorded_output = entry.get("output_size") or entry.get("target_size") or (0, 0)
+    try:
+        rec_src_w = int(recorded_source[0])
+        rec_tgt_w = int(recorded_output[0])
+    except (IndexError, TypeError, ValueError):
+        rec_src_w = rec_tgt_w = 0
+    if rec_src_w > 0 and rec_tgt_w > 0:
+        scale = int(round(rec_tgt_w / rec_src_w))
+        if scale > 0:
+            return scale
+    try:
+        scale = int(entry.get("scale") or 0)
+    except (TypeError, ValueError):
+        scale = 0
+    return scale if scale > 0 else 4
+
+
+def refresh_source_sizes(
+    entries: list[dict],
+    source_root: str | Path,
+    pipeline: dict | None = None,
+) -> int:
+    """Recompute ``source_size``/``target_size`` from the source PNGs on disk.
+
+    The source tree can change after a run started (trimmed heights), which
+    makes the sizes recorded at planning time stale and turns the merge/verify
+    size check into bogus ``size mismatch`` problems.  The expected output size
+    is re-derived from the pipeline rule, never from the stale archived ratio:
+
+    * ``target_height == "auto"``: ``(src_w * scale, src_h * scale)`` where
+      ``scale`` is the recorded ``output_w / source_w`` ratio (normally 4);
+    * ``target_height == T``: ``(round(src_w * T / src_h), T)``.
+
+    Entries whose source is missing or unreadable are left untouched.  Returns
+    the number of entries refreshed.
+    """
+    root = Path(source_root) if source_root else Path()
+    pipeline = pipeline or {}
+    target_height = pipeline.get("target_height")
+    auto = is_auto_target(target_height)
+    fixed_height: int | None = None
+    if not auto:
+        try:
+            fixed_height = int(target_height)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            fixed_height = None
+
+    refreshed = 0
+    for entry in entries:
+        rel = entry.get("rel_path") or entry_output_rel(entry)
+        if not rel:
+            continue
+        try:
+            actual = read_png_size(str(root / str(rel)))
+        except (Sr6kJobError, OSError):
+            continue
+        src_w, src_h = int(actual[0]), int(actual[1])
+        if src_w <= 0 or src_h <= 0:
+            continue
+        try:
+            if auto:
+                width, height = native_target_size(src_w, src_h, _auto_scale(entry))
+            elif fixed_height is not None and fixed_height > 0:
+                width, height = target_size(src_w, src_h, fixed_height)
+            else:
+                continue  # unknown pipeline rule: leave the entry untouched
+        except Sr6kJobError:
+            continue
+        entry["source_size"] = [src_w, src_h]
+        entry["output_size"] = [int(width), int(height)]
+        if "target_size" in entry:
+            entry["target_size"] = [int(width), int(height)]
+        refreshed += 1
+    return refreshed
 
 
 def check_size(
@@ -132,7 +283,12 @@ def check_alpha_invariants(
     out_w: int | None = None,
     out_h: int | None = None,
 ) -> list[str]:
-    """Return a list of alpha invariant problems (never raises)."""
+    """Return alpha deviation notes (never raises, never fails a run).
+
+    Reporting-only helper.  The production alpha path is a soft mask: exterior
+    and interior extremes are measured, not forced, so the returned strings are
+    diagnostics and must not be appended to ``verification.problems``.
+    """
     problems: list[str] = []
     a = np.asarray(alpha_u8)
     if a.ndim != 2:

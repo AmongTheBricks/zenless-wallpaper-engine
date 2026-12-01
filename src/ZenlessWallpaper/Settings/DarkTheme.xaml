@@ -4,6 +4,12 @@
         <Border Background="Transparent" />
     </ControlTemplate>
 
+    <!-- Scroll bar thumb colors. DynamicResource so a specific surface (e.g. the
+         monitor strip) can recolor its bar without retemplating it. -->
+    <SolidColorBrush x:Key="Brush.ScrollBar.Thumb" Color="{StaticResource Color.Text.Passive}" />
+    <SolidColorBrush x:Key="Brush.ScrollBar.Thumb.Hover" Color="{StaticResource Color.Text.AltPassive}" />
+    <SolidColorBrush x:Key="Brush.ScrollBar.Thumb.Drag" Color="{StaticResource Color.Text.AltActive}" />
+
     <ControlTemplate x:Key="VerticalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
         <Grid Background="{TemplateBinding Background}">
             <Track x:Name="PART_Track"
@@ -22,9 +28,9 @@
                         <Thumb.Template>
                             <ControlTemplate TargetType="{x:Type Thumb}">
                                 <Grid Margin="1" MinHeight="32">
-                                    <Border CornerRadius="4" Background="{StaticResource Brush.Text.Passive}" />
-                                    <Border x:Name="HoverLayer" CornerRadius="4" Background="{StaticResource Brush.Text.AltPassive}" Opacity="0" IsHitTestVisible="False" />
-                                    <Border x:Name="DragLayer" CornerRadius="4" Background="{StaticResource Brush.Text.AltActive}" Opacity="0" IsHitTestVisible="False" />
+                                    <Border CornerRadius="4" Background="{DynamicResource Brush.ScrollBar.Thumb}" />
+                                    <Border x:Name="HoverLayer" CornerRadius="4" Background="{DynamicResource Brush.ScrollBar.Thumb.Hover}" Opacity="0" IsHitTestVisible="False" />
+                                    <Border x:Name="DragLayer" CornerRadius="4" Background="{DynamicResource Brush.ScrollBar.Thumb.Drag}" Opacity="0" IsHitTestVisible="False" />
                                 </Grid>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
@@ -92,9 +98,9 @@
                         <Thumb.Template>
                             <ControlTemplate TargetType="{x:Type Thumb}">
                                 <Grid Margin="1" MinWidth="32">
-                                    <Border CornerRadius="4" Background="{StaticResource Brush.Text.Passive}" />
-                                    <Border x:Name="HoverLayer" CornerRadius="4" Background="{StaticResource Brush.Text.AltPassive}" Opacity="0" IsHitTestVisible="False" />
-                                    <Border x:Name="DragLayer" CornerRadius="4" Background="{StaticResource Brush.Text.AltActive}" Opacity="0" IsHitTestVisible="False" />
+                                    <Border CornerRadius="4" Background="{DynamicResource Brush.ScrollBar.Thumb}" />
+                                    <Border x:Name="HoverLayer" CornerRadius="4" Background="{DynamicResource Brush.ScrollBar.Thumb.Hover}" Opacity="0" IsHitTestVisible="False" />
+                                    <Border x:Name="DragLayer" CornerRadius="4" Background="{DynamicResource Brush.ScrollBar.Thumb.Drag}" Opacity="0" IsHitTestVisible="False" />
                                 </Grid>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
@@ -145,13 +151,18 @@
         </Grid>
     </ControlTemplate>
 
-    <Style TargetType="{x:Type ScrollBar}">
+    <!-- Keyed base so a scoped surface can extend the look without retemplating. -->
+    <Style x:Key="ScrollBarBaseStyle" TargetType="{x:Type ScrollBar}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="MinWidth" Value="10" />
         <Setter Property="MinHeight" Value="10" />
         <Setter Property="Template" Value="{StaticResource VerticalScrollBarTemplate}" />
+    </Style>
+
+    <Style TargetType="{x:Type ScrollBar}"
+           BasedOn="{StaticResource ScrollBarBaseStyle}">
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Vertical">
                 <Setter Property="Width" Value="10" />

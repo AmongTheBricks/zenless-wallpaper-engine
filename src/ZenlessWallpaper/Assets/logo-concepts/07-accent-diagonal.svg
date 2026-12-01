@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Zenless Wallpapers ZW monogram">
+  <title>07 Accent Diagonal — lime Z, white W</title>
+  <rect width="512" height="512" rx="112" fill="#0A0A0C"/>
+  <g fill="none" stroke-linecap="butt" stroke-linejoin="bevel">
+    <polyline points="130,102 330,102 110,238 310,238" stroke="#C6F24E" stroke-width="58"/>
+    <polyline points="84,300 166,448 248,352 330,448 412,300" stroke="#FFFFFF" stroke-width="62"/>
+  </g>
+</svg>

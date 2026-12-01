@@ -145,6 +145,11 @@ public static class ThickCaret
         {
             box.Loaded -= OnTextBoxLoaded;
             Detach(box);
+            if (GetWidth(box) > 0.0)
+            {
+                // Re-arm Loaded so a reused TextBox reattaches if inserted again later.
+                box.Loaded += OnTextBoxLoaded;
+            }
         }
     }
 
@@ -173,14 +178,33 @@ public static class ThickCaret
         private readonly TextBox _box;
         private readonly Brush _caretBrush;
         private readonly DispatcherTimer _timer;
+        private readonly ScrollChangedEventHandler _scrollHandler;
 
         private bool _visible = true;
         private bool _detached;
+        private bool _layoutRepaintHooked;
+
+        /// <summary>
+        /// Text the caret was last drawn against. Typing/erasing changes it, while
+        /// arrows and mouse clicks leave it alone; the two need different repaint
+        /// timing because only an edit invalidates the text container's layout.
+        /// </summary>
+        private string _lastText;
+
+        /// <summary>
+        /// Last caret rect that came from a real character hit-test. Edit-driven
+        /// repaints can run before the text container re-arranges (arrange is where
+        /// WPF renders the adorner), and <c>GetRectFromCharacterIndex</c> then
+        /// returns <see cref="Rect.Empty"/>. Reusing this keeps the caret where it
+        /// was instead of snapping to the padding edge for a frame or two.
+        /// </summary>
+        private Rect _lastValidCaretRect = Rect.Empty;
 
         public CaretAdorner(TextBox box, Brush? originalCaretBrush)
             : base(box)
         {
             _box = box;
+            _lastText = box.Text ?? string.Empty;
             _caretBrush = originalCaretBrush is SolidColorBrush solid && solid.Color.A > 0
                 ? solid
                 : Brushes.White;
@@ -193,10 +217,16 @@ public static class ThickCaret
             };
             _timer.Tick += OnTimerTick;
 
-            box.SelectionChanged += OnBoxChanged;
-            box.TextChanged += OnBoxChanged;
+            _scrollHandler = OnBoxScrollChanged;
+
+            box.SelectionChanged += OnBoxSelectionChanged;
+            box.TextChanged += OnBoxTextChanged;
             box.SizeChanged += OnBoxSizeChanged;
             box.IsKeyboardFocusWithinChanged += OnKeyboardFocusChanged;
+
+            // Typing past the visible width scrolls PART_ContentHost, which moves the
+            // character rects without raising TextChanged; follow it so the caret keeps up.
+            box.AddHandler(ScrollViewer.ScrollChangedEvent, _scrollHandler);
         }
 
         public void Detach()
@@ -210,10 +240,14 @@ public static class ThickCaret
             _timer.Stop();
             _timer.Tick -= OnTimerTick;
 
-            _box.SelectionChanged -= OnBoxChanged;
-            _box.TextChanged -= OnBoxChanged;
+            _box.LayoutUpdated -= OnBoxLayoutUpdated;
+            _layoutRepaintHooked = false;
+
+            _box.SelectionChanged -= OnBoxSelectionChanged;
+            _box.TextChanged -= OnBoxTextChanged;
             _box.SizeChanged -= OnBoxSizeChanged;
             _box.IsKeyboardFocusWithinChanged -= OnKeyboardFocusChanged;
+            _box.RemoveHandler(ScrollViewer.ScrollChangedEvent, _scrollHandler);
         }
 
         protected override Size MeasureOverride(Size constraint) => new(0.0, 0.0);
@@ -233,7 +267,14 @@ public static class ThickCaret
         protected override void OnRender(DrawingContext drawingContext)
         {
             var box = _box;
-            if (!box.IsKeyboardFocusWithin || box.SelectionLength != 0 || !_visible)
+            if (!box.IsKeyboardFocusWithin)
+            {
+                // Never reuse a cached rect across focus sessions.
+                _lastValidCaretRect = Rect.Empty;
+                return;
+            }
+
+            if (box.SelectionLength != 0 || !_visible)
             {
                 return;
             }
@@ -246,34 +287,50 @@ public static class ThickCaret
 
             var text = box.Text ?? string.Empty;
             var index = Math.Clamp(box.CaretIndex, 0, text.Length);
-            var rect = Rect.Empty;
-            if (index > 0)
-            {
-                rect = GetCharacterRect(box, index - 1, true);
-            }
-            else if (text.Length > 0)
-            {
-                rect = GetCharacterRect(box, 0, false);
-            }
+            var rect = index > 0
+                ? GetCharacterRect(box, index - 1, true)
+                : GetCharacterRect(box, 0, false);
 
-            if (rect.IsEmpty)
+            // IsArrangeValid cannot be trusted here: TextBoxView still returns an
+            // empty rect mid-edit even while arrange reports valid.
+            if (!rect.IsEmpty)
             {
-                // Empty text or not laid out yet: place the caret at the content origin.
-                var pad = box.Padding;
-                var lineHeight = box.FontSize * 1.35;
-                var y0 = (box.ActualHeight - lineHeight) / 2.0;
-                rect = new Rect(pad.Left, y0, Math.Max(1.0, box.FontSize * 0.5), lineHeight);
-            }
-
-            if (rect.IsEmpty)
-            {
+                var x = (index > 0 ? rect.Right : rect.Left) - (width / 2.0);
+                var caretRect = new Rect(x, rect.Top, width, rect.Height);
+                _lastValidCaretRect = caretRect;
+                DrawCaret(drawingContext, caretRect);
                 return;
             }
 
-            var x = (index > 0 ? rect.Right : rect.Left) - (width / 2.0);
+            if (text.Length == 0)
+            {
+                // Genuinely empty (or not laid out yet): the content origin, which
+                // already includes padding and centering, is correct.
+                _lastValidCaretRect = Rect.Empty;
+                var pad = box.Padding;
+                var lineHeight = box.FontSize * 1.35;
+                var y0 = (box.ActualHeight - lineHeight) / 2.0;
+                DrawCaret(
+                    drawingContext,
+                    new Rect(pad.Left, y0, Math.Max(1.0, box.FontSize * 0.5), lineHeight));
+                return;
+            }
 
-            drawingContext.PushClip(new RectangleGeometry(new Rect(box.RenderSize)));
-            drawingContext.DrawRectangle(_caretBrush, null, new Rect(x, rect.Top, width, rect.Height));
+            // The text container has not caught up with the edit yet. Drawing the
+            // padding-left fallback here is what made the caret jump to the left
+            // edge and snap back on every keystroke, so keep the last good rect and
+            // repaint as soon as layout settles.
+            ArmLayoutRepaint();
+            if (!_lastValidCaretRect.IsEmpty)
+            {
+                DrawCaret(drawingContext, _lastValidCaretRect);
+            }
+        }
+
+        private void DrawCaret(DrawingContext drawingContext, Rect caretRect)
+        {
+            drawingContext.PushClip(new RectangleGeometry(new Rect(_box.RenderSize)));
+            drawingContext.DrawRectangle(_caretBrush, null, caretRect);
             drawingContext.Pop();
         }
 
@@ -299,18 +356,99 @@ public static class ThickCaret
             InvalidateVisual();
         }
 
-        private void OnBoxChanged(object sender, RoutedEventArgs e) => RestartBlink();
+        private void OnBoxTextChanged(object sender, TextChangedEventArgs e)
+        {
+            _lastText = _box.Text ?? string.Empty;
+            RestartBlink(deferToLayout: true);
+        }
 
-        private void OnBoxSizeChanged(object sender, SizeChangedEventArgs e) => RestartBlink();
+        private void OnBoxSelectionChanged(object sender, RoutedEventArgs e)
+        {
+            // WPF raises SelectionChanged both before and after TextChanged for the
+            // same edit, so compare the text itself instead of trusting event order.
+            var text = _box.Text ?? string.Empty;
+            if (!string.Equals(text, _lastText, StringComparison.Ordinal))
+            {
+                _lastText = text;
+                RestartBlink(deferToLayout: true);
+                return;
+            }
 
-        private void OnKeyboardFocusChanged(object sender, DependencyPropertyChangedEventArgs e) => RestartBlink();
+            RestartBlink();
+        }
 
-        private void RestartBlink()
+        private void OnBoxSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            _lastText = _box.Text ?? string.Empty;
+            RestartBlink(deferToLayout: true);
+        }
+
+        private void OnBoxScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.HorizontalChange != 0.0 || e.VerticalChange != 0.0)
+            {
+                RestartBlink();
+            }
+        }
+
+        private void OnKeyboardFocusChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!_box.IsKeyboardFocusWithin)
+            {
+                _timer.Stop();
+                _visible = false;
+                InvalidateVisual();
+                return;
+            }
+
+            RestartBlink();
+        }
+
+        /// <summary>
+        /// Restarts the blink. A text edit does not repaint immediately: WPF renders
+        /// the adorner during <see cref="UIElement.Arrange"/>, which runs before the
+        /// text container has arranged the new text, so a synchronous repaint would
+        /// read an empty caret rect and fall back to the padding edge. Waiting for
+        /// <see cref="UIElement.LayoutUpdated"/> paints the exact post-edit rect.
+        /// </summary>
+        private void RestartBlink(bool deferToLayout = false)
         {
             _visible = true;
             _timer.Stop();
-            _timer.Start();
+            if (_box.IsKeyboardFocusWithin)
+            {
+                _timer.Start();
+            }
+
+            if (deferToLayout)
+            {
+                ArmLayoutRepaint();
+                return;
+            }
+
             InvalidateVisual();
+        }
+
+        private void ArmLayoutRepaint()
+        {
+            if (_layoutRepaintHooked || _detached)
+            {
+                return;
+            }
+
+            _layoutRepaintHooked = true;
+            _box.LayoutUpdated += OnBoxLayoutUpdated;
+        }
+
+        private void OnBoxLayoutUpdated(object? sender, EventArgs e)
+        {
+            _box.LayoutUpdated -= OnBoxLayoutUpdated;
+            _layoutRepaintHooked = false;
+
+            if (!_detached)
+            {
+                InvalidateVisual();
+            }
         }
     }
 }

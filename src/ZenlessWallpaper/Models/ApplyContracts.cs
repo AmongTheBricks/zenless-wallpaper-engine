@@ -16,3 +16,16 @@ public enum ApplyScope
 /// in-memory configuration unchanged.
 /// </summary>
 public sealed record ApplyOutcome(bool Success, string? Message);
+
+/// <summary>
+/// Structured result of a reveal apply. <see cref="Cancelled"/> means a newer
+/// apply (or disposal) superseded this one; <see cref="Success"/> means the
+/// assignment was handled even when <see cref="ErrorMessage"/> carries a
+/// partial-coverage warning.
+/// </summary>
+internal sealed record RevealApplyResult(
+    bool Cancelled,
+    bool Success,
+    int BuiltCount,
+    int ExpectedCount,
+    string? ErrorMessage);

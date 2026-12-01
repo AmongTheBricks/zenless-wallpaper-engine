@@ -56,8 +56,9 @@ def make_contact_sheet(
     source_path: str,
     outputs: list[tuple[str, str]],
     height: int = _PANEL_H,
+    suffix: str = "",
 ) -> tuple[str | None, list[str]]:
-    """Render one index sheet to ``<output>/_compare/<Char>_image-<cN>.png``.
+    """Render one index sheet to ``<output>/_compare/<Char>_image-<cN><suffix>.png``.
 
     Returns ``(sheet_path_or_None, problems)``.  Individual panel failures are
     collected, never raised.
@@ -99,7 +100,7 @@ def make_contact_sheet(
         y += 18
 
     out_dir = Path(output_root) / "_compare"
-    out_path = out_dir / f"{character}_image-{layer}.png"
+    out_path = out_dir / f"{character}_image-{layer}{suffix}.png"
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         canvas.save(out_path, format="PNG", compress_level=6)

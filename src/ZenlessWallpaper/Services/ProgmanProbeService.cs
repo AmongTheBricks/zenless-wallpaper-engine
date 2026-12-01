@@ -148,6 +148,13 @@ internal static class ProgmanProbeService
 
             var monitors = new MonitorService().GetMonitors();
             report.AppendLine($"Monitors enumerated: {monitors.Count}");
+            foreach (var monitor in monitors)
+            {
+                report.AppendLine(
+                    $"MonitorAdapter: {monitor.DeviceName}, " +
+                    $"hMonitor=0x{monitor.HMonitor.ToInt64():X}, " +
+                    $"adapterLuid=0x{monitor.AdapterLuid:X}");
+            }
             report.AppendLine();
 
             report.AppendLine("[Refresh]");
@@ -204,8 +211,8 @@ internal static class ProgmanProbeService
             var refreshSyncOk = refreshRangeOk && refreshIntervalOk;
             report.AppendLine($"RefreshSync: {(refreshSyncOk ? "PASS" : "FAIL")}");
 
-            var constantBufferOk = DCompRevealOverlay.ConstantBufferBytes == 320;
-            var constantCountOk = DCompRevealOverlay.ConstantFloatCount == 80;
+            var constantBufferOk = DCompRevealOverlay.ConstantBufferBytes == 352;
+            var constantCountOk = DCompRevealOverlay.ConstantFloatCount == 88;
             var shaderContractOk = constantBufferOk && constantCountOk;
             report.AppendLine(
                 $"ShaderContract: {(shaderContractOk ? "PASS" : "FAIL")} " +
@@ -218,48 +225,83 @@ internal static class ProgmanProbeService
                 allOk = false;
             }
 
-            var globalScale = RevealManager.ResolveGlobalScale(monitors);
-            var scaleOk = Math.Abs(globalScale - 1.25f) <= 0.001f;
-            var featherOk = Math.Abs(
-                DCompRevealOverlay.DefaultEdgeBlurDips
-                - (float)AppConfig.DefaultEdgeBlurDips) <= 0.0001f;
+            var fallbackPixelsPerUnit = RevealManager.ResolvePixelsPerUnit(
+                null,
+                AppConfig.DefaultMonitorDiagonalInches);
+            var pixelsPerUnitOk =
+                Math.Abs(fallbackPixelsPerUnit - AppConfig.DipsPerCm) <= 1e-6;
+            var circleMetricsOk = true;
+            foreach (var monitor in monitors)
+            {
+                var pxPerUnit = RevealManager.ResolvePixelsPerUnit(
+                    monitor,
+                    AppConfig.DefaultMonitorDiagonalInches);
+                var metrics = RevealManager.ResolveCircleMetrics(
+                    monitor,
+                    8.0,
+                    AppConfig.DefaultEdgeBlurUnits,
+                    AppConfig.DefaultMonitorDiagonalInches);
+                if (!double.IsFinite(pxPerUnit)
+                    || pxPerUnit < RevealManager.MinPixelsPerUnit
+                    || pxPerUnit > RevealManager.MaxPixelsPerUnit
+                    || !float.IsFinite(metrics.RadiusPx)
+                    || !float.IsFinite(metrics.FeatherPx)
+                    || metrics.RadiusPx <= metrics.FeatherPx)
+                {
+                    circleMetricsOk = false;
+                }
+
+                report.AppendLine(
+                    $"RevealMetrics: {monitor.DeviceName} " +
+                    $"pxPerUnit={pxPerUnit:0.###} radiusPx={metrics.RadiusPx:0.###} " +
+                    $"featherPx={metrics.FeatherPx:0.###}");
+            }
 
             var display1 = FindDisplay(monitors, 1);
             var display2 = FindDisplay(monitors, 2);
             var display5 = FindDisplay(monitors, 5);
             var display6 = FindDisplay(monitors, 6);
 
-            var radiusPx = 300f * globalScale;
-            var featherPx = (float)AppConfig.DefaultEdgeBlurDips * globalScale;
+            static (float RadiusPx, float FeatherPx) ResolveRevealMetrics(MonitorInfo? monitor) =>
+                RevealManager.ResolveCircleMetrics(
+                    monitor,
+                    8.0,
+                    AppConfig.DefaultEdgeBlurUnits,
+                    AppConfig.DefaultMonitorDiagonalInches);
+
+            var display1Metrics = ResolveRevealMetrics(display1);
+            var display2Metrics = ResolveRevealMetrics(display2);
+            var display5Metrics = ResolveRevealMetrics(display5);
+            var display6Metrics = ResolveRevealMetrics(display6);
 
             var seam5 = display5 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     3840,
                     1000,
                     display5,
-                    radiusPx,
-                    featherPx);
+                    display5Metrics.RadiusPx,
+                    display5Metrics.FeatherPx);
             var seam6 = display6 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     3840,
                     1000,
                     display6,
-                    radiusPx,
-                    featherPx);
+                    display6Metrics.RadiusPx,
+                    display6Metrics.FeatherPx);
             var seam1 = display1 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     3840,
                     1000,
                     display1,
-                    radiusPx,
-                    featherPx);
+                    display1Metrics.RadiusPx,
+                    display1Metrics.FeatherPx);
             var seam2 = display2 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     3840,
                     1000,
                     display2,
-                    radiusPx,
-                    featherPx);
+                    display2Metrics.RadiusPx,
+                    display2Metrics.FeatherPx);
             var seamOk = seam5 && seam6 && !seam1 && !seam2;
 
             var interior1 = display1 is not null
@@ -267,39 +309,41 @@ internal static class ProgmanProbeService
                     -1280,
                     100,
                     display1,
-                    radiusPx,
-                    featherPx);
+                    display1Metrics.RadiusPx,
+                    display1Metrics.FeatherPx);
             var interior2 = display2 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     -1280,
                     100,
                     display2,
-                    radiusPx,
-                    featherPx);
+                    display2Metrics.RadiusPx,
+                    display2Metrics.FeatherPx);
             var interior5 = display5 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     -1280,
                     100,
                     display5,
-                    radiusPx,
-                    featherPx);
+                    display5Metrics.RadiusPx,
+                    display5Metrics.FeatherPx);
             var interior6 = display6 is not null
                 && RevealManager.CircleIntersectsMonitor(
                     -1280,
                     100,
                     display6,
-                    radiusPx,
-                    featherPx);
+                    display6Metrics.RadiusPx,
+                    display6Metrics.FeatherPx);
             var interiorOk = interior1 && !interior2 && !interior5 && !interior6;
 
             report.AppendLine("[Cross-monitor]");
-            report.AppendLine($"GlobalScale=1.25: {(scaleOk ? "PASS" : "FAIL")} (actual {globalScale:0.###})");
+            report.AppendLine(
+                $"PixelsPerUnit fallback={fallbackPixelsPerUnit:0.###}: " +
+                $"{(pixelsPerUnitOk ? "PASS" : "FAIL")}");
+            report.AppendLine($"RevealCircleMetrics: {(circleMetricsOk ? "PASS" : "FAIL")}");
             report.AppendLine($"CrossMonitor seam x=3840: {(seamOk ? "PASS" : "FAIL")}");
             report.AppendLine($"CrossMonitor interior DISPLAY1: {(interiorOk ? "PASS" : "FAIL")}");
-            report.AppendLine($"DefaultEdgeBlurDips=16: {(featherOk ? "PASS" : "FAIL")}");
             report.AppendLine();
 
-            if (!scaleOk || !featherOk || !seamOk || !interiorOk)
+            if (!pixelsPerUnitOk || !circleMetricsOk || !seamOk || !interiorOk)
             {
                 allOk = false;
             }
@@ -367,7 +411,11 @@ internal static class ProgmanProbeService
                     allOk = false;
                 }
 
-                var zOrder = EnumerateChildZOrder(discovery.Progman);
+                var zOrder = EnumerateChildZOrder(
+                    DCompRevealOverlay.ResolveExpectedHost(
+                        discovery.Progman,
+                        discovery.WorkerW,
+                        discovery.DefViewHost));
                 var defIndex = zOrder.IndexOf(discovery.DefViewChild);
                 var workerIndex = discovery.WorkerW != IntPtr.Zero
                     ? zOrder.IndexOf(discovery.WorkerW)
@@ -381,6 +429,13 @@ internal static class ProgmanProbeService
                         $"  [{index}] 0x{zOrder[index].ToInt64():X} {GetClassName(zOrder[index])}");
                 }
 
+                var workerChild = discovery.WorkerW != IntPtr.Zero
+                    && NativeMethods.GetParent(discovery.WorkerW) ==
+                        DCompRevealOverlay.ResolveExpectedHost(
+                            discovery.Progman,
+                            discovery.WorkerW,
+                            discovery.DefViewHost);
+
                 foreach (var host in hosts)
                 {
                     if (!host.Created)
@@ -390,9 +445,8 @@ internal static class ProgmanProbeService
 
                     var hostIndex = zOrder.IndexOf(host.Hwnd);
                     var between = defIndex >= 0
-                        && workerIndex > defIndex
                         && hostIndex > defIndex
-                        && hostIndex < workerIndex;
+                        && (!workerChild || hostIndex < workerIndex);
                     var above = NativeMethods.GetWindow(host.Hwnd, NativeMethods.GW_HWNDPREV);
                     var below = NativeMethods.GetWindow(host.Hwnd, NativeMethods.GW_HWNDNEXT);
                     host.ZOrderOk = between;
@@ -558,7 +612,11 @@ internal static class ProgmanProbeService
             }
 
             var origin = new NativeMethods.POINT();
-            if (!NativeMethods.ClientToScreen(discovery.Progman, ref origin))
+            var hostWindow = DCompRevealOverlay.ResolveExpectedHost(
+                discovery.Progman,
+                discovery.WorkerW,
+                discovery.DefViewHost);
+            if (!NativeMethods.ClientToScreen(hostWindow, ref origin))
             {
                 report.AppendLine(
                     $"[{monitor.DeviceName}] ClientToScreen FAILED, " +
@@ -568,10 +626,10 @@ internal static class ProgmanProbeService
 
             var childX = monitor.Bounds.Left - origin.X;
             var childY = monitor.Bounds.Top - origin.Y;
-            var previousParent = NativeMethods.SetParent(host.Hwnd, discovery.Progman);
+            var previousParent = NativeMethods.SetParent(host.Hwnd, hostWindow);
             var parentError = Marshal.GetLastWin32Error();
             host.Ancestor = NativeMethods.GetAncestor(host.Hwnd, NativeMethods.GA_PARENT);
-            host.ParentOk = host.Ancestor == discovery.Progman;
+            host.ParentOk = host.Ancestor == hostWindow;
 
             var positioned = NativeMethods.SetWindowPos(
                 host.Hwnd,
@@ -646,7 +704,8 @@ internal static class ProgmanProbeService
                     host.Hwnd,
                     discovery.Progman,
                     discovery.DefViewChild,
-                    discovery.WorkerW))
+                    discovery.WorkerW,
+                    discovery.DefViewHost))
             {
                 return false;
             }

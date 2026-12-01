@@ -10,6 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
     <AssemblyName>ZenlessWallpaper</AssemblyName>
     <RootNamespace>ZenlessWallpaper</RootNamespace>
     <Platforms>AnyCPU</Platforms>
@@ -27,11 +28,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Embedded so the tray and window can load the same icon at runtime. -->
+    <Resource Include="Assets\app-icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The WPF implicit-using set omits System.IO. -->
     <Using Include="System.IO" />
     <!-- Keep the WinForms implicit usings out of WPF files to avoid type collisions. -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ZenlessWallpaper.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <ItemGroup>

@@ -8,6 +8,7 @@ internal sealed class TrayIcon : IDisposable
 {
     private readonly WinForms.NotifyIcon _notifyIcon;
     private readonly WinForms.ContextMenuStrip _menu;
+    private readonly Icon _icon;
     private bool _disposed;
 
     public TrayIcon(Action openSettings, Action reload, Action fixNvidiaOverlay, Action exit)
@@ -40,9 +41,11 @@ internal sealed class TrayIcon : IDisposable
             null,
             (_, _) => Dispatch(exit)));
 
+        _icon = LoadAppIcon();
+
         _notifyIcon = new WinForms.NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = _icon,
             Text = "Zenless Wallpaper",
             Visible = true,
             ContextMenuStrip = _menu,
@@ -70,6 +73,37 @@ internal sealed class TrayIcon : IDisposable
         {
             LogService.Exception("Tray icon dispose failed", exception);
         }
+        finally
+        {
+            _icon.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Loads the embedded app icon. The returned icon is always a private clone so
+    /// the caller can dispose it without touching a shared system icon.
+    /// </summary>
+    private static Icon LoadAppIcon()
+    {
+        try
+        {
+            var resource = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/ZenlessWallpaper;component/Assets/app-icon.ico"));
+            if (resource?.Stream is not null)
+            {
+                using var stream = resource.Stream;
+                // Pick the frame matching the shell's small-icon metric so the
+                // 16/24px artwork is used instead of a downscaled 32px frame.
+                using var icon = new Icon(stream, WinForms.SystemInformation.SmallIconSize);
+                return (Icon)icon.Clone();
+            }
+        }
+        catch (Exception exception)
+        {
+            LogService.Exception("Tray icon asset load failed", exception);
+        }
+
+        return (Icon)SystemIcons.Application.Clone();
     }
 
     private static void Dispatch(Action action)

@@ -95,11 +95,13 @@ internal static class TextLineRasterizer
     {
         warning = null;
 
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher is not null && !dispatcher.CheckAccess())
+        // WPF FormattedText/RenderTargetBitmap require an STA apartment, but not
+        // a specific dispatcher: the reveal overlays rasterize on their own
+        // dedicated overlay STA thread and the text probe runs on the UI thread.
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
         {
             throw new InvalidOperationException(
-                "Text rasterization must run on the WPF UI thread.");
+                "Text rasterization must run on an STA thread.");
         }
 
         if (string.IsNullOrWhiteSpace(text))

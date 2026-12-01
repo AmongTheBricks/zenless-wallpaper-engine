@@ -19,10 +19,10 @@ internal sealed record CharacterFolderStatus(
 
 internal sealed class LibraryService
 {
-    // A character folder qualifies for image rendering only when it contains
-    // both image-c0.png (the character layer) and image-c3.png (the full
-    // colour reveal). image-c6.png is tracked for artwork completeness but is
-    // not used by the scan's path resolution.
+    // A character folder qualifies for image rendering when it contains any
+    // artwork layer (base, reveal or C6), or an overlay.toml sidecar. Only the
+    // canonical filenames below are recognized: any other image-cN.png is
+    // ignored, so a misnamed layer surfaces as missing artwork.
     private const string BaseFileName = "image-c0.png";
     private const string RevealFileName = "image-c3.png";
     private const string C6FileName = "image-c6.png";
@@ -38,9 +38,9 @@ internal sealed class LibraryService
         };
 
     /// <summary>
-    /// Recursively finds character folders containing both image-c0.png and
-    /// image-c3.png, or an overlay.toml sidecar. Folders with
-    /// only an overlay sidecar still qualify, but report no images.
+    /// Recursively finds character folders containing any artwork layer, or an
+    /// overlay.toml sidecar. Folders with only an overlay sidecar still
+    /// qualify, but report no images.
     /// </summary>
     public IReadOnlyList<CharacterEntry> Scan(string? root)
     {
@@ -68,7 +68,7 @@ internal sealed class LibraryService
                 return;
             }
 
-            var hasImages = basePath is not null && revealPath is not null;
+            var hasImages = basePath is not null || revealPath is not null || c6Path is not null;
             var hasOverlay = HasOverlaySidecar(directory);
             if (!hasImages && !hasOverlay)
             {
@@ -97,8 +97,8 @@ internal sealed class LibraryService
 
             entries.Add(new CharacterEntry(
                 name,
-                hasImages ? basePath : null,
-                hasImages ? revealPath : null,
+                basePath,
+                revealPath,
                 directory,
                 displayName,
                 faction,
@@ -108,6 +108,7 @@ internal sealed class LibraryService
                 HasBaseImage = basePath is not null,
                 HasRevealImage = revealPath is not null,
                 HasC6Image = c6Path is not null,
+                C6ImagePath = c6Path,
                 HasSidecar = hasOverlay,
                 MissingArtwork = BuildMissingArtwork(basePath, revealPath, c6Path),
             });
@@ -147,9 +148,8 @@ internal sealed class LibraryService
     }
 
     /// <summary>
-    /// Enumerates every folder containing at least one of the two image files
-    /// (image-c0.png or image-c3.png). Used by diagnostics to report
-    /// incomplete pairs.
+    /// Enumerates every folder containing at least one artwork file (base,
+    /// reveal or C6). Used by diagnostics to report incomplete matches.
     /// </summary>
     public IReadOnlyList<CharacterFolderStatus> Inspect(string? root)
     {
@@ -160,9 +160,9 @@ internal sealed class LibraryService
         }
 
         var skipped = 0;
-        Walk(normalizedRoot, (directory, basePath, revealPath, _) =>
+        Walk(normalizedRoot, (directory, basePath, revealPath, c6Path) =>
         {
-            if (basePath is null && revealPath is null)
+            if (basePath is null && revealPath is null && c6Path is null)
             {
                 return;
             }
@@ -281,7 +281,7 @@ internal sealed class LibraryService
         return null;
     }
 
-    private static int CountImmediatePairFolders(string directory)
+    internal static int CountImmediatePairFolders(string directory)
     {
         try
         {
@@ -295,8 +295,11 @@ internal sealed class LibraryService
 
                 try
                 {
-                    FindArtworkFiles(child, out var basePath, out var revealPath, out _);
-                    if (basePath is not null && revealPath is not null)
+                    FindArtworkFiles(child, out var basePath, out var revealPath, out var c6Path);
+                    if (basePath is not null
+                        || revealPath is not null
+                        || c6Path is not null
+                        || HasOverlaySidecar(child))
                     {
                         count++;
                     }
@@ -380,27 +383,30 @@ internal sealed class LibraryService
         foreach (var file in Directory.EnumerateFiles(directory))
         {
             var name = Path.GetFileName(file);
-            if (basePath is null
-                && string.Equals(name, BaseFileName, StringComparison.OrdinalIgnoreCase))
+
+            if (basePath is null && IsCanonicalName(BaseFileName, name))
             {
                 basePath = Path.GetFullPath(file);
             }
-            else if (revealPath is null
-                     && string.Equals(name, RevealFileName, StringComparison.OrdinalIgnoreCase))
+            else if (revealPath is null && IsCanonicalName(RevealFileName, name))
             {
                 revealPath = Path.GetFullPath(file);
             }
-            else if (c6Path is null
-                     && string.Equals(name, C6FileName, StringComparison.OrdinalIgnoreCase))
+            else if (c6Path is null && IsCanonicalName(C6FileName, name))
             {
                 c6Path = Path.GetFullPath(file);
             }
 
             if (basePath is not null && revealPath is not null && c6Path is not null)
             {
-                break;
+                return;
             }
         }
+    }
+
+    private static bool IsCanonicalName(string canonicalName, string fileName)
+    {
+        return string.Equals(canonicalName, fileName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool HasOverlaySidecar(string directory)

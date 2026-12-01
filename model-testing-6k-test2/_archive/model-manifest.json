@@ -1,0 +1,863 @@
+{
+  "generated_at": "2026-11-12T03:48:33+00:00",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "pipeline": {
+    "id": "sr6k-test1",
+    "target_height": 3456,
+    "width_rule": "(src_w * target_h * 2 + src_h) // (2 * src_h)",
+    "rgb_upscale": "one generative x4 pass per TTA orientation",
+    "detail_protect": {
+      "enabled": true,
+      "window": 7,
+      "normalise": "p95 of local luma variance",
+      "ramp": [
+        0.15,
+        0.35
+      ],
+      "ramp_kind": "smoothstep",
+      "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+      "mask_upsample": "Pillow mode-F BILINEAR",
+      "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+    },
+    "final_resize": "exact area (box) overlap in linear light",
+    "alpha": {
+      "method": "coarse Pillow F resize + guided-filter band refine; never through the model, never linearised",
+      "upscale": "model",
+      "guide": "rec709-luma-srgb-final",
+      "guide_fallback": "self-guided only when luma is unavailable",
+      "coarse_filter": "HAMMING",
+      "radius": 6,
+      "eps": 0.004,
+      "band_px": null,
+      "band_px_policy": "suggest_band_px = ceil(max(out/src ratio)) + 2 when unset",
+      "band_from": "coarse interpolated alpha (never nearest grid)",
+      "reassert": "saturate exact 0/1 outside the dilated coarse band (interior first, exterior last; never source-derived)"
+    },
+    "tta": true,
+    "tta_orientations": [
+      "id",
+      "hflip",
+      "vflip",
+      "hvflip",
+      "r90",
+      "r90_hflip",
+      "r90_vflip",
+      "r90_hvflip"
+    ],
+    "tile": 512,
+    "tile_pad": 32,
+    "coarse_filter": "HAMMING",
+    "alpha_radius": 6,
+    "alpha_eps": 0.004,
+    "alpha_upscale": "model",
+    "alpha_band_px": null,
+    "band_px": null,
+    "dither": true,
+    "seed": 0,
+    "quantisation": "single 8-bit triangular dither (band pixels only)",
+    "png": {
+      "compress_level": 1,
+      "icc": "preserved when present"
+    },
+    "no_crop": true,
+    "no_alignment": true,
+    "no_feather": true
+  },
+  "no_crop": true,
+  "no_alignment": true,
+  "no_feather": true,
+  "source_root": "originalArt",
+  "sources": [
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "path": "source/Anby/image-c0.png",
+      "size": [
+        2552,
+        1080
+      ],
+      "bytes": 1025913,
+      "sha256": "5d400586eee76714575b3d0c8564f88368dd97bffff4643608b8738d98dfeea7"
+    },
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "path": "source/Anby/image-c3.png",
+      "size": [
+        2552,
+        1080
+      ],
+      "bytes": 1900646,
+      "sha256": "f4307182c817019e91a1e71a5c6663e52b07830a647f16dea0f6d5689327b489"
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "path": "source/Anby/image-c6.png",
+      "size": [
+        2552,
+        1080
+      ],
+      "bytes": 1532827,
+      "sha256": "84208e1221bf26d8567b832104772c924b2f232dbc68e9ad6564d3153de65279"
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "path": "source/Nicole/image-c0.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 962904,
+      "sha256": "d600978fc970b90b51c141ccf522b6303c729fc03309808ff74dfd9c27126665"
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "path": "source/Nicole/image-c3.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 1246229,
+      "sha256": "22ea54fa380906b9639e99dd578a6bbda3c9215b006b811820caa881cb02ccc7"
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "path": "source/Nicole/image-c6.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 1461471,
+      "sha256": "4406a6e5016af60903f9e8fd263c4c20f0e2626ab5b4ff1b03b2514d9e51d2f8"
+    }
+  ],
+  "models": [
+    {
+      "model": "realesrgan-x4plus",
+      "status": "ok",
+      "installed": true,
+      "note": "weights: RealESRGAN_x4plus.pth",
+      "scale": 4,
+      "kind": "torch",
+      "weights": "C:\\Users\\wstap\\Documents\\dev\\Git\\background-zenless\\scripts\\models\\RealESRGAN_x4plus.pth",
+      "backend": {
+        "kind": "torch-realesrgan",
+        "scale": 4,
+        "tile": 512,
+        "tile_pad": 32,
+        "device": "cuda",
+        "quantized_io": false
+      },
+      "total_seconds": 529.254,
+      "layer_count": 6
+    }
+  ],
+  "layers": [
+    {
+      "character": "Anby",
+      "layer": "c3",
+      "label": "realesrgan-x4plus",
+      "model": "realesrgan-x4plus",
+      "source": "originalArt/Cunning Hares/Anby/image-c3.png",
+      "source_size": [
+        2552,
+        1080
+      ],
+      "path": "Anby/c3/realesrgan-x4plus.png",
+      "output_size": [
+        8166,
+        3456
+      ],
+      "target_size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "evals": 8,
+      "seconds": 102.503,
+      "sha256": "f2f5cd72cd97811af7367c72ece2a3a7644bd995fdcb2c6ae67555df86cabc04",
+      "bytes": 20333821,
+      "metrics": {
+        "bbox_growth_px_per_side": 3.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 8.0,
+        "ramp_samples": 8324
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "model": "torch-realesrgan",
+        "upscale": "model",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "ratio": [
+          3.199843260188088,
+          3.2
+        ],
+        "bbox_growth_px_per_side": 1.0,
+        "exterior_max": 0.0,
+        "interior_min": 0.9822221994400024,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.0013276784447953105,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 178326,
+        "refined_pixels": 0
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.9044660415215372,
+      "blur_ratio": 0.889927652966446,
+      "detail_extra": {
+        "mask_mean": 0.9041458964347839,
+        "p95_variance": 0.020412855578395755
+      },
+      "error": null,
+      "compare": {
+        "index": "_compare/Anby_image-c3.png",
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 3351,
+            "y": 1040,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c3__detail__source.png"
+          },
+          {
+            "name": "edge",
+            "x": 4119,
+            "y": 400,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c3__edge__source.png"
+          },
+          {
+            "name": "glow",
+            "x": 7126,
+            "y": 1680,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c3__glow__source.png"
+          },
+          {
+            "name": "soft",
+            "x": 5271,
+            "y": 2033,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c3__soft__source.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c0",
+      "label": "realesrgan-x4plus",
+      "model": "realesrgan-x4plus",
+      "source": "originalArt/Cunning Hares/Anby/image-c0.png",
+      "source_size": [
+        2552,
+        1080
+      ],
+      "path": "Anby/c0/realesrgan-x4plus.png",
+      "output_size": [
+        8166,
+        3456
+      ],
+      "target_size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "evals": 8,
+      "seconds": 100.37,
+      "sha256": "d8e114b31552ac950e0e28b17e8b906e97fac4c171626fc2948f86b1aa1dcc7e",
+      "bytes": 12297176,
+      "metrics": {
+        "bbox_growth_px_per_side": 2.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 9.0,
+        "ramp_samples": 8323
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "model": "torch-realesrgan",
+        "upscale": "model",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "ratio": [
+          3.199843260188088,
+          3.2
+        ],
+        "bbox_growth_px_per_side": 0.0,
+        "exterior_max": 0.0,
+        "interior_min": 0.9898684620857239,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.08601107448339462,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 174886,
+        "refined_pixels": 0
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.9047670490827818,
+      "blur_ratio": 0.8898231597585046,
+      "detail_extra": {
+        "mask_mean": 0.9044674634933472,
+        "p95_variance": 0.0016895529321989478
+      },
+      "error": null,
+      "compare": {
+        "index": "_compare/Anby_image-c0.png",
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 3990,
+            "y": 528,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c0__detail__source.png"
+          },
+          {
+            "name": "edge",
+            "x": 6166,
+            "y": 2033,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c0__edge__source.png"
+          },
+          {
+            "name": "glow",
+            "x": 7127,
+            "y": 1680,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c0__glow__source.png"
+          },
+          {
+            "name": "soft",
+            "x": 6678,
+            "y": 1808,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c0__soft__source.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    },
+    {
+      "character": "Anby",
+      "layer": "c6",
+      "label": "realesrgan-x4plus",
+      "model": "realesrgan-x4plus",
+      "source": "originalArt/Cunning Hares/Anby/image-c6.png",
+      "source_size": [
+        2552,
+        1080
+      ],
+      "path": "Anby/c6/realesrgan-x4plus.png",
+      "output_size": [
+        8166,
+        3456
+      ],
+      "target_size": [
+        8166,
+        3456
+      ],
+      "ratio": [
+        3.199843,
+        3.2
+      ],
+      "evals": 8,
+      "seconds": 100.241,
+      "sha256": "db6a51d2d899283672e0572d097d2f64da772aef82efc18b8b205e9512aeb137",
+      "bytes": 16535932,
+      "metrics": {
+        "bbox_growth_px_per_side": 9.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 13.0,
+        "ramp_samples": 8241
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "model": "torch-realesrgan",
+        "upscale": "model",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "ratio": [
+          3.199843260188088,
+          3.2
+        ],
+        "bbox_growth_px_per_side": 8.0,
+        "exterior_max": 0.0,
+        "interior_min": 0.9824684858322144,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.5965802073478699,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 635503,
+        "refined_pixels": 0
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.9176156318936491,
+      "blur_ratio": 0.9068109253454081,
+      "detail_extra": {
+        "mask_mean": 0.9173876047134399,
+        "p95_variance": 0.010955046009315208
+      },
+      "error": null,
+      "compare": {
+        "index": "_compare/Anby_image-c6.png",
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 3349,
+            "y": 1033,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c6__detail__source.png"
+          },
+          {
+            "name": "edge",
+            "x": 4373,
+            "y": 521,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c6__edge__source.png"
+          },
+          {
+            "name": "glow",
+            "x": 2453,
+            "y": 1417,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c6__glow__source.png"
+          },
+          {
+            "name": "soft",
+            "x": 6293,
+            "y": 1929,
+            "size": 1024,
+            "path": "_compare/crops/Anby_image-c6__soft__source.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c0",
+      "label": "realesrgan-x4plus",
+      "model": "realesrgan-x4plus",
+      "source": "originalArt/Cunning Hares/Nicole/image-c0.png",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "path": "Nicole/c0/realesrgan-x4plus.png",
+      "output_size": [
+        6144,
+        3456
+      ],
+      "target_size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "evals": 8,
+      "seconds": 75.313,
+      "sha256": "3b772e044d60de7d347dbf7d322cc36c7a67faffac9b81e9a1d7a01e8fce9827",
+      "bytes": 11787215,
+      "metrics": {
+        "bbox_growth_px_per_side": 2.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 7.0,
+        "ramp_samples": 6887
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "model": "torch-realesrgan",
+        "upscale": "model",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "ratio": [
+          3.2,
+          3.2
+        ],
+        "bbox_growth_px_per_side": 0.0,
+        "exterior_max": 0.0,
+        "interior_min": 1.0,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.2195032835006714,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 213385,
+        "refined_pixels": 0
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.8954494900173611,
+      "blur_ratio": 0.8773070987654321,
+      "detail_extra": {
+        "mask_mean": 0.894868016242981,
+        "p95_variance": 0.0027976750314010965
+      },
+      "error": null,
+      "compare": {
+        "index": "_compare/Nicole_image-c0.png",
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 3043,
+            "y": 899,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c0__detail__source.png"
+          },
+          {
+            "name": "edge",
+            "x": 4707,
+            "y": 2038,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c0__edge__source.png"
+          },
+          {
+            "name": "glow",
+            "x": 1635,
+            "y": 2038,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c0__glow__source.png"
+          },
+          {
+            "name": "soft",
+            "x": 3683,
+            "y": 2038,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c0__soft__source.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c3",
+      "label": "realesrgan-x4plus",
+      "model": "realesrgan-x4plus",
+      "source": "originalArt/Cunning Hares/Nicole/image-c3.png",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "path": "Nicole/c3/realesrgan-x4plus.png",
+      "output_size": [
+        6144,
+        3456
+      ],
+      "target_size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "evals": 8,
+      "seconds": 75.411,
+      "sha256": "dc9ed676ba6ca9e7808d58cf0de2951b866f9cce79b19b1bac1bfade83769daf",
+      "bytes": 13215092,
+      "metrics": {
+        "bbox_growth_px_per_side": 5.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 3.0,
+        "ramp_samples": 6891
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "model": "torch-realesrgan",
+        "upscale": "model",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "ratio": [
+          3.2,
+          3.2
+        ],
+        "bbox_growth_px_per_side": 2.0,
+        "exterior_max": 0.0,
+        "interior_min": 1.0,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.00313725508749485,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 213135,
+        "refined_pixels": 0
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.8942262249228395,
+      "blur_ratio": 0.8745423418209877,
+      "detail_extra": {
+        "mask_mean": 0.8937166333198547,
+        "p95_variance": 0.02648901813993091
+      },
+      "error": null,
+      "compare": {
+        "index": "_compare/Nicole_image-c3.png",
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 3047,
+            "y": 899,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c3__detail__source.png"
+          },
+          {
+            "name": "edge",
+            "x": 4711,
+            "y": 2038,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c3__edge__source.png"
+          },
+          {
+            "name": "glow",
+            "x": 1639,
+            "y": 2038,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c3__glow__source.png"
+          },
+          {
+            "name": "soft",
+            "x": 4833,
+            "y": 515,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c3__soft__source.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    },
+    {
+      "character": "Nicole",
+      "layer": "c6",
+      "label": "realesrgan-x4plus",
+      "model": "realesrgan-x4plus",
+      "source": "originalArt/Cunning Hares/Nicole/image-c6.png",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "path": "Nicole/c6/realesrgan-x4plus.png",
+      "output_size": [
+        6144,
+        3456
+      ],
+      "target_size": [
+        6144,
+        3456
+      ],
+      "ratio": [
+        3.2,
+        3.2
+      ],
+      "evals": 8,
+      "seconds": 75.416,
+      "sha256": "765e7922022dc1c63dcc84cca406c3940f6837decdc9a41b1f703c4526a72eb6",
+      "bytes": 15519926,
+      "metrics": {
+        "bbox_growth_px_per_side": 13.0,
+        "exterior_max_u8": 0,
+        "ramp_width_median_px": 2.0,
+        "ramp_width_p90_px": 3.0,
+        "ramp_samples": 6889
+      },
+      "alpha_meta": {
+        "guide": "aaa-model",
+        "passes": 1,
+        "model": "torch-realesrgan",
+        "upscale": "model",
+        "resolve": "exact-area-2d-coverage",
+        "alpha_linearised": false,
+        "ratio": [
+          3.2,
+          3.2
+        ],
+        "bbox_growth_px_per_side": 10.0,
+        "exterior_max": 0.0,
+        "interior_min": 0.9895424842834473,
+        "exterior_max_full": 0.0,
+        "interior_min_full": 0.23267975449562073,
+        "reassert": "saturate-outside-dilated-coarse-band",
+        "band_px": 6,
+        "band_pixels": 384916,
+        "refined_pixels": 0
+      },
+      "detail_protect": {
+        "enabled": true,
+        "window": 7,
+        "normalise": "p95 of local luma variance",
+        "ramp": [
+          0.15,
+          0.35
+        ],
+        "ramp_kind": "smoothstep",
+        "fallback": "Pillow mode-F LANCZOS 4x upsample of source RGB",
+        "mask_upsample": "Pillow mode-F BILINEAR",
+        "rationale": "GAN SR hallucinates texture/grain in intentionally flat or blurred regions; blending toward interpolation preserves depth-of-field and avoids AI crunch in backgrounds."
+      },
+      "detail_mask_fraction": 0.8950266746238426,
+      "blur_ratio": 0.8767139274691358,
+      "detail_extra": {
+        "mask_mean": 0.8946489095687866,
+        "p95_variance": 0.022635067484842123
+      },
+      "error": null,
+      "compare": {
+        "index": "_compare/Nicole_image-c6.png",
+        "sheet_height": 480,
+        "crops": [
+          {
+            "name": "detail",
+            "x": 3047,
+            "y": 898,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c6__detail__source.png"
+          },
+          {
+            "name": "edge",
+            "x": 4711,
+            "y": 2039,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c6__edge__source.png"
+          },
+          {
+            "name": "glow",
+            "x": 1767,
+            "y": 1282,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c6__glow__source.png"
+          },
+          {
+            "name": "soft",
+            "x": 4832,
+            "y": 514,
+            "size": 1024,
+            "path": "_compare/crops/Nicole_image-c6__soft__source.png"
+          }
+        ],
+        "crop_size": 1024
+      }
+    }
+  ],
+  "wall_seconds": 529.254,
+  "verification": {
+    "ok": false,
+    "problems": [
+      "Anby|c0|realesrgan-x4plus: alpha interior not opaque (min=0.9898684620857239)",
+      "Anby|c3|realesrgan-x4plus: alpha interior not opaque (min=0.9822221994400024)",
+      "Anby|c6|realesrgan-x4plus: alpha interior not opaque (min=0.9824684858322144)",
+      "Nicole|c6|realesrgan-x4plus: alpha interior not opaque (min=0.9895424842834473)"
+    ],
+    "widths": {
+      "Anby/c0/realesrgan-x4plus": [
+        8166,
+        3456
+      ],
+      "Anby/c3/realesrgan-x4plus": [
+        8166,
+        3456
+      ],
+      "Anby/c6/realesrgan-x4plus": [
+        8166,
+        3456
+      ],
+      "Nicole/c0/realesrgan-x4plus": [
+        6144,
+        3456
+      ],
+      "Nicole/c3/realesrgan-x4plus": [
+        6144,
+        3456
+      ],
+      "Nicole/c6/realesrgan-x4plus": [
+        6144,
+        3456
+      ]
+    }
+  }
+}

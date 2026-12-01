@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Zenless Wallpapers ZW monogram">
+  <title>04 Inverted — white slab, black ZW ribbon</title>
+  <rect width="512" height="512" rx="112" fill="#0A0A0C"/>
+  <path d="M102 46H410L466 102V410L410 466H102L46 410V102Z" fill="#FFFFFF"/>
+  <g transform="translate(0 -12) translate(256 256) scale(.82) translate(-256 -256)">
+    <polyline points="130,90 400,90 120,230 390,230 310,445 230,360 150,445 70,250"
+              fill="none" stroke="#0A0A0C" stroke-width="72" stroke-linecap="butt" stroke-linejoin="miter"/>
+  </g>
+</svg>

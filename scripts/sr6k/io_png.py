@@ -7,6 +7,7 @@ OSError), and always mention the offending path.
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import shutil
 import struct
@@ -138,8 +139,13 @@ def write_png_atomic(
     icc: bytes | None,
     compress_level: int = 1,
     tmp_dir: str | os.PathLike[str] | None = None,
-) -> None:
-    """Write a PNG atomically (tmp file in ``tmp_dir`` + ``os.replace``)."""
+) -> str:
+    """Write a PNG atomically and return the sha256 of the encoded bytes.
+
+    The file is encoded once into memory, hashed there and then written to the
+    temporary file (``os.replace`` publishes it).  The digest is therefore
+    identical to :func:`sha256_file` of the final file without a second read.
+    """
     dest = Path(path)
     arr = np.asarray(pixels_u8)
     if arr.dtype != np.uint8:
@@ -168,11 +174,17 @@ def write_png_atomic(
     if icc:
         save_kwargs["icc_profile"] = icc
 
+    buffer = io.BytesIO()
+    img.save(buffer, **save_kwargs)
+    payload = buffer.getvalue()
+    digest = hashlib.sha256(payload).hexdigest()
+
     fd, tmp_name = tempfile.mkstemp(suffix=".png", prefix=".sr6k-", dir=str(tmp_parent))
     os.close(fd)
     tmp_path = Path(tmp_name)
     try:
-        img.save(tmp_path, **save_kwargs)
+        with open(tmp_path, "wb") as fh:
+            fh.write(payload)
         try:
             os.replace(tmp_path, dest)
         except OSError:
@@ -191,6 +203,7 @@ def write_png_atomic(
     finally:
         if tmp_path.exists():
             tmp_path.unlink()
+    return digest
 
 
 def read_png_size(path: str | os.PathLike[str]) -> tuple[int, int]:

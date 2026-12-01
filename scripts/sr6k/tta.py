@@ -100,6 +100,7 @@ def tta_upscale(
         raise Sr6kJobError("tta_upscale received non-finite input")
 
     acc: np.ndarray | None = None
+    scratch: np.ndarray | None = None
     count = 0
     for index, orientation in enumerate(orients):
         forward_input = apply_orientation(arr, orientation)
@@ -110,25 +111,33 @@ def tta_upscale(
                 f"forward returned incompatible shape {out_arr.shape} "
                 f"for input {arr.shape}"
             )
-        inverted = invert_orientation(out_arr, orientation)
-        inverted = np.asarray(inverted, dtype=np.float32)
+        inverted = np.asarray(
+            invert_orientation(out_arr, orientation), dtype=np.float32
+        )
         if acc is None:
             acc = np.zeros(inverted.shape, dtype=np.float32)
+            scratch = np.empty(inverted.shape, dtype=np.float32)
         elif acc.shape != inverted.shape:
             raise Sr6kJobError(
                 f"inconsistent forward output shapes: {acc.shape} vs "
                 f"{inverted.shape}"
             )
-        if not np.all(np.isfinite(inverted)):
-            raise Sr6kJobError(
-                f"forward produced non-finite output for orientation "
-                f"{orientation!r}"
-            )
-        acc += inverted
+        # ``np.add(..., out=acc)`` is exactly ``acc += inverted``; flipping /
+        # rotating yields a strided view, so materialise it once per
+        # orientation into the reused scratch buffer (same values, same order).
+        if inverted.flags.c_contiguous:
+            np.add(acc, inverted, out=acc)
+        else:
+            np.copyto(scratch, inverted)
+            np.add(acc, scratch, out=acc)
         count += 1
         if on_orientation is not None:
             on_orientation(index, orientation)
 
     if acc is None or count == 0:  # pragma: no cover - guarded above
         raise Sr6kJobError("tta_upscale produced no output")
-    return (acc / np.float32(count)).astype(np.float32), count
+    result = acc / np.float32(count)
+    # ONE finiteness scan on the final accumulator (never per orientation).
+    if not np.all(np.isfinite(result)):
+        raise Sr6kJobError("tta_upscale produced non-finite output")
+    return result, count

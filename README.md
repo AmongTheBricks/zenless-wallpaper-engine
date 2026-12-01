@@ -53,7 +53,7 @@ dist\ZenlessWallpaper.exe
 - Adjust **Edge blur** (0-48 DIP; default 16). A larger value widens the soft reveal falloff.
 - Click **Save & Apply**; the overlays update immediately.
 - **Start with Windows** adds/removes the HKCU Run entry when saving.
-- Closing Settings hides it to the tray. Use tray → **Exit** to remove the overlays and quit. The Windows wallpaper itself is never touched.
+- The title-bar **X** (or **Close the application**) exits the app and removes the overlays. **Minimize** / **Minimize to tray** hides Settings in the system tray instead. Use tray → **Exit** to quit from there. The Windows wallpaper itself is never touched.
 - Tray → **Reload** re-reads config and rescans the library.
 
 The reveal circle only appears on the monitor under the cursor and only when that monitor has an assigned character.
@@ -69,7 +69,7 @@ Writing an NVIDIA profile requires administrator rights. The setting is stored p
 
 ## Library and first run
 
-The library is organized as `ZZZ Mindscape Cinema Wallpapers\<Faction>\<Agent>\`. Scanning is recursive and case-insensitive; `bin`, `obj`, `.git`, and `node_modules` are skipped. Each image-backed agent folder needs `image-c0.png` + `image-c3.png` + `overlay.toml`. Each folder also contains an `image-c6.png`, but this app does not use it. Placeholder folders (through Phoenix Reffaella, 61 released agents) exist with a basic `overlay.toml` and empty `color` fields for you to fill. Existing assignments are keyed by the agent folder name and are unchanged by the move. `overlay.shared.toml` remains at the library root and is found by upward search from each agent folder.
+The library is organized as `ZZZ Mindscape Cinema Wallpapers\<Faction>\<Agent>\`. Scanning is recursive and case-insensitive; `bin`, `obj`, `.git`, and `node_modules` are skipped. Each image-backed agent folder needs `image-c0.png` + `image-c3.png` + `overlay.toml`. Each folder also contains an `image-c6.png`, but this app does not use it. Placeholder folders (through Phoenix Reffaella, 62 released agents) exist with a basic `overlay.toml` and empty `color` fields for you to fill. Existing assignments are keyed by the agent folder name and are unchanged by the move. `overlay.shared.toml` remains at the library root and is found by upward search from each agent folder.
 
 On first run the app walks up to seven parents from its executable folder looking for `ZZZ Mindscape Cinema Wallpapers`, or a folder whose immediate children contain character pairs. The resolved path is saved.
 
@@ -108,13 +108,13 @@ The overlay still draws a static full-screen `#0d0d0d` background by default, re
 
 ## Layering & scaling
 
-Each monitor composites, back to front: the background, the top faction text, the character layer (`image-c0.png`, with `image-c3.png` revealed inside the cursor circle), then the bottom name text. Transparent margins are trimmed when the images are loaded: `image-c0.png` is cropped to its opaque pixel bounds, and `image-c3.png` uses exactly the same crop rect so the two layers stay pixel-aligned. The trimmed content is scaled by height only: its height maps to the monitor height, it is centred horizontally, and the excess width bleeds off-screen and is clipped. Width never influences the scale, and the character is never stretched to the monitor rectangle. The reveal strength still scales with `opacity`.
+Each monitor composites, back to front: the background, the top faction text, the character layer (`image-c0.png`, with `image-c3.png` revealed inside the cursor circle), then the bottom name text. Every artwork file is uploaded to the GPU as its full canvas — no pixels are trimmed or re-cropped on the CPU. The pixel shader then samples with a fixed 20 source-pixel band removed from the top and bottom of every layer (applied identically to all layers, so they stay pixel-aligned). The cropped sprite is scaled by height only: its cropped height maps to the monitor height, it is centred both horizontally and vertically, and the excess width bleeds off-screen and is clipped. Width never influences the scale, and the character is never stretched to the monitor rectangle. The reveal strength still scales with `opacity`.
 
 ## Alignment
 
-The overlay samples `image-c0.png` and `image-c3.png` using the same height-fit transform, so both layers stay aligned. Alignment happens entirely inside the overlay: the app never changes the Windows wallpaper position, background color, or image, so the user's wallpaper fit setting is irrelevant to the reveal and is left untouched.
+The overlay samples `image-c0.png`, `image-c3.png` and `image-c6.png` through the same full-canvas, 20-pixel top/bottom crop and height-fit transform, so every layer stays aligned. Alignment happens entirely inside the overlay: the app never changes the Windows wallpaper position, background color, or image, so the user's wallpaper fit setting is irrelevant to the reveal and is left untouched.
 
-Note: the source images are not exactly 16:9, but because both layers use the same height fit they stay aligned even though the aspect ratio is slightly different from the monitor.
+Note: the source images are not exactly 16:9, but because every layer uses the same cropped height fit and the same horizontal and vertical centring, they stay aligned even though the aspect ratio is slightly different from the monitor.
 
 ## DirectComposition desktop background
 
