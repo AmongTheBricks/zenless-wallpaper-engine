@@ -19,7 +19,7 @@
     <!-- The WinForms analyzer wants DPI configured through WinForms, but this is a
          WPF-first app that must declare PerMonitorV2 in the manifest. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
-    <Version>1.0.0</Version>
+    <Version>0.1.0</Version>
     <AssemblyTitle>Zenless Wallpaper</AssemblyTitle>
     <Product>Zenless Wallpaper</Product>
     <Description>Animated character wallpaper with a cursor-driven reveal effect for Windows.</Description>
