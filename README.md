@@ -202,6 +202,20 @@ The first two print COM availability, current/saved position and background colo
 - Windows owns the wallpaper and this app never changes it; the wallpaper stays visible whenever no overlay is hosted.
 - Source PNG files are never modified.
 
+## Planned work
+
+**Left to do:**
+
+- Code cleanup.
+- Separate the GUI from the backend. This is probably mostly done already, but it has not been fully verified.
+- Linux support.
+- A single script to process every image (upscale + align).
+- Image alignment for upcoming characters: Severian, Sunbringer, Robin, and Kafka.
+
+**Nice to have:**
+
+- Port the GUI to HTML/CSS as a web app for easy portability.
+
 ## Troubleshooting
 
 - **No characters found** — set the library folder in Settings and click **Rescan**. Confirm each character folder has both `image-c0.png` and `image-c3.png`.
