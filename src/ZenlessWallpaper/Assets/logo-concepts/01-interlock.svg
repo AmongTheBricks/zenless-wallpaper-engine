@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Zenless Wallpapers ZW monogram">
-  <title>01 Interlock — ZW monogram</title>
-  <rect width="512" height="512" rx="112" fill="#0A0A0C"/>
-  <g fill="none" stroke="#FFFFFF" stroke-linecap="butt" transform="translate(17,0) skewX(-4)">
-    <polyline points="136,74 356,74 116,208 336,208" stroke-width="54" stroke-linejoin="bevel"/>
-    <polyline points="100,286 182,440 264,352 346,440 428,286" stroke-width="58" stroke-linejoin="bevel"/>
-  </g>
-</svg>
