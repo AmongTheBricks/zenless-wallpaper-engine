@@ -23,3 +23,7 @@ asset-dump/
 # Python bytecode (never track compiled output)
 __pycache__/
 *.pyc
+
+# --- Real-ESRGAN model weights (third-party; download locally, never commit) ---
+scripts/models/*.pth
+*.pth

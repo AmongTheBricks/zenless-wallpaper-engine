@@ -111,7 +111,7 @@ weights, `1` job error.
 | `parse_asset_dump.py`, `asset_parse/` | import and organise an asset dump |
 | `trim_transparent_rows.py` | trim fully transparent rows/regions |
 | `align_layers.py` | compute layer alignment data |
-| `models/` | local Real-ESRGAN weights (not committed) |
+| `models/` | Real-ESRGAN weights are not committed; see [`models/README.md`](models/README.md) for download URLs and SHA-256 checksums |
 | `asset_dump_mapping.toml` | asset-dump path/name mapping |
 | `layer_viewer.py` | interactive three-layer viewer, top-left aligned and downscaled to a common height; 1/2/3 toggle c0/c3/c6, left/right click steps through characters |
 

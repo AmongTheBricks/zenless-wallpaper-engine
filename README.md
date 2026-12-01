@@ -2,6 +2,16 @@
 
 A Windows 11 tray app that gives each monitor a ZZZ character wallpaper with a cursor-following reveal effect.
 
+## Disclaimer
+
+This is an **unofficial fan project**. It is not affiliated with, sponsored by, or endorsed by HoYoverse, miHoYo, or the Zenless Zone Zero project, nor with Wallpaper Engine by Kristjan Skutta.
+
+- Zenless Zone Zero and all related names, characters, and marks belong to their respective owners.
+- No game artwork, bundled fonts, or other first-party assets are included in this repository. The app ships no character images; users supply their own images. The UI only references an optional locally installed font (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+- The project source is released under the MIT license (see [LICENSE](LICENSE)); third-party components and model weights are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+> © All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Zenless Zone Zero belong to their respective owners.
+
 - **Base layer:** the Windows wallpaper is never modified. The app makes no `IDesktopWallpaper` changes, so the user's wallpaper image, position, and background color stay exactly as set while the app runs and after it exits.
 - **Desktop background layer:** one raw DirectComposition/D3D11 window per assigned monitor is parented to `Progman`, z-ordered below `SHELLDLL_DefView` and above the wallpaper `WorkerW`. It draws an opaque background plus the character layer (`image-c0.png`, with `image-c3.png` revealed by the radial circle), so icons and all app windows stay above it and clicks never reach it.
 - **No restore:** nothing is saved or restored because nothing is changed. Exit only disposes the overlays.
